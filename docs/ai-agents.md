@@ -113,3 +113,12 @@ server with `jzr agent mcp`, which talks over stdin and stdout.
 - A result longer than 20,000 characters is cut at a line and says so.
 - `jzr host clean`, `jzr ffmpeg install` and `remove`, `jzr bind` and
   `jzr completion` are not offered, and `host_procs` cannot end anything.
+
+## Does it pay off?
+
+Measured with Claude Code on two Linux machines: every run with jzr gave a
+correct result, and on a machine without ffmpeg, ImageMagick or Python
+libraries the jobs cost 0.79x to 0.84x as much and took half the time or less.
+On a fully equipped machine they cost about the same. The MCP server came out
+close to the skills but adds more to every session. Details and limits:
+[What jzr changes for an agent](agent-benchmark.md).

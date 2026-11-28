@@ -194,6 +194,14 @@ The MCP server needs the `mcp` extra; which client gets what, and what each
 tool may change, is in
 [docs/ai-agents.md](https://github.com/jzr-supove/jzr-tools/blob/main/docs/ai-agents.md).
 
+Does it pay off? We ran the same jobs through Claude Code with and without jzr
+on two Linux machines. Every run with jzr gave a correct result; without it, 7
+of 96 handed back a wrong file. On a machine without ffmpeg, ImageMagick or
+Python libraries, jobs with jzr cost 0.79x to 0.84x as much and took half the
+time or less. On a fully equipped machine they cost about the same. The
+numbers and their limits are in
+[docs/agent-benchmark.md](https://github.com/jzr-supove/jzr-tools/blob/main/docs/agent-benchmark.md).
+
 ## Documentation
 
 | Topic | Covers |
@@ -208,6 +216,7 @@ tool may change, is in
 | [Shortcuts](https://github.com/jzr-supove/jzr-tools/blob/main/docs/shortcuts.md) | `jzr bind`: save long commands under short names |
 | [Shell completion](https://github.com/jzr-supove/jzr-tools/blob/main/docs/completion.md) | Tab completion for bash, zsh, fish and PowerShell |
 | [AI agents](https://github.com/jzr-supove/jzr-tools/blob/main/docs/ai-agents.md) | The skill, the MCP server and the Claude Code plugin |
+| [Agent benchmark](https://github.com/jzr-supove/jzr-tools/blob/main/docs/agent-benchmark.md) | What jzr changes in an agent's results, cost and time |
 
 Every command also explains itself: `jzr -h`, or `-h` after any group or
 command.

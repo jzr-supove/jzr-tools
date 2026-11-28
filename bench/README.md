@@ -4,7 +4,8 @@ Does an AI agent spend fewer tokens and dollars on a job when it has jzr? This
 folder runs the same tasks through Claude Code in three setups ("arms") and
 compares what each run cost, counting only runs whose result was correct.
 
-It is a development tool: not part of the package, not run by CI.
+It is a development tool: not part of the package, not run by CI. The results
+of the runs so far are in [docs/agent-benchmark.md](../docs/agent-benchmark.md).
 
 | Arm | What Claude Code gets |
 |---|---|
