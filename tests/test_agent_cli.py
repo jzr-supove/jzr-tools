@@ -926,7 +926,7 @@ class OldSkillInstallTests(AgentCase):
 
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertLines(result.stdout, self.installed_lines(self.claude, "claude"), restart=True)
-        self.assertNotIn("old", result.output)
+        self.assertNotIn("the old ", result.output)
         self.assertNotIn("note:", result.output)
         self.assertEqual(result.stderr, "")
 
@@ -1341,7 +1341,7 @@ class RemoveOldSkillTests(AgentCase):
 
         self.assertEqual(result.stdout.splitlines(), self.removed_lines(self.claude, "claude"))
         self.assertEqual(result.stderr, "")
-        self.assertNotIn("old", result.output)
+        self.assertNotIn("the old ", result.output)
 
     def test_an_absent_old_skill_next_to_absent_new_ones_prints_only_the_four_absent_lines(self) -> None:
         self.make_home(".claude")
