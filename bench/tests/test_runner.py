@@ -495,9 +495,14 @@ class RunAllCase(RunnerCase):
         super().setUp()
         # The shared pip cache and its warm-up are the runner's to touch, never the repo's or the network's:
         # every run_all test gets a cache folder of its own (not created: run_all makes it) and a warm-up that
-        # does nothing. Tests of those two replace the mock. (create=True: they are new in round 4.)
+        # does nothing. Tests of those two replace the mock. Folders hidden from the runs (/mnt on WSL) are
+        # none, so these tests see the same wrapper on any machine; the tests of hiding set their own.
         self.pip_cache = self.tmp / "pip-cache"
-        for name, value in (("PIP_CACHE", self.pip_cache), ("warm_pip_cache", mock.Mock(return_value=None))):
+        for name, value in (
+            ("PIP_CACHE", self.pip_cache),
+            ("warm_pip_cache", mock.Mock(return_value=None)),
+            ("hidden_paths", mock.Mock(return_value=())),
+        ):
             patcher = mock.patch.object(runner_module, name, value, create=True)
             patcher.start()
             self.addCleanup(patcher.stop)

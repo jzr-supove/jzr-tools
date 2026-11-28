@@ -36,6 +36,45 @@ class StreamMetrics:
     used_jzr_cli: bool = False
     used_jzr_skill: bool = False
     used_jzr_mcp: bool = False
+    # model -> modelUsage-shaped token counts of the assistant messages seen, each message once (its last usage).
+    # Counts what a run that never wrote a result event spent; a lower bound, since a message's output tokens
+    # are reported before it is complete.
+    partial_usage: dict[str, dict] = field(default_factory=dict)
+
+
+_EPHEMERAL_KEYS = {
+    "ephemeral_5m_input_tokens": "cacheCreationEphemeral5mInputTokens",
+    "ephemeral_1h_input_tokens": "cacheCreationEphemeral1hInputTokens",
+}
+_USAGE_KEYS = {
+    "input_tokens": "inputTokens",
+    "output_tokens": "outputTokens",
+    "cache_read_input_tokens": "cacheReadInputTokens",
+    "cache_creation_input_tokens": "cacheCreationInputTokens",
+}
+
+
+def _tokens(value: Any) -> int:
+    return value if isinstance(value, int) and not isinstance(value, bool) else 0
+
+
+def _message_usage(usage: dict) -> dict[str, int]:
+    """One message's usage in the shape of a `modelUsage` entry, without a cost."""
+    entry = {name: _tokens(usage.get(key)) for key, name in _USAGE_KEYS.items()}
+    split = usage.get("cache_creation")
+    if isinstance(split, dict) and any(key in split for key in _EPHEMERAL_KEYS):
+        for key, name in _EPHEMERAL_KEYS.items():
+            entry[name] = _tokens(split.get(key))
+    return entry
+
+
+def _add_up(messages: dict[str, tuple[str, dict[str, int]]]) -> dict[str, dict]:
+    totals: dict[str, dict] = {}
+    for model, entry in messages.values():
+        total = totals.setdefault(model, {})
+        for name, count in entry.items():
+            total[name] = total.get(name, 0) + count
+    return totals
 
 
 def _bare(name: str) -> str:
@@ -62,12 +101,18 @@ def _events(lines: Iterable[str]) -> Iterable[dict[str, Any]]:
 
 def parse_stream(lines: Iterable[str]) -> StreamMetrics:
     m = StreamMetrics()
+    messages: dict[str, tuple[str, dict[str, int]]] = {}  # message id -> (model, its last usage)
     for event in _events(lines):
         kind = event.get("type")
         if kind == "system" and event.get("subtype") == "init":
             m.init = event
         elif kind == "assistant":
-            content = (event.get("message") or {}).get("content") or []
+            message = event.get("message") or {}
+            message_id, usage = message.get("id"), message.get("usage")
+            model = message.get("model") or (m.init or {}).get("model")
+            if isinstance(message_id, str) and message_id and isinstance(usage, dict) and isinstance(model, str):
+                messages[message_id] = (model, _message_usage(usage))
+            content = message.get("content") or []
             for block in content:
                 if not isinstance(block, dict) or block.get("type") != "tool_use":
                     continue
@@ -95,6 +140,7 @@ def parse_stream(lines: Iterable[str]) -> StreamMetrics:
                 event.get("api_error_status") == 401 or event.get("api_error_type") == "authentication_error"
             )
 
+    m.partial_usage = _add_up(messages)
     m.used_jzr_cli = any(mentions_jzr_command(c) for c in m.bash_commands)
     m.used_jzr_skill = any(is_jzr_skill(s) for s in m.skills_invoked)
     m.used_jzr_mcp = any(name.startswith(JZR_MCP_PREFIX) for name in m.tool_calls)

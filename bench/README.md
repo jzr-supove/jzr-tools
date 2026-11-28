@@ -33,6 +33,28 @@ names that say nothing about the benchmark, the task or the arm, because the
 agent reads its working folder's path. `--shared-tmp` turns the private `/tmp`
 off for machines without bubblewrap; the summary says which one a run used.
 
+On WSL, every such run also sees an empty `/mnt`, so the agent cannot reach
+the Windows drives (your Windows `~/.claude`, a checkout of jzr, Windows
+copies of ffmpeg). Only the file `/etc/resolv.conf` points to
+(`/mnt/wsl/resolv.conf`) stays there, read-only, or the runs would have no
+DNS. Run the bench from WSL's own file system, such as a clone
+in `~`: the runner refuses a repository or sandbox folder under `/mnt`. With
+`--shared-tmp` nothing can be hidden, and a note says so.
+
+With the private `/tmp` a run also has its own process-id namespace: when it
+ends or is killed at the timeout, everything it started dies with it, also a
+background job, a `setsid` or a `nohup` that left its process group. Without
+it (`--shared-tmp`) only the run's process group is killed.
+
+Every such run shares one pip cache, `bench/results/.cache/pip`, mounted at
+`~/.cache/pip` of the run's `HOME`: a package one run downloaded is not
+downloaded again by the next. Before the first bare-machine run the runner
+fills it with what the bare baseline was seen to install (imageio-ffmpeg,
+Pillow, pillow-heif, pypdf, openpyxl, mutagen), with the system `python3 -m pip
+download`, for at most 30 minutes; if that fails, a note says so and the runs
+go on. So the numbers stand for a machine with a fast connection, not for the
+first download on a slow one.
+
 `--bare` is not used: it cuts Claude Code down to three tools and a shorter
 system prompt, which is not what people run.
 
@@ -92,12 +114,18 @@ uv run python bench/run.py report <folder> <folder> ...   # one summary for seve
 ```
 
 With several folders, each task is taken from the last folder listed that ran
-it. The summary names the folder of each task and is only printed (`--out FILE`
-also writes it).
+it, apart for each machine: the full-machine runs of `gif` and its bare runs
+may come from different folders. The summary names the folder of each
+(`- gif: runs from A`, `- gif, bare machine: runs from B`) and is only printed
+(`--out FILE` also writes it).
 
 Runs are interleaved (each round runs every arm once per task, in a shuffled
 order) so prompt caching between consecutive runs does not favour one arm. The
-run stops before the next run once `--max-cost-usd` is reached.
+run stops before the next run once `--max-cost-usd` is reached. A run that
+timed out or died has no cost from Claude Code; its record keeps the tokens
+the stream showed (`partial_model_usage`) and an `estimated_cost_usd` priced
+from the runs before it, and that estimate counts toward the ceiling and
+`spent_usd` (`meta.json` also has `spent_estimated_usd`, the estimated part).
 
 Each results folder (`bench/results/<UTC time>/`, not committed) has
 `meta.json` (versions, model, arms), `runs.jsonl` (one record per run),
@@ -122,6 +150,9 @@ fair sample of all jobs.
 - **Cost of passed runs** is the fair comparison; a cheap wrong answer does not
   count. Pass rate is reported separately. **Range** is the cheapest and the
   dearest passed run: when it is wide, three runs do not pin the median down.
+  **Cost (all)** also counts failed runs, and a run that never finished at its
+  estimate, which is a lower bound: the stream reports a message's output
+  tokens before the message is complete.
 - **`hello`** needs no tool. Its cost per arm is what starting a session costs
   with the skill description or the MCP tool names in context.
 - **Minus hello** is the task's cost less the same arm's `hello` cost: what the

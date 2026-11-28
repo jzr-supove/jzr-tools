@@ -123,3 +123,12 @@ def split_cost(record: dict, prices: dict[str, dict[str, float]]) -> dict[str, f
             part = "written" if kind in WRITTEN_KINDS else "reread" if kind == "cache_read" else "output"
             parts[part] += count * price
     return parts
+
+
+def price_usage(usage: object, prices: dict[str, dict[str, float]]) -> float | None:
+    """The USD cost of `modelUsage`-shaped token counts (model -> entry) at the given prices.
+
+    None when there is no usage, or when a model or a kind of token that was used has no price.
+    """
+    parts = split_cost({"model_usage": usage}, prices)
+    return None if parts is None else sum(parts.values())

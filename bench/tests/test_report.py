@@ -37,7 +37,9 @@ ROW_KEYS = {
     "median_written_usd",
     "median_reread_usd",
     "median_output_usd",
+    "estimated_runs",
 }
+COUNT_KEYS = {"machine", "task", "arm", "runs", "passed", "isolation_failures", "used_jzr", "estimated_runs"}
 
 
 def rec(
@@ -277,7 +279,7 @@ class SummarizeMediansTest(unittest.TestCase):
             ]
         )
         for row in rows:
-            for key in ROW_KEYS - {"machine", "task", "arm", "runs", "passed", "isolation_failures", "used_jzr"}:
+            for key in ROW_KEYS - COUNT_KEYS:
                 self.assertIsNone(row[key], (row["task"], key))
         self.assertEqual(row_of(rows, "hello", "baseline")["runs"], 1)
 

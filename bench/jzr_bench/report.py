@@ -7,7 +7,7 @@ from collections.abc import Iterable
 from typing import Any
 
 from .arms import ARMS, MACHINES
-from .pricing import fit_prices, split_cost
+from .pricing import fit_prices, price_usage, split_cost
 
 NONE = "–"
 HELLO = "hello"
@@ -34,6 +34,25 @@ def _used_jzr(record: dict) -> bool:
     return bool(record.get("used_jzr_cli") or record.get("used_jzr_skill") or record.get("used_jzr_mcp"))
 
 
+def machine_label(task: str, machine: str) -> str:
+    """A task's name with its machine, as headings and source lines show it: "gif", "gif, bare machine"."""
+    return f"{task}{_MACHINE_SUFFIX.get(machine, f', {machine} machine')}"
+
+
+def _cost_all(record: dict, prices: dict) -> tuple[float | None, bool]:
+    """A run's cost for "cost (all)", and whether it is an estimate.
+
+    Claude Code's `total_cost_usd` when the run has one; else, for a run that never wrote a result event,
+    its `estimated_cost_usd`, or its `partial_model_usage` priced with the summary's prices.
+    """
+    if record.get("total_cost_usd") is not None:
+        return record["total_cost_usd"], False
+    if record.get("estimated_cost_usd") is not None:
+        return record["estimated_cost_usd"], True
+    estimate = price_usage(record.get("partial_model_usage"), prices)
+    return estimate, estimate is not None
+
+
 def summarize(records: Iterable[dict], prices: dict | None = None) -> list[dict]:
     """One row per task and arm. `prices` (see pricing.fit_prices) are fitted from the records when not given."""
     records = list(records)
@@ -50,6 +69,7 @@ def summarize(records: Iterable[dict], prices: dict | None = None) -> list[dict]
         duration_ms = _median(r.get("duration_ms") for r in isolated)
         passed_costs = [r["total_cost_usd"] for r in passed if r.get("total_cost_usd") is not None]
         splits = [s for s in (split_cost(r, prices) for r in passed) if s is not None]
+        all_costs = [_cost_all(r, prices) for r in isolated]
         row = {
             "machine": machine,
             "task": task,
@@ -58,7 +78,8 @@ def summarize(records: Iterable[dict], prices: dict | None = None) -> list[dict]
             "passed": sum(1 for r in group if r.get("passed")),
             "isolation_failures": sum(1 for r in group if not r.get("isolation_ok")),
             "used_jzr": sum(1 for r in group if _used_jzr(r)),
-            "median_cost_usd": _median(r.get("total_cost_usd") for r in isolated),
+            "median_cost_usd": _median(cost for cost, _ in all_costs),
+            "estimated_runs": sum(1 for cost, estimated in all_costs if estimated),
             "median_cost_passed_usd": _median(r.get("total_cost_usd") for r in passed),
             "min_cost_passed_usd": min(passed_costs, default=None),
             "max_cost_passed_usd": max(passed_costs, default=None),
@@ -243,7 +264,8 @@ def render_markdown(rows: list[dict], meta: dict | None = None, prices: dict | N
     out = ["# Benchmark summary", ""]
     if meta:
         for key in ("started_at", "finished_at", "claude_code_version", "jzr_version", "git_commit", "model",
-                    "resolved_models", "rounds", "seed", "auth", "private_tmp", "bare_arms"):  # fmt: skip
+                    "resolved_models", "rounds", "seed", "auth", "private_tmp", "hidden_paths",
+                    "bare_arms"):  # fmt: skip
             if meta.get(key) not in (None, "", []):
                 value = meta[key]
                 if isinstance(value, bool):
@@ -263,6 +285,15 @@ def render_markdown(rows: list[dict], meta: dict | None = None, prices: dict | N
         "the cost of the passed runs by kind of token. Token columns are per run.",
         "",
     ]
+    estimated = sum(row.get("estimated_runs") or 0 for row in rows)
+    if estimated:
+        runs = "1 run" if estimated == 1 else f"{estimated} runs"
+        out += [
+            f'"cost (all)" counts {runs} that never finished (timed out or stopped) at an estimate: the tokens',
+            "they had used so far, priced with the fitted prices. That is a lower bound of what they cost, since",
+            "the stream reports a message's output tokens before the message is complete.",
+            "",
+        ]
     if prices is not None:
         out += _price_lines(prices)
     for machine in MACHINES:
@@ -288,5 +319,5 @@ def render_markdown(rows: list[dict], meta: dict | None = None, prices: dict | N
             task_rows = [r for r in rows if r["task"] == task and (r.get("machine") or FULL) == machine]
             if task_rows:
                 task_rows.sort(key=lambda r: _arm_order(r["arm"]))
-                out += [f"## {task}{_MACHINE_SUFFIX[machine]}", "", *_table(_COLUMNS, task_rows), ""]
+                out += [f"## {machine_label(task, machine)}", "", *_table(_COLUMNS, task_rows), ""]
     return "\n".join(out)

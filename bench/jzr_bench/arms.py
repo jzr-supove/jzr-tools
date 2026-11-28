@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import platform
 import shutil
 import stat
 import subprocess
@@ -43,6 +44,13 @@ BARE_HIDDEN_PROGRAMS = (
     "sox", "soxi", "lame", "flac", "metaflac", "oggenc", "opusenc", "mid3v2", "mid3cp", "mid3iconv",
     "mutagen-inspect", "mutagen-pony", "moggsplit", "id3v2", "id3tool", "eyeD3", "kid3-cli",
 )  # fmt: skip
+
+# On WSL the Windows drives are mounted here, and Windows programs can be started from them.
+WSL_HIDDEN = (Path("/mnt"),)
+WSL_INTEROP = Path("/proc/sys/fs/binfmt_misc/WSLInterop")
+# System files a run needs even when their real file lies in a hidden folder: WSL links
+# /etc/resolv.conf to /mnt/wsl/resolv.conf, and without it a run has no DNS.
+KEEP_VISIBLE = (Path("/etc/resolv.conf"),)
 
 OAUTH_VAR = "CLAUDE_CODE_OAUTH_TOKEN"
 API_KEY_VAR = "ANTHROPIC_API_KEY"
@@ -128,16 +136,59 @@ def _shell_quote(text: str) -> str:
     return "'" + text.replace("'", "'\"'\"'") + "'"
 
 
-def private_tmp_wrapper(bwrap: str, sandbox: Sandbox, extra: Sequence[str] = ()) -> list[str]:
+def on_wsl(release: str | None = None, interop: Path = WSL_INTEROP) -> bool:
+    """Whether this is Linux under WSL: its interop handler is registered, or the kernel says Microsoft."""
+    if interop.exists():
+        return True
+    return "microsoft" in (platform.release() if release is None else release).lower()
+
+
+def kept_visible(hide: Sequence[Path], files: Sequence[Path] = KEEP_VISIBLE) -> list[Path]:
+    """The real files of `files` that lie under a folder of `hide`, so a run can still read them."""
+    folders = [Path(folder).resolve() for folder in hide]
+    kept: list[Path] = []
+    for file in files:
+        real = Path(file).resolve()
+        if real.exists() and real not in kept and any(real.is_relative_to(folder) for folder in folders):
+            kept.append(real)
+    return kept
+
+
+def pip_cache_mount(sandbox: Sandbox) -> Path:
+    """Where pip looks for its cache in the sandbox's HOME."""
+    return sandbox.home / ".cache" / "pip"
+
+
+def private_tmp_wrapper(
+    bwrap: str,
+    sandbox: Sandbox,
+    extra: Sequence[str] = (),
+    pip_cache: Path | None = None,
+    hide: Sequence[Path] = (),
+) -> list[str]:
     """The bubblewrap command that gives its child the sandbox's tmp folder as /tmp.
 
     Everything else is the machine's own file system, unless `extra` (more bubblewrap arguments,
     such as `bare_args`) says otherwise. A sandbox that itself lies in /tmp is mounted again at its
     own path, or the new /tmp would hide the working folder and HOME.
+
+    The run gets its own process-id namespace and /proc: when the run ends or is killed, every
+    process it started dies with it, also one that left its process group or session. With
+    `pip_cache`, that folder is mounted read-write as the pip cache of the sandbox's HOME, so a
+    package one run downloaded is not downloaded again by the next. Each folder in `hide` is empty
+    inside the run (such as /mnt on WSL, where the Windows drives are), except the system files of
+    `kept_visible`, which are mounted again, read-only, at their own paths.
     """
-    wrapper = [bwrap, "--dev-bind", "/", "/", "--bind", str(sandbox.tmp), "/tmp"]
+    wrapper = [bwrap, "--dev-bind", "/", "/", "--unshare-pid", "--proc", "/proc"]
+    for folder in hide:
+        wrapper += ["--tmpfs", str(folder)]
+    for file in kept_visible(hide):
+        wrapper += ["--ro-bind", str(file), str(file)]
+    wrapper += ["--bind", str(sandbox.tmp), "/tmp"]
     if sandbox.root.resolve().is_relative_to(Path("/tmp").resolve()):
         wrapper += ["--bind", str(sandbox.root), str(sandbox.root)]
+    if pip_cache is not None:
+        wrapper += ["--bind", str(pip_cache), str(pip_cache_mount(sandbox))]
     return [*wrapper, *extra, "--die-with-parent", "--chdir", str(sandbox.work), "--"]
 
 
@@ -226,10 +277,14 @@ def prepare_arm(
     system_path: str = SYSTEM_PATH,
     bwrap: str | None = None,
     bare: BareMachine | None = None,
+    pip_cache: Path | None = None,
+    hide: Sequence[Path] = (),
 ) -> ArmSetup:
     """Make the sandbox for one run.
 
     With `bwrap` the run gets a private /tmp and no TMPDIR; with `bare` as well, the bare machine.
+    `pip_cache` (a folder shared by the runs) is mounted at the sandbox's pip cache, and the folders in
+    `hide` are empty inside the run; both need `bwrap` and are ignored without it.
     """
     if bare is not None and bwrap is None:
         raise ValueError("the bare machine needs bwrap: it is made inside the run's own mount namespace")
@@ -282,8 +337,11 @@ def prepare_arm(
     if bwrap is None:
         env["TMPDIR"] = str(sandbox.tmp)
         return ArmSetup(arm=arm, sandbox=sandbox, env=env, claude_args=claude_args)
+    if pip_cache is not None:
+        pip_cache_mount(sandbox).mkdir(parents=True, exist_ok=True)  # the mount point, in the sandbox's own HOME
     if bare is None:
-        wrapper = private_tmp_wrapper(bwrap, sandbox)
+        wrapper = private_tmp_wrapper(bwrap, sandbox, pip_cache=pip_cache, hide=hide)
         return ArmSetup(arm=arm, sandbox=sandbox, env=env, claude_args=claude_args, wrapper=wrapper)
-    wrapper = private_tmp_wrapper(bwrap, sandbox, bare_args(bare, sandbox, jzr=arm in ("skill", "mcp")))
+    extra = bare_args(bare, sandbox, jzr=arm in ("skill", "mcp"))
+    wrapper = private_tmp_wrapper(bwrap, sandbox, extra, pip_cache=pip_cache, hide=hide)
     return ArmSetup(arm=arm, sandbox=sandbox, env=env, claude_args=claude_args, wrapper=wrapper, machine="bare")

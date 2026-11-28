@@ -19,6 +19,7 @@ from .arms import (
     ARMS,
     BARE_HIDDEN_PROGRAMS,
     SYSTEM_PATH,
+    WSL_HIDDEN,
     ArmSetup,
     BareMachine,
     JzrSource,
@@ -26,20 +27,26 @@ from .arms import (
     bare_args,
     find_bare_machine,
     find_jzr_on,
+    on_wsl,
     pick_auth,
     prepare_arm,
     private_tmp_wrapper,
     remove_sandbox,
 )
 from .plan import PlannedRun, plan_runs
-from .pricing import fit_prices
-from .report import render_markdown, summarize
+from .pricing import fit_prices, price_usage
+from .report import machine_label, render_markdown, summarize
 from .stream import check_isolation, parse_stream
 from .tasks import TASKS, Task, get_task
 
 REPO = Path(__file__).resolve().parents[2]
 # jzr's own ffmpeg for the jzr arms on the bare machine, downloaded once.
 JZR_FFMPEG_CACHE = REPO / "bench" / "results" / ".cache" / "jzr-data"
+# One pip cache for every run with its own /tmp, mounted at ~/.cache/pip of the sandbox's HOME.
+PIP_CACHE = REPO / "bench" / "results" / ".cache" / "pip"
+# What the bare baseline was seen to pip-install; downloaded into PIP_CACHE before the first bare run.
+BARE_WARM_PACKAGES = ("imageio-ffmpeg", "pillow", "pillow-heif", "pypdf", "openpyxl", "mutagen")
+WARM_TIMEOUT_S = 1800
 JZR_ARMS = ("skill", "mcp")
 COPY_NOTE = "copied-from-system.txt"  # in the cache when its ffmpeg is a copy of the machine's, not a download
 STDERR_TAIL = 2000
@@ -119,7 +126,7 @@ def run_one(
             check_details = [f"check crashed: {type(exc).__name__}: {exc}"]
 
     init = metrics.init or {}
-    return {
+    record = {
         "run_id": planned.run_id,
         "round": planned.round,
         "task": planned.task,
@@ -156,6 +163,50 @@ def run_one(
         "stderr_tail": stderr_tail,
         "transcript": str(transcript_path),
     }
+    if not metrics.has_result:
+        # No result event, so no cost from Claude Code: what the stream shows the run had spent so far.
+        record["partial_model_usage"] = metrics.partial_usage
+    return record
+
+
+def estimate_cost(record: dict, prices: dict) -> float | None:
+    """A lower bound of what an unfinished run cost: its `partial_model_usage` at the given prices."""
+    return price_usage(record.get("partial_model_usage"), prices)
+
+
+def warm_pip_cache(
+    cache: Path = PIP_CACHE, packages: Sequence[str] = BARE_WARM_PACKAGES, system_path: str = SYSTEM_PATH
+) -> str | None:
+    """Download `packages` with the system python3 so that pip keeps them in `cache`.
+
+    The packages themselves go to a throwaway folder; only pip's cache stays. None when it worked,
+    else what went wrong, for a note: the runs go on without a warm cache.
+    """
+    python = shutil.which("python3", path=system_path)
+    if python is None:
+        return f"no python3 on {system_path}"
+    cache.mkdir(parents=True, exist_ok=True)
+    dest = tempfile.mkdtemp(prefix="pip-warm-")
+    try:
+        done = subprocess.run(
+            [python, "-m", "pip", "download", "--quiet", "--disable-pip-version-check", "--dest", dest, *packages],
+            cwd=dest,
+            env={**os.environ, "PIP_CACHE_DIR": str(cache)},
+            capture_output=True,
+            text=True,
+            timeout=WARM_TIMEOUT_S,
+            stdin=subprocess.DEVNULL,
+        )
+    except subprocess.TimeoutExpired:
+        return f"pip download did not finish within {WARM_TIMEOUT_S // 60} minutes"
+    except OSError as problem:
+        return f"pip download could not start: {problem}"
+    finally:
+        shutil.rmtree(dest, ignore_errors=True)
+    if done.returncode != 0:
+        detail = (done.stderr or done.stdout).strip().splitlines()
+        return f"pip download exited with {done.returncode}" + (f": {detail[-1]}" if detail else "")
+    return None
 
 
 # -- the whole run ------------------------------------------------------------------------------
@@ -178,6 +229,20 @@ def _git_commit() -> str | None:
     if commit and _output(["git", "-C", str(REPO), "status", "--porcelain", "--", "src"]):
         commit += " (src has uncommitted changes)"
     return commit
+
+
+def hidden_paths() -> tuple[Path, ...]:
+    """The folders a run must not see on this machine: the Windows drives on WSL, nothing elsewhere."""
+    return WSL_HIDDEN if on_wsl() else ()
+
+
+def _under(path: Path, folders: Sequence[Path]) -> Path | None:
+    """The first of `folders` that holds `path` (both resolved, so links count where they lead), else None."""
+    real = path.resolve()
+    for folder in folders:
+        if real.is_relative_to(folder.resolve()):
+            return folder
+    return None
 
 
 def default_sandbox_parent() -> Path:
@@ -330,16 +395,26 @@ def write_summary(out_dir: Path) -> Path:
     return target
 
 
+def _source_key(record: dict) -> str:
+    """The task, and for the bare machine which machine: "gif" or "gif, bare machine"."""
+    return machine_label(record["task"], record.get("machine") or "full")
+
+
 def combine_records(folders: Sequence[Path]) -> tuple[list[dict], dict[str, str]]:
-    """For each task, the runs of the last folder that has it; and which folder (by name) that was."""
+    """For each machine and task, the runs of the last folder that has them; and which folder (by name) that was.
+
+    The full-machine runs of a task and its bare runs may come from different folders. A record without
+    a machine is a full-machine one. Records are returned as they were written.
+    """
     per_folder = [(Path(folder), _read_records(Path(folder))) for folder in folders]
     sources: dict[str, str] = {}
     for folder, records in per_folder:
         for record in records:
-            sources.pop(record["task"], None)  # a later folder moves the task to the end
-            sources[record["task"]] = folder.name
-    last = {task: index for index, (_, records) in enumerate(per_folder) for task in {r["task"] for r in records}}
-    combined = [r for index, (_, records) in enumerate(per_folder) for r in records if last[r["task"]] == index]
+            key = _source_key(record)
+            sources.pop(key, None)  # a later folder moves the machine and task to the end
+            sources[key] = folder.name
+    last = {_source_key(r): index for index, (_, records) in enumerate(per_folder) for r in records}
+    combined = [r for index, (_, records) in enumerate(per_folder) for r in records if last[_source_key(r)] == index]
     return combined, sources
 
 
@@ -397,9 +472,25 @@ def run_all(args: Any) -> int:
             _say(f"error: {why}; each run needs it for its own /tmp. Install bubblewrap, or pass --shared-tmp")
             return 2
 
+    sandbox_parent = Path(args.sandbox_dir) if args.sandbox_dir else default_sandbox_parent()
+    hide: tuple[Path, ...] = ()
+    if bwrap is not None:
+        hide = hidden_paths()
+        for what, path in (("the repository", REPO), ("the sandbox folder", sandbox_parent)):
+            folder = _under(path, hide)
+            if folder is not None:
+                _say(
+                    f"error: {what} ({path}) is under {folder}, which every run hides on WSL, so the runs could "
+                    "not reach it. Run the bench from WSL's own file system, such as a clone in your home folder"
+                )
+                return 2
+    elif on_wsl():
+        _say("note: with --shared-tmp on WSL the Windows drives under /mnt stay visible to the runs")
+
     bare = find_bare_machine() if bare_arms else None
     plan = plan_runs(tasks, arms, args.runs, args.seed, bare_arms)
     auth = pick_auth(os.environ)
+    pip_cache = PIP_CACHE if bwrap is not None else None  # shared by every run with its own /tmp
 
     if args.dry_run:
         for planned in plan:
@@ -417,6 +508,8 @@ def run_all(args: Any) -> int:
                     max_turns=args.max_turns,
                     bwrap=bwrap,
                     bare=bare if first.machine == "bare" else None,
+                    pip_cache=pip_cache,
+                    hide=hide,
                 )
                 prompt = task_objects[first.task].prompt
                 front = " ".join([*setup.wrapper, claude_bin])
@@ -430,7 +523,6 @@ def run_all(args: Any) -> int:
         _say("error: set CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`) or ANTHROPIC_API_KEY")
         return 2
 
-    sandbox_parent = Path(args.sandbox_dir) if args.sandbox_dir else default_sandbox_parent()
     jzr_ffmpeg_note: str | None = None
     if bare is not None:
         assert bwrap is not None
@@ -454,6 +546,16 @@ def run_all(args: Any) -> int:
                 jzr_ffmpeg_note = (copied.parent / COPY_NOTE).read_text().strip()
                 _say(f"note: jzr's own ffmpeg on the bare machine is {jzr_ffmpeg_note}")
             bare = BareMachine(bin_dirs=bare.bin_dirs, site_dirs=bare.site_dirs, jzr_ffmpeg=ffmpeg_dir)
+
+    if pip_cache is not None:
+        pip_cache.mkdir(parents=True, exist_ok=True)
+        if bare is not None:
+            # What the bare baseline pip-installs, fetched once, so a run's time and cost do not follow the
+            # connection of the day.
+            _say(f"filling the pip cache {pip_cache} (at most {WARM_TIMEOUT_S // 60} minutes)")
+            problem = warm_pip_cache(pip_cache)
+            if problem:
+                _say(f"note: the pip cache was not filled ({problem}); the runs go on")
 
     out_dir = Path(args.out) if args.out else REPO / "bench" / "results" / datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     (out_dir / "transcripts").mkdir(parents=True, exist_ok=True)
@@ -479,6 +581,7 @@ def run_all(args: Any) -> int:
         "max_cost_usd": args.max_cost_usd,
         "system_path": SYSTEM_PATH,
         "private_tmp": bwrap is not None,
+        "hidden_paths": [str(folder) for folder in hide],
         "auth": auth.var,
         "stopped": None,
     }
@@ -492,6 +595,8 @@ def run_all(args: Any) -> int:
             task_objects[name].prepare_fixtures(fixture_dir)
 
     spent = 0.0
+    spent_estimated = 0.0  # the part of `spent` that is estimated, for runs that never wrote a result event
+    finished: list[dict] = []  # the records written so far, to fit prices from
     exit_code = 0
     _say(f"{len(plan)} runs, auth from {auth.var}, results in {out_dir}")
     try:
@@ -513,6 +618,8 @@ def run_all(args: Any) -> int:
                     max_turns=args.max_turns,
                     bwrap=bwrap,
                     bare=bare if planned.machine == "bare" else None,
+                    pip_cache=pip_cache,
+                    hide=hide,
                 )
                 transcript = out_dir / "transcripts" / f"{planned.run_id}.jsonl"
                 record = run_one(
@@ -532,9 +639,17 @@ def run_all(args: Any) -> int:
             record["transcript"] = str(transcript.relative_to(out_dir))
             if args.keep_sandboxes:
                 record["sandbox"] = str(root)
+            if "partial_model_usage" in record:
+                # Priced with what the runs before it in this invocation say the prices are; null without a fit.
+                record["estimated_cost_usd"] = estimate_cost(record, fit_prices(finished))
             with runs_path.open("a") as handle:
                 handle.write(json.dumps(record) + "\n")
-            spent += record["total_cost_usd"] or 0.0
+            finished.append(record)
+            if record["total_cost_usd"] is not None:
+                spent += record["total_cost_usd"]
+            elif record.get("estimated_cost_usd") is not None:
+                spent += record["estimated_cost_usd"]
+                spent_estimated += record["estimated_cost_usd"]
             if record["model"] and record["model"] not in meta["resolved_models"]:
                 meta["resolved_models"].append(record["model"])
             _say(_progress(index, len(plan), record, spent))
@@ -549,6 +664,7 @@ def run_all(args: Any) -> int:
     finally:
         meta["finished_at"] = _now()
         meta["spent_usd"] = round(spent, 6)
+        meta["spent_estimated_usd"] = round(spent_estimated, 6)
         meta_path.write_text(json.dumps(meta, indent=2) + "\n")
         summary = write_summary(out_dir)
         print(summary.read_text())
@@ -565,10 +681,11 @@ def _placeholder_auth():
 def _progress(index: int, total: int, record: dict, spent: float) -> str:
     status = "pass" if record["passed"] else ("timeout" if record["timed_out"] else "FAIL")
     cost = record["total_cost_usd"]
+    estimate = record.get("estimated_cost_usd")
     jzr = [k for k in ("cli", "skill", "mcp") if record[f"used_jzr_{k}"]]
     parts = [
         f"[{index}/{total}] {record['run_id']}: {status}",
-        f"${cost:.4f}" if cost is not None else "$?",
+        f"${cost:.4f}" if cost is not None else f"at least ${estimate:.4f}" if estimate is not None else "$?",
         f"{record['num_turns']} turns",
         f"jzr: {'+'.join(jzr) or 'no'}",
     ]
