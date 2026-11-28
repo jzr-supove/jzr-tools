@@ -33,7 +33,7 @@ without one.
 | Part | What was used |
 |---|---|
 | Agent | Claude Code 2.1.332, model Claude Sonnet 5.5, 3 runs of every job in every setup |
-| jzr | 0.3.0 with the four skills (`jzr-media`, `jzr-pdf`, `jzr-data`, `jzr-system`) |
+| jzr | The code released as 0.4.0 (it still called itself 0.3.0), with the four skills (`jzr-media`, `jzr-pdf`, `jzr-data`, `jzr-system`) |
 | Machines | Fedora Linux (2026-11-27) and Ubuntu on WSL 2 (2026-11-28) |
 | Setups | `baseline`: no jzr. `skill`: jzr and its skills, as `jzr agent install` sets up. `mcp`: the jzr MCP server only |
 | Full machine | ffmpeg, ImageMagick and python3 present. Fedora has ImageMagick 7, Ubuntu ImageMagick 6 |
