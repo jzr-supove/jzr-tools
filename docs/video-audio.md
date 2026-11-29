@@ -360,3 +360,68 @@ Options: `--start TIME` (default 0), `--end TIME` or `--duration TIME`
   still made and the exit code is 1.
 - `--dry-run`, the temporary `jzr-tmp-...` output and the progress line work
   as in `jzr audio convert`.
+
+## Downloading
+
+`jzr download` gets video or audio from YouTube and the other sites
+[yt-dlp](https://github.com/yt-dlp/yt-dlp) supports, and turns it into a file
+that plays everywhere:
+
+```bash
+jzr download https://youtu.be/VIDEO_ID                 # <title> [<id>].mp4, H.264 + AAC
+jzr download URL --to mp3 --outdir music               # just the audio, as MP3
+jzr download URL --best --max-height 1080              # highest quality in any codec, at most 1080p
+jzr download URL --to gif --start 1:05 --end 1:10      # a five-second GIF
+jzr download PLAYLIST_URL --to m4a                     # every item, in a folder named after the list
+```
+
+- The default is an MP4 with H.264 video and AAC audio, which phones,
+  editors and Windows Photos all open. Sites often serve their highest
+  resolutions only as AV1 or VP9; `--best` takes those, in the container
+  yt-dlp picks (often WebM or MKV) unless `--to` names one.
+- `--to` takes `mp4`, `mov`, `mkv`, `webm`, the audio formats `mp3`, `m4a`,
+  `opus`, `ogg`, `flac`, `wav` (the best audio, already in that codec when the
+  site has it), and `gif`. A GIF is made by jzr's own `video gif` rules from a
+  720p download, which is deleted afterwards; `--width` and `--fps` work as
+  there.
+- `--start` and `--end` download only that part. `--max-height 720` caps the
+  height. `--subs en` (or `en,de`, `all`) embeds the uploader's subtitles.
+  Title, chapters and the thumbnail (as cover art) are embedded unless
+  `--no-metadata`. `--cookies-from-browser firefox` uses that browser's
+  sign-in for videos that need one.
+- A URL of one video inside a playlist gets that video; `--playlist` gets the
+  whole list. Items go into `<playlist>/<n> - <title> [<id>].<ext>`, and one
+  unavailable item fails on its own.
+- Each file prints `URL -> path (size)`. A file that is already there is
+  skipped (`--overwrite` downloads it again), the last line counts what was
+  downloaded, skipped and failed, and the exit code is 1 if anything failed.
+  `-o FILE` names the file for a single URL, and its extension sets the
+  format. `--dry-run` prints the yt-dlp command and goes nowhere.
+
+### Getting yt-dlp
+
+```bash
+jzr ytdlp install        # asks first; -y/--yes skips the question
+jzr ytdlp status         # which yt-dlp, ffmpeg and JavaScript runtime are used
+jzr ytdlp remove         # delete jzr's copy
+```
+
+`jzr ytdlp install` downloads the official standalone yt-dlp for your machine
+(about 23 MB on Windows, 38-41 MB on macOS and Linux) from
+[its releases](https://github.com/yt-dlp/yt-dlp/releases) into jzr's folder,
+next to ffmpeg (`...\jzr\yt-dlp`). The file is checked against the release's
+`SHA2-256SUMS` and run once before it replaces an older copy. Sites change
+often and old yt-dlp versions stop working, so `jzr download` asks for a newer
+release when jzr's copy was last checked more than a week ago and installs it
+before downloading; a failed check is a note and the old copy is used.
+`--no-update` skips that for one run.
+
+yt-dlp is looked for in this order: `JZR_YTDLP`, jzr's own copy, then `PATH`.
+A copy from `JZR_YTDLP` or `PATH` is never updated by jzr, and one older than
+2025.11.12 is refused. When none is found, `jzr download` offers to install
+it at a terminal and says `yt-dlp was not found. Run: jzr ytdlp install`
+elsewhere. ffmpeg is found as for the other video commands.
+
+YouTube needs a JavaScript runtime for yt-dlp to read its pages: install
+[deno](https://deno.com) (node, bun and QuickJS work too). Without one,
+`jzr download` prints a note and tries anyway.

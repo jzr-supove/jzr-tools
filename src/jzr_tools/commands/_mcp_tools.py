@@ -85,6 +85,9 @@ EXPOSED: dict[str, Exposed] = {
     "audio_tags_edit": Exposed("audio tags", "destructive", frozenset({"json"})),
     "audio_trim": _write("audio trim"),
     "ffmpeg_status": _read("ffmpeg status"),
+    # Adds files only; reading the user's browser cookies is left to the user.
+    "download": Exposed("download", "write", frozenset({"overwrite", "cookies_from_browser"})),
+    "ytdlp_status": _read("ytdlp status"),
     "file_rename": _read("file rename", "apply"),
     "file_rename_apply": Exposed("file rename", "destructive", frozenset({"apply"}), ("--apply",)),
     "text_base64": _read("text base64", "output", "overwrite", "copy"),
@@ -115,6 +118,8 @@ _SCRIPT = "prints a script for the user's shell"
 NOT_EXPOSED: dict[str, str] = {
     "ffmpeg install": "downloads a program",
     "ffmpeg remove": "deletes the downloaded ffmpeg",
+    "ytdlp install": "downloads a program",
+    "ytdlp remove": "deletes the downloaded yt-dlp",
     "host clean": "asks the user what to remove",
     "bind add": _SETUP,
     "bind list": "only matters to the user's own shortcuts",
@@ -136,6 +141,7 @@ _ARGUMENT_HELP = {
     "pictures": "The pictures, one page each, in this order.",
     "file": "The file to read.",
     "ports": "Port numbers.",
+    "urls": "Addresses of videos, songs or playlists on YouTube and other sites.",
     "bounds": "The lowest and the highest number; left out, 1 and 100.",
     "items": "The items.",
     "text": "The text.",

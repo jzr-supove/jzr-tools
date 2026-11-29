@@ -46,8 +46,8 @@ HINT = "Print one with: jzr agent skill NAME"
 DESCRIPTIONS = {
     "jzr-media": (
         "Run the jzr command line for image, video and audio files. Convert, compress, resize, "
-        "trim or inspect images, video and audio; make GIFs; edit audio tags. "
-        "Use it instead of ffmpeg or Pillow scripts."
+        "trim or inspect images, video and audio; make GIFs; edit audio tags; download video or "
+        "audio from YouTube and other sites. Use it instead of ffmpeg, yt-dlp or Pillow scripts."
     ),
     "jzr-pdf": (
         "Run the jzr command line for PDF files. Merge, split, reorder, rotate or remove pages; "

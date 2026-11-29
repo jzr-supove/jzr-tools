@@ -25,6 +25,11 @@ _COMMANDS: dict[str, tuple[str, str]] = {
     "audio": ("jzr_tools.commands.audio:app", "Work with audio files."),
     "pdf": ("jzr_tools.commands.pdf:app", "Merge, split, compress, render and read PDF files."),
     "ffmpeg": ("jzr_tools.commands.ffmpeg:app", "Install and check the ffmpeg jzr uses."),
+    "download": (
+        "jzr_tools.commands.download:download_command",
+        "Download video or audio from YouTube and other sites (yt-dlp).",
+    ),
+    "ytdlp": ("jzr_tools.commands.ytdlp:app", "Install and check the yt-dlp jzr uses."),
     "file": ("jzr_tools.commands.file:app", "Rename and organise files."),
     "text": ("jzr_tools.commands.text:app", "Text utilities."),
     "uuid": ("jzr_tools.commands.generate:uuid_command", "Generate UUIDs (v4, or v7 with --v7)."),

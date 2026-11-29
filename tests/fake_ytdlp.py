@@ -1,0 +1,123 @@
+"""A stand-in for yt-dlp, run by jzr through ``JZR_YTDLP`` (a ``.py`` file).
+
+Every start appends its argument list as one JSON line to the file named by
+``FAKE_YTDLP_LOG``. ``--version`` prints ``FAKE_YTDLP_VERSION`` (default
+``2026.11.23``). A download reads the output template after ``-o`` and writes
+what ``FAKE_YTDLP_SCENARIO`` asks for:
+
+``file`` (default)  one file named from the template, title ``Clip <id>``
+``playlist``        two items in the playlist "My List"
+``partial``         three playlist items, the second fails, exit 1
+``unavailable``     ``ERROR: [youtube] <id>: This video is unavailable``, exit 1
+``nothing``         no file, no error, exit 0
+
+``FAKE_YTDLP_FAIL`` is a comma-separated list; a URL containing one of the
+entries fails like ``unavailable`` whatever the scenario says. When
+``FAKE_YTDLP_MP4`` names a real video, it is copied for every ``mp4`` output.
+A file that exists is left alone unless ``--force-overwrites`` was given, but
+its path is still printed, as yt-dlp does.
+
+Progress goes to stdout as ``[jzr-progress] ...`` lines and each finished file
+as ``[jzr-file] <path>``; errors go to stderr as ``ERROR: ...``.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import sys
+
+DEFAULT_VERSION = "2026.11.23"
+
+
+def value_after(args: list[str], flag: str) -> str | None:
+    return args[args.index(flag) + 1] if flag in args else None
+
+
+def fill(template: str, fields: dict[str, object]) -> str:
+    def replace(match: re.Match[str]) -> str:
+        value = fields.get(match.group(1))
+        wrapper = match.group(2)
+        if wrapper is not None:
+            return wrapper.replace("{}", str(value)) if value not in (None, "") else ""
+        return "NA" if value is None else str(value)
+
+    return re.sub(r"%\((\w+)(?:&([^|)]*)\|)?\)s", replace, template)
+
+
+def extension(args: list[str]) -> str:
+    return value_after(args, "--audio-format") or value_after(args, "--merge-output-format") or "mp4"
+
+
+def write_media(path: Path, ext: str, force: bool) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists() and not force:
+        return
+    video = os.environ.get("FAKE_YTDLP_MP4")
+    if ext == "mp4" and video:
+        shutil.copyfile(video, path)
+    else:
+        path.write_bytes(f"fake {ext} data ".encode("ascii") * 20)
+
+
+def main() -> int:
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8")
+    args = sys.argv[1:]
+    log = os.environ.get("FAKE_YTDLP_LOG")
+    if log:
+        with open(log, "a", encoding="utf-8") as handle:
+            handle.write(json.dumps(args) + "\n")
+
+    if "--version" in args:
+        print(os.environ.get("FAKE_YTDLP_VERSION", DEFAULT_VERSION))
+        return 0
+    if "-U" in args or "--update" in args or "--update-to" in args:
+        print("fake yt-dlp does not update itself")
+        return 0
+
+    url = args[-1]
+    template = value_after(args, "-o") or "%(title)s [%(id)s].%(ext)s"
+    ident = re.split(r"[/=]", url.rstrip("/"))[-1]
+    ext = extension(args)
+    force = "--force-overwrites" in args
+    scenario = os.environ.get("FAKE_YTDLP_SCENARIO", "file")
+    failing = [x for x in os.environ.get("FAKE_YTDLP_FAIL", "").split(",") if x]
+    if any(x in url for x in failing):
+        scenario = "unavailable"
+
+    if scenario == "unavailable":
+        print(f"ERROR: [youtube] {ident}: This video is unavailable", file=sys.stderr)
+        return 1
+    if scenario == "nothing":
+        return 0
+
+    if scenario in ("playlist", "partial"):
+        count = 2 if scenario == "playlist" else 3
+        items = [
+            {"playlist_title": "My List", "playlist_index": n, "title": f"Song {n}",
+             "id": f"item{n}", "ext": ext}
+            for n in range(1, count + 1)
+        ]
+    else:
+        items = [{"title": f"Clip {ident}", "id": ident, "ext": ext}]
+
+    code = 0
+    for number, fields in enumerate(items, 1):
+        if scenario == "partial" and number == 2:
+            print(f"ERROR: [youtube] {fields['id']}: Video unavailable", file=sys.stderr)
+            code = 1
+            continue
+        path = Path(fill(template, fields))
+        write_media(path, ext, force)
+        print("[jzr-progress] downloading 100 1000 NA 5000.0 2", flush=True)
+        print("[jzr-progress] finished 1000 1000 NA NA NA", flush=True)
+        print(f"[jzr-file] {path}", flush=True)
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

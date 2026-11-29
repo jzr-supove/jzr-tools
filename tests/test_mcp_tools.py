@@ -68,6 +68,8 @@ EXPECTED_EXPOSED = {
         ("set", "unset", "clear", "cover", "no_cover", "lyrics", "export_cover"),
     ),
     "ffmpeg_status": _row("ffmpeg status", "read"),
+    "ytdlp_status": _row("ytdlp status", "read"),
+    "download": _row("download", "write", ("overwrite", "cookies_from_browser")),
     "file_rename": _row("file rename", "read", ("apply",)),
     "text_base64": _row("text base64", "read", ("output", "overwrite", "copy")),
     "text_diff": _row("text diff", "read", ("color",)),
@@ -117,6 +119,7 @@ EXPECTED_NOT_EXPOSED = frozenset({
     "completion bash", "completion fish", "completion install",
     "completion powershell", "completion remove", "completion zsh",
     "ffmpeg install", "ffmpeg remove",
+    "ytdlp install", "ytdlp remove",
 })
 
 ENCODERS = (
@@ -304,7 +307,9 @@ class TreeModuleTests(unittest.TestCase):
             with self.subTest(path=entry.path):
                 self.assertIs(entry.command, commands[entry.path])
                 self.assertEqual(entry.path, " ".join(entry.names))
-                self.assertEqual(entry.group, entry.names[0] if len(entry.names) > 1 else "tools")
+                # `download` is top-level but has a reference file of its own.
+                own = len(entry.names) > 1 or entry.names[0] == "download"
+                self.assertEqual(entry.group, entry.names[0] if own else "tools")
 
     def test_constants_keep_their_values(self) -> None:
         self.assertEqual(tree_mod().LEFT_OUT, LEFT_OUT_TOP)

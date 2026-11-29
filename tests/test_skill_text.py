@@ -30,7 +30,7 @@ TEMPLATE = SKILLS_DIR / "template.md"
 SKILL_NAMES = ("jzr-media", "jzr-pdf", "jzr-data", "jzr-system")
 # The reference files (groups) of each skill, as the spec lists them.
 GROUPS = {
-    "jzr-media": ["image", "video", "audio", "ffmpeg"],
+    "jzr-media": ["image", "video", "audio", "ffmpeg", "download", "ytdlp"],
     "jzr-pdf": ["pdf"],
     "jzr-data": ["data", "text", "tools", "random", "env", "file"],
     "jzr-system": ["port", "host", "bind", "completion"],
@@ -38,8 +38,8 @@ GROUPS = {
 DESCRIPTIONS = {
     "jzr-media": (
         "Run the jzr command line for image, video and audio files. Convert, compress, resize, trim or "
-        "inspect images, video and audio; make GIFs; edit audio tags. Use it instead of ffmpeg or Pillow "
-        "scripts."
+        "inspect images, video and audio; make GIFs; edit audio tags; download video or audio from "
+        "YouTube and other sites. Use it instead of ffmpeg, yt-dlp or Pillow scripts."
     ),
     "jzr-pdf": (
         "Run the jzr command line for PDF files. Merge, split, reorder, rotate or remove pages; pull out "
@@ -111,8 +111,12 @@ def _walk() -> list[tuple[tuple[str, ...], click.Command, click.Context]]:
     return found
 
 
+# Top-level commands with a reference file of their own instead of the shared one.
+OWN_STEM = frozenset({"download"})
+
+
 def _stem(names: tuple[str, ...]) -> str:
-    return names[0] if len(names) > 1 else "tools"
+    return names[0] if len(names) > 1 or names[0] in OWN_STEM else "tools"
 
 
 # The Rules section of SKILL.md explains these for every batch command, so the list leaves them out.
@@ -240,6 +244,7 @@ class EntriesTests(SkillTextCase):
         self.assertEqual(stems["random int"], "random")
         self.assertEqual(stems["image compress"], "image")
         self.assertEqual(stems["bind add"], "bind")
+        self.assertEqual(stems["download"], "download")
 
 
 class HelpTextTests(SkillTextCase):

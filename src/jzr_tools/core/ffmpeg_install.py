@@ -500,7 +500,7 @@ def _remove_tree(path: Path) -> None:
         shutil.rmtree(path, ignore_errors=True)
 
 
-def _swap(new: Path, final: Path, old: Path) -> None:
+def _swap(new: Path, final: Path, old: Path, label: str = "ffmpeg") -> None:
     had_old = final.exists()
     try:
         if had_old:
@@ -508,14 +508,16 @@ def _swap(new: Path, final: Path, old: Path) -> None:
     except OSError as error:
         raise InstallError(
             f"could not replace {final} ({_reason(error)}). Close any program using "
-            "jzr's ffmpeg and try again."
+            f"jzr's {label} and try again."
         ) from error
     try:
         os.rename(new, final)
     except OSError as error:
         if had_old:
             os.rename(old, final)
-        raise InstallError(f"could not move the new ffmpeg into {final} ({_reason(error)}).") from error
+        raise InstallError(
+            f"could not move the new {label} into {final} ({_reason(error)})."
+        ) from error
     _remove_tree(old)
 
 

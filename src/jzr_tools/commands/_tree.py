@@ -16,6 +16,8 @@ from jzr_tools.cli import app as root
 LEFT_OUT = frozenset({"agent", "version", "killport"})
 # The group of commands that are not in one.
 TOP_LEVEL = "tools"
+# Top-level commands that are listed as a group of their own.
+OWN_GROUP = frozenset({"download"})
 
 
 @dataclass(frozen=True)
@@ -31,7 +33,9 @@ class Entry:
 
     @property
     def group(self) -> str:
-        return self.names[0] if len(self.names) > 1 else TOP_LEVEL
+        if len(self.names) > 1 or self.names[0] in OWN_GROUP:
+            return self.names[0]
+        return TOP_LEVEL
 
 
 def context(

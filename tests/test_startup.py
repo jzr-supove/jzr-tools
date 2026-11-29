@@ -22,6 +22,7 @@ SRC_PATH = PROJECT_ROOT / "src"
 LAZY_NAMES = {
     "image", "text", "port", "killport", "host", "bind", "video", "audio", "ffmpeg", "completion", "file",
     "uuid", "password", "random", "hash", "timestamp", "data", "jwt", "env", "agent", "pdf",
+    "download", "ytdlp",
 }
 BOX_CHARS = ("╭", "│", "╰", "─")
 
@@ -429,6 +430,8 @@ class RegistryTests(unittest.TestCase):
                 "env": "jzr_tools.commands.env:app",
                 "agent": "jzr_tools.commands.agent:app",
                 "pdf": "jzr_tools.commands.pdf:app",
+                "download": "jzr_tools.commands.download:download_command",
+                "ytdlp": "jzr_tools.commands.ytdlp:app",
             },
         )
 
@@ -681,6 +684,46 @@ class FfmpegStartupTests(_ObservedTestCase):
         self.assert_ok(obs)
         self.assertIn("--yes", obs.stdout)
         self.assertIn("-y", obs.stdout)
+
+
+class DownloadStartupTests(_ObservedTestCase):
+    NETWORK_AND_DOWNLOAD_MODULES = [
+        "urllib.request",
+        "jzr_tools.core.ytdlp_install",
+        "jzr_tools.core.ytdlp",
+        "jzr_tools.core.ffmpeg_install",
+    ]
+
+    def test_root_help_lists_download_and_ytdlp_with_their_help(self) -> None:
+        obs = self.run_cli("--help")
+        self.assert_ok(obs)
+        self.assertRegex(
+            obs.stdout,
+            r"(?m)^  download\s+Download video or audio from YouTube and other sites \(yt-dlp\)\.",
+        )
+        self.assertRegex(obs.stdout, r"(?m)^  ytdlp\s+Install and check the yt-dlp jzr uses\.")
+
+    def test_download_help_loads_neither_the_network_stack_nor_the_installer(self) -> None:
+        obs = self.run_cli("download", "--help")
+        self.assert_ok(obs)
+        self.assertIn("Usage:", obs.stdout)
+        for option in ("--to", "--outdir", "--dry-run", "--overwrite", "--no-update"):
+            self.assertIn(option, obs.stdout)
+        self.assert_not_loaded(obs, self.NETWORK_AND_DOWNLOAD_MODULES + HEAVY_MODULES)
+
+    def test_ytdlp_group_help_lists_install_status_and_remove_without_the_network_stack(self) -> None:
+        obs = self.run_cli("ytdlp", "-h")
+        self.assert_ok(obs)
+        listed = re.findall(r"^  (\S+)", obs.stdout.split("Commands:", 1)[1], flags=re.MULTILINE)
+        self.assertEqual(sorted(listed), ["install", "remove", "status"])
+        self.assert_not_loaded(obs, self.NETWORK_AND_DOWNLOAD_MODULES + HEAVY_MODULES)
+
+    def test_ytdlp_install_help_mentions_yes(self) -> None:
+        obs = self.run_cli("ytdlp", "install", "-h")
+        self.assert_ok(obs)
+        self.assertIn("--yes", obs.stdout)
+        self.assertIn("-y", obs.stdout)
+        self.assert_not_loaded(obs, ["urllib.request", "jzr_tools.core.ytdlp_install"])
 
 
 class RootHelpTests(_ObservedTestCase):

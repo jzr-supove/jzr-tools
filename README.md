@@ -138,6 +138,10 @@ jzr bind add tunnel ngrok http 5173               # then run it as: jzr tunnel
 | `jzr ffmpeg install` | Download ffmpeg and ffprobe into jzr's own folder |
 | `jzr ffmpeg status` | Show which ffmpeg and ffprobe jzr uses and where they come from |
 | `jzr ffmpeg remove` | Delete the ffmpeg that `jzr ffmpeg install` downloaded |
+| `jzr download` | Download video or audio from YouTube and other sites (yt-dlp), as plays-everywhere MP4, MP3, GIF and more |
+| `jzr ytdlp install` | Download yt-dlp into jzr's own folder, or update it |
+| `jzr ytdlp status` | Show which yt-dlp, ffmpeg and JavaScript runtime `jzr download` uses |
+| `jzr ytdlp remove` | Delete the yt-dlp that `jzr ytdlp install` downloaded |
 | `jzr text slug` | Turn text into a URL-safe kebab-case slug, optionally dated and copied |
 | `jzr text base64` | Encode text or a file as Base64, or decode it |
 | `jzr text url` | Percent-encode or decode text for URLs, or show the parts of a URL |
@@ -208,7 +212,7 @@ numbers and their limits are in
 |---|---|
 | [Install](https://github.com/jzr-supove/jzr-tools/blob/main/docs/install.md) | Installers, uv, pipx, upgrading, installing from source |
 | [Images](https://github.com/jzr-supove/jzr-tools/blob/main/docs/images.md) | `convert`, `resize`, `compress`, `strip`, `info` |
-| [Video and audio](https://github.com/jzr-supove/jzr-tools/blob/main/docs/video-audio.md) | Getting ffmpeg, `convert`, `compress`, `trim`, `gif`, audio tags |
+| [Video and audio](https://github.com/jzr-supove/jzr-tools/blob/main/docs/video-audio.md) | Getting ffmpeg, `convert`, `compress`, `trim`, `gif`, audio tags, downloads |
 | [PDF](https://github.com/jzr-supove/jzr-tools/blob/main/docs/pdf.md) | `merge`, `split`, `organize`, `compress`, `images`, `from-images`, `text` |
 | [Text and data](https://github.com/jzr-supove/jzr-tools/blob/main/docs/text-and-data.md) | Slugs, Base64, URLs, diffs, timestamps, JSON, data conversion, JWTs, `.env` files, generators, hashes |
 | [Renaming files](https://github.com/jzr-supove/jzr-tools/blob/main/docs/files.md) | `jzr file rename` |

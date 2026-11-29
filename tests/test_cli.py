@@ -61,9 +61,9 @@ class CliTests(unittest.TestCase):
         self.assertEqual(
             sorted(listed),
             [
-                "agent", "audio", "bind", "completion", "data", "env", "ffmpeg", "file", "hash", "host", "image",
-                "jwt", "killport", "password", "pdf", "port", "random", "text", "timestamp", "uuid",
-                "version", "video",
+                "agent", "audio", "bind", "completion", "data", "download", "env", "ffmpeg", "file", "hash",
+                "host", "image", "jwt", "killport", "password", "pdf", "port", "random", "text", "timestamp",
+                "uuid", "version", "video", "ytdlp",
             ],
         )
 

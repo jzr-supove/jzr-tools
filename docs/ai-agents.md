@@ -73,7 +73,7 @@ every word of a skill it loads: a PDF job then loads the PDF commands only.
   package).
 
 The guides tell agents to leave `jzr host clean`, `jzr host procs --kill` and
-`jzr ffmpeg install` to you, and to ask before they change your setup.
+`jzr ffmpeg install` or `jzr ytdlp install` to you, and to ask before they change your setup.
 
 ## MCP server
 
@@ -111,8 +111,9 @@ server with `jzr agent mcp`, which talks over stdin and stdout.
 - One tool runs at a time. A long encode keeps the others waiting, and a client
   may stop waiting for it; run big jobs in a shell.
 - A result longer than 20,000 characters is cut at a line and says so.
-- `jzr host clean`, `jzr ffmpeg install` and `remove`, `jzr bind` and
-  `jzr completion` are not offered, and `host_procs` cannot end anything.
+- `jzr host clean`, `jzr ffmpeg install` and `remove`, `jzr ytdlp install`
+  and `remove`, `jzr bind` and `jzr completion` are not offered, `download`
+  cannot read browser cookies, and `host_procs` cannot end anything.
 
 ## Does it pay off?
 
