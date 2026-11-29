@@ -43,9 +43,7 @@ def flat(text: str) -> str:
 
 
 def summary_parts(result) -> set[str]:  # noqa: ANN001
-    lines = [line for line in result.stdout.splitlines() if line.startswith("pdf: ")]
-    assert len(lines) == 1, result.output
-    return set(lines[0][len("pdf: "):].split(", "))
+    return set(result.stdout.splitlines()[-1].split(", "))
 
 
 def page_image(reader: PdfReader, index: int):  # noqa: ANN201
@@ -172,7 +170,7 @@ class ResultTests(CliCase):
         size = format_size((self.root / "a_combined.pdf").stat().st_size)
         self.assertEqual(
             result.stdout.splitlines(),
-            [f"a.jpg + 3 more -> a_combined.pdf (4 pages, {size})", "pdf: 1 combined"],
+            [f"a.jpg + 3 more -> a_combined.pdf (4 pages, {size})", "1 combined"],
         )
         self.assertEqual(result.stderr, "")
         self.assertEqual(len(self.read("a_combined.pdf").pages), 4)
@@ -184,7 +182,7 @@ class ResultTests(CliCase):
         size = format_size((self.root / "a_combined.pdf").stat().st_size)
         self.assertEqual(
             result.stdout.splitlines(),
-            [f"a.jpg -> a_combined.pdf (1 page, {size})", "pdf: 1 combined"],
+            [f"a.jpg -> a_combined.pdf (1 page, {size})", "1 combined"],
         )
 
     def test_the_default_name_is_beside_the_first_image(self) -> None:
@@ -223,7 +221,7 @@ class ResultTests(CliCase):
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(
             result.stdout.splitlines(),
-            ["a.jpg + 1 more -> a_combined.pdf (2 pages)", "pdf: 1 planned"],
+            ["a.jpg + 1 more -> a_combined.pdf (2 pages)", "1 planned"],
         )
         self.assertEqual(self.tree(), ["a.jpg", "b.jpg"])
 

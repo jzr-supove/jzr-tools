@@ -1359,7 +1359,7 @@ class ImageCompressStartupTests(_ObservedTestCase):
             planned = sorted(entry.name for entry in Path(folder).iterdir())
         self.assert_ok(obs)
         self.assertIn(str(Path(folder) / "photo_compressed.jpg"), obs.stdout)
-        self.assertIn("pillow: 1 planned", obs.stdout)
+        self.assertIn("1 planned", obs.stdout.splitlines())
         self.assertEqual(planned, ["photo.jpg"])
         self.assert_not_loaded(obs, ["PIL", "pillow_heif"])
 
@@ -1396,7 +1396,7 @@ class ImageStripStartupTests(_ObservedTestCase):
         self.assert_ok(obs)
         self.assertIn(str(Path(folder) / "photo_clean.jpg"), obs.stdout)
         self.assertIn("would remove EXIF, GPS", obs.stdout)
-        self.assertIn("strip: 1 planned", obs.stdout)
+        self.assertIn("1 planned", obs.stdout.splitlines())
         self.assertEqual(planned, ["photo.jpg"])
         self.assert_not_loaded(obs, ["PIL", "pillow_heif"])
 

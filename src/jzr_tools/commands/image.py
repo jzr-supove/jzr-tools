@@ -214,7 +214,7 @@ def _run(
         counts[result.status] += 1
         report(result)
 
-    summarize(backend_name, counts)
+    summarize(counts, "ImageMagick" if backend_name == "magick" else "")
 
 
 def _convert(
@@ -615,7 +615,7 @@ def resize(
         counts[result.status] += 1
         report(result)
 
-    summarize("pillow", counts)
+    summarize(counts)
 
 
 def _size_limit(ctx: click.Context, param: click.Parameter, value: str | None) -> int | None:
@@ -801,7 +801,7 @@ def compress(
         counts[result.status] += 1
         report(result)
 
-    summarize("pillow", counts)
+    summarize(counts)
 
 
 def _strip_line(result: ConversionResult, *, in_place: bool) -> None:
@@ -906,4 +906,4 @@ def strip(
         counts[result.status] += 1
         _strip_line(result, in_place=in_place)
 
-    summarize("strip", counts)
+    summarize(counts)

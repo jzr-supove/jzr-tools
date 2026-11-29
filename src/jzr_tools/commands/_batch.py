@@ -135,11 +135,11 @@ def report(result: ConversionResult) -> None:
         terminal.echo_fail(result.source, result.detail)
 
 
-def summarize(label: str, counts: Counter[str]) -> None:
-    """Print ``label: 2 converted, 1 failed`` and exit 1 if anything failed."""
+def summarize(counts: Counter[str], note: str = "") -> None:
+    """Print ``2 converted, 1 failed`` and exit 1 if anything failed."""
     from jzr_tools import terminal
 
-    terminal.echo_summary(label, counts)
+    terminal.echo_summary(counts, note)
     if counts["failed"]:
         raise click.exceptions.Exit(1)
 

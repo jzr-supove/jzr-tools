@@ -188,7 +188,7 @@ def _convert(
         counts[result.status] += 1
         report(result)
 
-    summarize("ffmpeg", counts)
+    summarize(counts)
 
 
 @app.command()

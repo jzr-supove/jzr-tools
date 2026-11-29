@@ -219,7 +219,7 @@ class CliLineTests(FolderCase):
             re.search(rf"-> ({SIZE})", line).group(1),
             format_size(target.stat().st_size),
         )
-        self.assertEqual(result.stdout.splitlines()[-1], "pillow: 1 compressed")
+        self.assertEqual(result.stdout.splitlines()[-1], "1 compressed")
 
     def test_a_size_limit_line_keeps_quality_then_kept(self) -> None:
         source = self.photo()

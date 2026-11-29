@@ -305,7 +305,7 @@ class ConvertTests(FakeToolsCase):
         lines = result.stdout.splitlines()
         # The stand-in ffmpeg writes the nine bytes of "converted".
         self.assertIn(f"{clip} -> {self.dir / 'clip.mp4'} (video copied, audio copied, 9 B)", lines)
-        self.assertIn("ffmpeg: 1 converted", lines)
+        self.assertIn("1 converted", lines)
         self.assertEqual((self.dir / "clip.mp4").read_bytes(), b"converted")
         self.assertEqual(err(result), "")
 
@@ -427,7 +427,7 @@ class SkipAndFailTests(FakeToolsCase):
         self.assertEqual(existing.read_bytes(), b"source")
         self.assertEqual(self.ffprobe_calls(), [])
         self.assertEqual(self.ffmpeg_calls(), [])
-        self.assertIn("ffmpeg: 1 skipped", result.stdout)
+        self.assertIn("1 skipped", result.stdout.splitlines())
 
     def test_overwrite_replaces_the_existing_target(self) -> None:
         (clip,) = self.touch("clip.mov")
@@ -443,7 +443,7 @@ class SkipAndFailTests(FakeToolsCase):
         self.assertEqual(result.exit_code, 1, describe(result))
         self.assertEqual(err(result).count("fail "), 1, describe(result))
         self.assertIn(f"fail {bad}: not a readable media file", err(result))
-        self.assertIn("ffmpeg: 2 converted, 1 failed", result.stdout.splitlines())
+        self.assertIn("2 converted, 1 failed", result.stdout.splitlines())
         self.assertEqual(self.names(), {"a.mov", "a.mp4", "broken.mov", "c.mov", "c.mp4"})
 
     def test_an_ffmpeg_failure_reports_its_reason_and_leaves_nothing(self) -> None:

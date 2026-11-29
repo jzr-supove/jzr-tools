@@ -148,7 +148,7 @@ class DefaultsTests(CompressTestCase):
         self.assert_result_line(
             stdout_lines(result)[0], "a.jpg", "a_compressed.jpg", source, out
         )
-        self.assertEqual(stdout_lines(result)[-1], "pillow: 1 compressed")
+        self.assertEqual(stdout_lines(result)[-1], "1 compressed")
         self.assertEqual(result.stderr, "")
 
     def test_jpg_output_is_smaller_than_a_plain_encode_at_the_same_quality(self) -> None:
@@ -169,7 +169,7 @@ class DefaultsTests(CompressTestCase):
         self.assert_result_line(
             stdout_lines(result)[0], "a.png", "a_compressed.png", source, out
         )
-        self.assertEqual(stdout_lines(result)[-1], "pillow: 1 compressed")
+        self.assertEqual(stdout_lines(result)[-1], "1 compressed")
 
     def test_webp_is_reencoded_at_quality_80(self) -> None:
         source = save(noise(), "a.webp", quality=95)
@@ -229,14 +229,14 @@ class DefaultsTests(CompressTestCase):
         noisy_jpg("b.jpg")
         result = compress("a.jpg", "b.jpg")
         self.assertEqual(result.exit_code, 0, result.output)
-        self.assertEqual(stdout_lines(result)[-1], "pillow: 2 compressed")
+        self.assertEqual(stdout_lines(result)[-1], "2 compressed")
 
     def test_summary_lists_statuses_in_alphabetical_order(self) -> None:
         noisy_jpg("a.jpg")
         noisy_jpg("small.jpg", quality=20)
         result = compress("a.jpg", "small.jpg")
         self.assertEqual(result.exit_code, 0, result.output)
-        self.assertEqual(stdout_lines(result)[-1], "pillow: 1 compressed, 1 skipped")
+        self.assertEqual(stdout_lines(result)[-1], "1 compressed, 1 skipped")
 
 
 class FormatOptionTests(CompressTestCase):
@@ -417,7 +417,7 @@ class ScanTests(CompressTestCase):
             self.planned(result),
             {f"pic_{e}.{e} -> pic_{e}_compressed.{e}" for e in self.COMPRESS_SET},
         )
-        self.assertEqual(stdout_lines(result)[-1], "pillow: 9 planned")
+        self.assertEqual(stdout_lines(result)[-1], "9 planned")
         self.assertEqual(result.stderr, "")
 
     def test_a_scan_with_to_picks_every_supported_image(self) -> None:
@@ -429,7 +429,7 @@ class ScanTests(CompressTestCase):
             self.planned(result),
             {f"pic_{e}.{e} -> pic_{e}_compressed.webp" for e in everything},
         )
-        self.assertEqual(stdout_lines(result)[-1], f"pillow: {len(everything)} planned")
+        self.assertEqual(stdout_lines(result)[-1], f"{len(everything)} planned")
         self.assertNotIn("notes", result.output)
 
     def test_a_scan_compresses_beside_the_sources_and_skips_its_own_results(self) -> None:
@@ -440,7 +440,7 @@ class ScanTests(CompressTestCase):
         self.assertEqual(
             names(self.root), ["a.jpg", "a_compressed.jpg", "b.png", "b_compressed.png"]
         )
-        self.assertEqual(stdout_lines(first)[-1], "pillow: 2 compressed")
+        self.assertEqual(stdout_lines(first)[-1], "2 compressed")
         second = compress()
         self.assertEqual(second.exit_code, 0, second.output)
         self.assertEqual(
@@ -453,7 +453,7 @@ class ScanTests(CompressTestCase):
                 "skip b.png: target exists (use --overwrite)",
             ],
         )
-        self.assertEqual(stdout_lines(second), ["pillow: 2 skipped"])
+        self.assertEqual(stdout_lines(second), ["2 skipped"])
 
     def test_a_scan_that_finds_only_earlier_results_finds_nothing(self) -> None:
         noisy_jpg("a_compressed.jpg")
@@ -543,7 +543,7 @@ class ScanTests(CompressTestCase):
         self.assertEqual(
             names(self.root), ["a.bmp", "a.png", "a_compressed-2.png", "a_compressed.png"]
         )
-        self.assertEqual(stdout_lines(result)[-1], "pillow: 2 compressed")
+        self.assertEqual(stdout_lines(result)[-1], "2 compressed")
 
 
 class ExistingTargetTests(CompressTestCase):
@@ -559,13 +559,13 @@ class ExistingTargetTests(CompressTestCase):
             result.stderr.splitlines(), ["skip a.jpg: target exists (use --overwrite)"]
         )
         self.assertEqual(Path("a_compressed.jpg").read_bytes(), b"old")
-        self.assertEqual(stdout_lines(result), ["pillow: 1 skipped"])
+        self.assertEqual(stdout_lines(result), ["1 skipped"])
 
     def test_overwrite_replaces_the_target(self) -> None:
         result = compress("a.jpg", "--overwrite")
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(format_of("a_compressed.jpg"), "JPEG")
-        self.assertEqual(stdout_lines(result)[-1], "pillow: 1 compressed")
+        self.assertEqual(stdout_lines(result)[-1], "1 compressed")
 
     def test_an_existing_output_file_is_skipped_too(self) -> None:
         Path("mine.jpg").write_bytes(b"old")
@@ -584,7 +584,7 @@ class ExistingTargetTests(CompressTestCase):
         result = compress("a.jpg", "b.jpg")
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(format_of("b_compressed.jpg"), "JPEG")
-        self.assertEqual(stdout_lines(result)[-1], "pillow: 1 compressed, 1 skipped")
+        self.assertEqual(stdout_lines(result)[-1], "1 compressed, 1 skipped")
 
 
 class DryRunTests(CompressTestCase):
@@ -595,7 +595,7 @@ class DryRunTests(CompressTestCase):
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(
             stdout_lines(result),
-            ["a.jpg -> a_compressed.jpg", "b.png -> b_compressed.png", "pillow: 2 planned"],
+            ["a.jpg -> a_compressed.jpg", "b.png -> b_compressed.png", "2 planned"],
         )
         self.assertEqual(names(self.root), ["a.jpg", "b.png"])
 
@@ -612,7 +612,7 @@ class DryRunTests(CompressTestCase):
         noisy_jpg("a.jpg")
         result = compress("a.jpg", "--size", "10KB", "--max-side", "50", "--dry-run")
         self.assertEqual(result.exit_code, 0, result.output)
-        self.assertEqual(stdout_lines(result), ["a.jpg -> a_compressed.jpg", "pillow: 1 planned"])
+        self.assertEqual(stdout_lines(result), ["a.jpg -> a_compressed.jpg", "1 planned"])
         self.assertEqual(names(self.root), ["a.jpg"])
 
     def test_dry_run_reports_an_existing_target(self) -> None:
@@ -630,14 +630,14 @@ class DryRunTests(CompressTestCase):
             "fail x.bmp: .bmp is not compressed; add --to webp (or jpg, png)",
             result.stderr.splitlines(),
         )
-        self.assertEqual(stdout_lines(result), ["pillow: 1 failed"])
+        self.assertEqual(stdout_lines(result), ["1 failed"])
 
     def test_dry_run_does_not_open_the_files(self) -> None:
         Path("junk.jpg").write_bytes(b"this is not an image")
         result = compress("junk.jpg", "--dry-run")
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(
-            stdout_lines(result), ["junk.jpg -> junk_compressed.jpg", "pillow: 1 planned"]
+            stdout_lines(result), ["junk.jpg -> junk_compressed.jpg", "1 planned"]
         )
 
 
@@ -655,14 +655,14 @@ class FailureTests(CompressTestCase):
             names(self.root),
             ["a.jpg", "a_compressed.jpg", "x.bmp", "z.jpg", "z_compressed.jpg"],
         )
-        self.assertEqual(stdout_lines(result)[-1], "pillow: 2 compressed, 1 failed")
+        self.assertEqual(stdout_lines(result)[-1], "2 compressed, 1 failed")
 
     def test_to_makes_a_bmp_acceptable(self) -> None:
         save(blocks(), "x.bmp")
         result = compress("x.bmp", "--to", "webp")
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(format_of("x_compressed.webp"), "WEBP")
-        self.assertEqual(stdout_lines(result)[-1], "pillow: 1 compressed")
+        self.assertEqual(stdout_lines(result)[-1], "1 compressed")
 
     def test_a_junk_file_fails_alone_and_the_others_are_compressed(self) -> None:
         noisy_jpg("a.jpg")
@@ -678,14 +678,14 @@ class FailureTests(CompressTestCase):
             names(self.root),
             ["a.jpg", "a_compressed.jpg", "junk.jpg", "z.jpg", "z_compressed.jpg"],
         )
-        self.assertEqual(stdout_lines(result)[-1], "pillow: 2 compressed, 1 failed")
+        self.assertEqual(stdout_lines(result)[-1], "2 compressed, 1 failed")
 
     def test_a_failed_file_leaves_no_partial_output(self) -> None:
         Path("junk.jpg").write_bytes(b"this is not an image")
         result = compress("junk.jpg")
         self.assertEqual(result.exit_code, 1, result.output)
         self.assertEqual(names(self.root), ["junk.jpg"])
-        self.assertEqual(stdout_lines(result), ["pillow: 1 failed"])
+        self.assertEqual(stdout_lines(result), ["1 failed"])
 
     def animated(self, name: str = "anim.gif") -> None:
         frames = [Image.new("RGB", (40, 30), colour) for colour in ((255, 0, 0), (0, 0, 255))]
@@ -700,7 +700,7 @@ class FailureTests(CompressTestCase):
         self.assertEqual(
             names(self.root), ["a.jpg", "a_compressed.webp", "anim.gif"]
         )
-        self.assertEqual(stdout_lines(result)[-1], "pillow: 1 compressed, 1 failed")
+        self.assertEqual(stdout_lines(result)[-1], "1 compressed, 1 failed")
 
     def test_a_single_frame_gif_is_accepted_with_to(self) -> None:
         Image.new("RGB", (40, 30), (255, 0, 0)).save("still.gif")
@@ -725,7 +725,7 @@ class NeverBiggerTests(CompressTestCase):
         self.assertIsNotNone(match, lines[0])
         assert match is not None
         self.assertEqual(match["source"], format_size(source.stat().st_size))
-        self.assertEqual(stdout_lines(result), ["pillow: 1 skipped"])
+        self.assertEqual(stdout_lines(result), ["1 skipped"])
 
     def test_a_smaller_file_next_to_a_skipped_one_is_still_written(self) -> None:
         noisy_jpg("big.jpg")
@@ -746,7 +746,7 @@ class NeverBiggerTests(CompressTestCase):
             rf"^a\.jpg -> a_compressed\.png \({SIZE} -> {SIZE}, \+\d+%, larger than the source, kept 200x200\)$",
         )
         self.assertEqual(result.stderr, "")
-        self.assertEqual(stdout_lines(result)[-1], "pillow: 1 compressed")
+        self.assertEqual(stdout_lines(result)[-1], "1 compressed")
 
     def test_a_smaller_result_after_to_has_no_larger_note(self) -> None:
         noisy_jpg("a.jpg")
@@ -804,7 +804,7 @@ class SizeLimitTests(CompressTestCase):
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(result.stderr.splitlines(), ["skip a.jpg: already under 500.0 kB"])
         self.assertEqual(names(self.root), ["a.jpg"])
-        self.assertEqual(stdout_lines(result), ["pillow: 1 skipped"])
+        self.assertEqual(stdout_lines(result), ["1 skipped"])
 
     def test_a_limit_is_not_a_reason_to_skip_when_the_format_changes(self) -> None:
         flat("a.jpg")
@@ -829,7 +829,7 @@ class SizeLimitTests(CompressTestCase):
             rf"^fail a\.jpg: could not get under 100 B; the smallest attempt was {SIZE} at \d+x\d+$",
         )
         self.assertEqual(names(self.root), ["a.jpg"])
-        self.assertEqual(stdout_lines(result), ["pillow: 1 failed"])
+        self.assertEqual(stdout_lines(result), ["1 failed"])
 
     def test_an_impossible_limit_fails_that_file_only(self) -> None:
         noisy_jpg("a.jpg")

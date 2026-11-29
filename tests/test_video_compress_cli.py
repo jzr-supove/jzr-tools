@@ -266,7 +266,7 @@ class CompressTests(CompressCase):
             any(line.startswith(f"{clip} -> {target} (") for line in result.stdout.splitlines()),
             describe(result),
         )
-        self.assertIn("ffmpeg: 1 converted", result.stdout.splitlines())
+        self.assertIn("1 converted", result.stdout.splitlines())
         self.assertTrue(target.is_file())
         (call,) = self.ffmpeg_calls()
         self.assertEqual(source_of(call), str(clip))
@@ -305,7 +305,7 @@ class CompressTests(CompressCase):
         self.assertIn(f"skip {clip}: target exists (use --overwrite)", err(result))
         self.assertEqual(existing.stat().st_size, 77)
         self.assertEqual(self.ffmpeg_calls(), [])
-        self.assertIn("ffmpeg: 1 skipped", result.stdout)
+        self.assertIn("1 skipped", result.stdout.splitlines())
 
     def test_overwrite_replaces_the_existing_target(self) -> None:
         (clip,) = self.touch("clip.mov")
@@ -321,7 +321,7 @@ class CompressTests(CompressCase):
         self.assertEqual(result.exit_code, 1, describe(result))
         self.assertEqual(err(result).count("fail "), 1, describe(result))
         self.assertIn(f"fail {bad}:", err(result))
-        self.assertIn("ffmpeg: 1 converted, 1 failed", result.stdout.splitlines())
+        self.assertIn("1 converted, 1 failed", result.stdout.splitlines())
         self.assertTrue((self.dir / "a_compressed.mp4").is_file())
         self.assertFalse((self.dir / "broken_compressed.mp4").exists())
 

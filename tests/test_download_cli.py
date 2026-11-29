@@ -54,7 +54,7 @@ class ResultLineTests(FakeYtDlpCase):
         self.assertIsNotNone(match, lines[0])
         self.assertEqual(Path(match.group(1)).name, written.name)
         self.assertEqual(match.group(2), format_size(written.stat().st_size))
-        self.assertRegex(result.stdout, r"(?m)^download: 1 downloaded$")
+        self.assertRegex(result.stdout, r"(?m)^1 downloaded$")
         self.assert_no_traceback(result)
 
     def test_no_marker_or_progress_text_reaches_the_user_without_a_terminal(self) -> None:
@@ -71,7 +71,7 @@ class ResultLineTests(FakeYtDlpCase):
         self.assertEqual(len(result_lines(result)), 2, describe(result))
         self.assertTrue((self.out / "Clip abc123 [abc123].mp4").is_file())
         self.assertTrue((self.out / "Clip def456 [def456].mp4").is_file())
-        self.assertRegex(result.stdout, r"(?m)^download: 2 downloaded$")
+        self.assertRegex(result.stdout, r"(?m)^2 downloaded$")
 
     def test_the_url_is_last_after_a_double_dash_and_cannot_be_read_as_an_option(self) -> None:
         tricky = "https://example.test/watch?v=--exec"
@@ -117,7 +117,7 @@ class FailureTests(FakeYtDlpCase):
         self.assertIn(f"fail {URL}: [youtube] abc123: This video is unavailable", err(result))
         self.assertNotIn("ERROR:", result.output)
         self.assertEqual(result_lines(result), [])
-        self.assertRegex(result.stdout, r"(?m)^download: 1 failed$")
+        self.assertRegex(result.stdout, r"(?m)^1 failed$")
         self.assert_no_traceback(result)
 
     def test_a_failed_url_does_not_stop_the_next_one(self) -> None:
@@ -128,7 +128,7 @@ class FailureTests(FakeYtDlpCase):
         self.assertIn(f"fail {URL}: ", err(result))
         self.assertEqual(len(result_lines(result)), 1, describe(result))
         self.assertTrue((self.out / "Clip def456 [def456].mp4").is_file())
-        self.assertRegex(result.stdout, r"(?m)^download: 1 downloaded, 1 failed$")
+        self.assertRegex(result.stdout, r"(?m)^1 downloaded, 1 failed$")
         self.assertEqual(len(self.downloads()), 2)
 
     def test_a_failure_after_the_first_url_still_downloads_the_rest(self) -> None:
@@ -160,7 +160,7 @@ class PlaylistTests(FakeYtDlpCase):
         self.assertTrue((folder / "2 - Song 2 [item2].mp4").is_file(), describe(result))
         self.assertEqual(len(result_lines(result)), 2, describe(result))
         self.assertTrue(all(line.startswith(f"{URL} -> ") for line in result_lines(result)))
-        self.assertRegex(result.stdout, r"(?m)^download: \d+ downloaded$")
+        self.assertRegex(result.stdout, r"(?m)^\d+ downloaded$")
 
     def test_a_bad_item_fails_alone_and_the_rest_are_reported(self) -> None:
         result = self.invoke(
@@ -170,7 +170,7 @@ class PlaylistTests(FakeYtDlpCase):
         self.assertEqual(result.exit_code, 1, describe(result))
         self.assertEqual(len(result_lines(result)), 2, describe(result))
         self.assertIn(f"fail {URL}: [youtube] item2: Video unavailable", err(result))
-        self.assertRegex(result.stdout, r"(?m)^download: .*1 failed$")
+        self.assertRegex(result.stdout, r"(?m)^(.*, )?1 failed$")
         self.assertTrue((self.out / "My List" / "3 - Song 3 [item3].mp4").is_file())
 
     def test_a_single_video_url_is_not_expanded_unless_asked(self) -> None:
@@ -201,7 +201,7 @@ class ExistingFileTests(FakeYtDlpCase):
             rf"(?m)^skip {re.escape(URL)}: .*Clip abc123 \[abc123\]\.mp4 exists \(use --overwrite\)$",
         )
         self.assertEqual(result_lines(result), [])
-        self.assertRegex(result.stdout, r"(?m)^download: 1 skipped$")
+        self.assertRegex(result.stdout, r"(?m)^1 skipped$")
         self.assertEqual(path.read_bytes(), b"earlier download")
         self.assertNotIn("--force-overwrites", self.downloads()[0])
 
@@ -212,14 +212,14 @@ class ExistingFileTests(FakeYtDlpCase):
         self.assertIn("--force-overwrites", self.downloads()[0])
         self.assertNotEqual(path.read_bytes(), b"earlier download")
         self.assertEqual(len(result_lines(result)), 1, describe(result))
-        self.assertRegex(result.stdout, r"(?m)^download: 1 downloaded$")
+        self.assertRegex(result.stdout, r"(?m)^1 downloaded$")
         self.assertNotIn("skip ", err(result))
 
     def test_a_skip_does_not_stop_the_other_urls(self) -> None:
         self.existing()
         result = self.invoke(["download", URL, OTHER_URL, "--outdir", str(self.out)])
         self.assertEqual(result.exit_code, 0, describe(result))
-        self.assertRegex(result.stdout, r"(?m)^download: 1 downloaded, 1 skipped$")
+        self.assertRegex(result.stdout, r"(?m)^1 downloaded, 1 skipped$")
 
 
 class OutputNameTests(FakeYtDlpCase):
@@ -538,7 +538,7 @@ class GifRouteTests(FakeYtDlpCase):
         self.assertEqual(len(lines), 1, describe(result))
         self.assertTrue(lines[0].startswith(f"{URL} -> "), lines[0])
         self.assertIn(target.name, lines[0])
-        self.assertRegex(result.stdout, r"(?m)^download: 1 downloaded$")
+        self.assertRegex(result.stdout, r"(?m)^1 downloaded$")
         run = self.downloads()[0]
         self.assertTrue(any("res:720" in a for a in run), run)
         self.assert_no_traceback(result)

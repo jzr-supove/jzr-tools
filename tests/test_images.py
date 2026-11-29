@@ -51,11 +51,14 @@ def combined(result: object) -> str:
     return f"{stdout}{stderr}"
 
 
+SUMMARY = re.compile(r"^\d+ [a-z]+(, \d+ [a-z]+)*( \(ImageMagick\))?$")
+
+
 def planned_targets(result: object) -> list[str]:
     """Return the last argv element of each dry-run command line on stdout."""
     targets: list[str] = []
     for line in result.stdout.splitlines():
-        if not line.strip() or line.rstrip().endswith("planned"):
+        if not line.strip() or SUMMARY.match(line.rstrip()):
             continue
         targets.append(shlex.split(line)[-1])
     return targets

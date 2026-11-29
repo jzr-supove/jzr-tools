@@ -473,7 +473,7 @@ class MergeTests(PdfCase):
             stdout_lines(result),
             [
                 f"a.pdf + 2 more -> a_merged.pdf (6 pages, {size_text('a_merged.pdf')})",
-                "pdf: 1 merged",
+                "1 merged",
             ],
         )
         self.assertEqual(result.stderr, "")
@@ -527,7 +527,7 @@ class MergeTests(PdfCase):
         result = pdf("merge", "a.pdf", "b.pdf", "--overwrite")
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(self.markers_of("a_merged.pdf"), [1, 1])
-        self.assertEqual(stdout_lines(result)[-1], "pdf: 1 merged")
+        self.assertEqual(stdout_lines(result)[-1], "1 merged")
 
     def test_a_dry_run_says_what_would_happen_and_writes_nothing(self) -> None:
         self.put("a.pdf", fx.marked(2))
@@ -535,7 +535,7 @@ class MergeTests(PdfCase):
         result = pdf("merge", "a.pdf", "b.pdf", "--dry-run")
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(
-            stdout_lines(result), ["a.pdf + 1 more -> a_merged.pdf (5 pages)", "pdf: 1 planned"]
+            stdout_lines(result), ["a.pdf + 1 more -> a_merged.pdf (5 pages)", "1 planned"]
         )
         self.assertEqual(names(self.root), ["a.pdf", "b.pdf"])
 
@@ -632,7 +632,7 @@ class SplitTests(PdfCase):
                 with_size("a.pdf -> a_split-001.pdf (page 1)", "a_split-001.pdf"),
                 with_size("a.pdf -> a_split-002.pdf (page 2)", "a_split-002.pdf"),
                 with_size("a.pdf -> a_split-003.pdf (page 3)", "a_split-003.pdf"),
-                "pdf: 3 written",
+                "3 written",
             ],
         )
         self.assertEqual(result.stderr, "")
@@ -646,7 +646,7 @@ class SplitTests(PdfCase):
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(
             stdout_lines(result),
-            [with_size("a.pdf -> a_split.pdf (page 1)", "a_split.pdf"), "pdf: 1 written"],
+            [with_size("a.pdf -> a_split.pdf (page 1)", "a_split.pdf"), "1 written"],
         )
         self.assertEqual(names(self.root), ["a.pdf", "a_split.pdf"])
 
@@ -660,7 +660,7 @@ class SplitTests(PdfCase):
                 with_size("a.pdf -> a_split-001.pdf (pages 1-3)", "a_split-001.pdf"),
                 with_size("a.pdf -> a_split-002.pdf (pages 4-6)", "a_split-002.pdf"),
                 with_size("a.pdf -> a_split-003.pdf (page 7)", "a_split-003.pdf"),
-                "pdf: 3 written",
+                "3 written",
             ],
         )
         self.assertEqual(self.markers_of("a_split-002.pdf"), [4, 5, 6])
@@ -672,7 +672,7 @@ class SplitTests(PdfCase):
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(
             stdout_lines(result),
-            [with_size("a.pdf -> a_split.pdf (pages 1-3)", "a_split.pdf"), "pdf: 1 written"],
+            [with_size("a.pdf -> a_split.pdf (pages 1-3)", "a_split.pdf"), "1 written"],
         )
         self.assertEqual(self.markers_of("a_split.pdf"), [1, 2, 3])
 
@@ -702,7 +702,7 @@ class SplitTests(PdfCase):
                 with_size("a.pdf -> a_split-001.pdf (pages 1-3)", "a_split-001.pdf"),
                 with_size("a.pdf -> a_split-002.pdf (pages 4, 6)", "a_split-002.pdf"),
                 with_size("a.pdf -> a_split-003.pdf (pages 7-8)", "a_split-003.pdf"),
-                "pdf: 3 written",
+                "3 written",
             ],
         )
         self.assertEqual(self.markers_of("a_split-002.pdf"), [4, 6])
@@ -757,7 +757,7 @@ class SplitTests(PdfCase):
                 with_size("a.pdf -> a_split-001.pdf (pages 1-2)", "a_split-001.pdf"),
                 with_size("a.pdf -> a_split-002.pdf (pages 3-5)", "a_split-002.pdf"),
                 with_size("a.pdf -> a_split-003.pdf (page 5)", "a_split-003.pdf"),
-                "pdf: 3 written",
+                "3 written",
             ],
         )
         self.assertEqual(self.markers_of("a_split-002.pdf"), [3, 4, 5])
@@ -827,7 +827,7 @@ class SplitTests(PdfCase):
         lines = stdout_lines(result)
         self.assertEqual(lines[0], "a.pdf -> a_split-0001.pdf (page 1)")
         self.assertEqual(lines[999], "a.pdf -> a_split-1000.pdf (page 1000)")
-        self.assertEqual(lines[-1], "pdf: 1000 planned")
+        self.assertEqual(lines[-1], "1000 planned")
         self.assertEqual(names(self.root), ["a.pdf"])
 
     def test_a_dry_run_lists_the_outputs_and_writes_nothing(self) -> None:
@@ -838,7 +838,7 @@ class SplitTests(PdfCase):
         self.assertEqual(len(lines), 3)
         self.assertIn("a_split-001.pdf", lines[0])
         self.assertIn("a_split-002.pdf", lines[1])
-        self.assertEqual(lines[-1], "pdf: 2 planned")
+        self.assertEqual(lines[-1], "2 planned")
         self.assertEqual(names(self.root), ["a.pdf"])
 
     def test_an_existing_output_stops_the_run_before_anything_is_written(self) -> None:
@@ -856,7 +856,7 @@ class SplitTests(PdfCase):
         result = pdf("split", "a.pdf", "--overwrite")
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(self.markers_of("a_split-002.pdf"), [2])
-        self.assertEqual(stdout_lines(result)[-1], "pdf: 3 written")
+        self.assertEqual(stdout_lines(result)[-1], "3 written")
 
     def test_a_source_that_fails_a_check_writes_nothing(self) -> None:
         cases = {
@@ -926,7 +926,7 @@ class OrganizeTests(PdfCase):
         line = stdout_lines(result)[0]
         self.assertTrue(line.startswith("a.pdf -> a_organized.pdf (2 pages"), line)
         self.assertIn("reordered", line)
-        self.assertEqual(stdout_lines(result)[-1], "pdf: 1 organized")
+        self.assertEqual(stdout_lines(result)[-1], "1 organized")
         self.assertEqual(result.stderr, "")
 
     def test_an_order_that_changes_nothing_is_not_called_reordered(self) -> None:
@@ -935,7 +935,7 @@ class OrganizeTests(PdfCase):
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(
             stdout_lines(result),
-            [with_size("a.pdf -> a_organized.pdf (3 pages)", "a_organized.pdf"), "pdf: 1 organized"],
+            [with_size("a.pdf -> a_organized.pdf (3 pages)", "a_organized.pdf"), "1 organized"],
         )
         self.assertEqual(self.markers_of("a_organized.pdf"), [1, 2, 3])
 
@@ -1191,7 +1191,7 @@ class OrganizeTests(PdfCase):
         result = pdf("organize", "a.pdf", "--delete", "1", "--dry-run")
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn("a_organized.pdf", stdout_lines(result)[0])
-        self.assertEqual(stdout_lines(result)[-1], "pdf: 1 planned")
+        self.assertEqual(stdout_lines(result)[-1], "1 planned")
         self.assertEqual(names(self.root), ["a.pdf"])
 
     def test_a_source_that_fails_a_check_writes_nothing(self) -> None:

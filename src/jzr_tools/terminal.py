@@ -160,8 +160,8 @@ class Terminal:
             line += f"  {shown}"
         return self.fit(line)
 
-    def summary(self, label: str, counts: Mapping[str, int]) -> str:
-        """``label: 2 converted · 1 failed``, zero counts left out."""
+    def summary(self, counts: Mapping[str, int], note: str = "") -> str:
+        """``2 converted · 1 failed (note)``, zero counts left out."""
         separator = ASCII_SEPARATOR if self.ascii else SEPARATOR
         parts = []
         for status, count in sorted(counts.items()):
@@ -169,7 +169,10 @@ class Terminal:
                 continue
             colour = "red" if status == "failed" else "yellow" if status == "skipped" else "green"
             parts.append(self._style(f"{count} {status}", fg=colour))
-        return self.fit(f"{self._dim(label + ':')} {separator.join(parts)}".rstrip())
+        line = separator.join(parts)
+        if note:
+            line = f"{line} {self._dim(f'({note})')}"
+        return self.fit(line)
 
     def progress(self, fraction: float) -> str:
         """A 20-cell bar for work under way, filled to ``fraction`` (0 to 1)."""
@@ -292,14 +295,14 @@ def echo_status(kind: str, text: str, *, err: bool = False, prefix: str = "") ->
         click.echo(prefix + text, err=err)
 
 
-def echo_summary(label: str, counts: Mapping[str, int]) -> None:
-    """``label: 2 converted, 1 failed`` on stdout."""
+def echo_summary(counts: Mapping[str, int], note: str = "") -> None:
+    """``2 converted, 1 failed`` on stdout; ``note`` follows in brackets."""
     term = Terminal.detect()
     if term.styled:
-        _echo(term.summary(label, counts), term, err=False)
+        _echo(term.summary(counts, note), term, err=False)
     else:
         summary = ", ".join(f"{count} {status}" for status, count in sorted(counts.items()))
-        click.echo(f"{label}: {summary}")
+        click.echo(f"{summary} ({note})" if note else summary)
 
 
 def echo_cards(

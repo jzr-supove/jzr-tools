@@ -204,7 +204,7 @@ class RealGifTests(unittest.TestCase):
         self.assertEqual(err(result).count("fail "), 1, describe(result))
         self.assertTrue((self.work / "square.gif").is_file())
         self.assertFalse((self.work / "broken.gif").exists())
-        self.assertIn("ffmpeg: 1 converted, 1 failed", result.stdout.splitlines())
+        self.assertIn("1 converted, 1 failed", result.stdout.splitlines())
 
     def test_a_start_past_the_end_fails_and_writes_nothing(self) -> None:
         source = self.stage("square.mp4")

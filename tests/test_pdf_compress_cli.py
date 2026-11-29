@@ -136,7 +136,7 @@ class ResultTests(CliCase):
         change = size_change(photo(), self.root / "a_compressed.pdf")
         self.assertEqual(
             result.stdout.splitlines(),
-            [f"a.pdf -> a_compressed.pdf ({change}; 1 image resized)", "pdf: 1 compressed"],
+            [f"a.pdf -> a_compressed.pdf ({change}; 1 image resized)", "1 compressed"],
         )
         self.assertEqual(result.stderr, "")
         self.assertEqual(self.names(), ["a.pdf", "a_compressed.pdf"])
@@ -156,7 +156,7 @@ class ResultTests(CliCase):
         lines = result.stdout.splitlines()
         self.assertTrue(lines[0].startswith("one.pdf -> one_compressed.pdf ("), lines)
         self.assertTrue(lines[1].startswith("two.pdf -> two_compressed.pdf ("), lines)
-        self.assertEqual(lines[-1], "pdf: 2 compressed")
+        self.assertEqual(lines[-1], "2 compressed")
 
     def test_no_temporary_file_is_left(self) -> None:
         self.put("a.pdf", photo())
@@ -168,7 +168,7 @@ class ResultTests(CliCase):
         result = compress("small.pdf")
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(result.stderr.splitlines(), [f"skip small.pdf: {ALREADY_COMPACT}"])
-        self.assertEqual(result.stdout.splitlines(), ["pdf: 1 skipped"])
+        self.assertEqual(result.stdout.splitlines(), ["1 skipped"])
         self.assertEqual(self.names(), ["small.pdf"])
 
     def test_written_and_skipped_files_are_counted_together(self) -> None:
@@ -176,7 +176,7 @@ class ResultTests(CliCase):
         self.put("small.pdf", cf.minimal_pdf())
         result = compress("a.pdf", "small.pdf")
         self.assertEqual(result.exit_code, 0, result.output)
-        self.assertEqual(result.stdout.splitlines()[-1], "pdf: 1 compressed, 1 skipped")
+        self.assertEqual(result.stdout.splitlines()[-1], "1 compressed, 1 skipped")
 
     def test_lossless_names_no_images(self) -> None:
         self.put("a.pdf", photo())
@@ -239,14 +239,14 @@ class FailureTests(CliCase):
         self.assertEqual(result.exit_code, 1, result.output)
         self.assertEqual(self.names(), ["bad.pdf", "good1.pdf", "good1_compressed.pdf", "good2.pdf", "good2_compressed.pdf"])
         self.assertIn(f"fail bad.pdf: {DAMAGED}", result.stderr.splitlines())
-        self.assertEqual(result.stdout.splitlines()[-1], "pdf: 2 compressed, 1 failed")
+        self.assertEqual(result.stdout.splitlines()[-1], "2 compressed, 1 failed")
 
     def test_an_encrypted_file_fails_with_its_text(self) -> None:
         self.put("locked.pdf", fx.encrypted())
         result = compress("locked.pdf")
         self.assertEqual(result.exit_code, 1, result.output)
         self.assertEqual(result.stderr.splitlines(), [f"fail locked.pdf: {ENCRYPTED}"])
-        self.assertEqual(result.stdout.splitlines(), ["pdf: 1 failed"])
+        self.assertEqual(result.stdout.splitlines(), ["1 failed"])
         self.assertEqual(self.names(), ["locked.pdf"])
 
     def test_a_skipped_file_alone_does_not_fail_the_run(self) -> None:
@@ -267,7 +267,7 @@ class SourceTests(CliCase):
         self.put("sub/c.pdf", photo())
         result = compress()
         self.assertEqual(result.exit_code, 0, result.output)
-        self.assertEqual(result.stdout.splitlines()[-1], "pdf: 2 compressed")
+        self.assertEqual(result.stdout.splitlines()[-1], "2 compressed")
         self.assertEqual(
             self.tree(),
             ["a.pdf", "a_compressed.pdf", "b.PDF", "b_compressed.pdf", "notes.txt", "sub/c.pdf"],
@@ -277,7 +277,7 @@ class SourceTests(CliCase):
         self.put("a.pdf", photo())
         self.put("a_compressed.pdf", photo())
         result = compress()
-        self.assertEqual(result.stdout.splitlines()[-1], "pdf: 1 skipped")
+        self.assertEqual(result.stdout.splitlines()[-1], "1 skipped")
         self.assertIn("target exists", result.stderr)
         self.assertNotIn("a_compressed_compressed.pdf", self.names())
 
@@ -401,7 +401,7 @@ class OutputTests(CliCase):
         result = compress("one/x.pdf", "two/x.pdf", "--outdir", "out")
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(self.names("out"), ["x_compressed-2.pdf", "x_compressed.pdf"])
-        self.assertEqual(result.stdout.splitlines()[-1], "pdf: 2 compressed")
+        self.assertEqual(result.stdout.splitlines()[-1], "2 compressed")
 
     def test_an_existing_target_is_skipped_unless_overwrite_is_given(self) -> None:
         self.put("a.pdf", photo())
@@ -409,12 +409,12 @@ class OutputTests(CliCase):
         result = compress("a.pdf")
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(result.stderr.splitlines(), ["skip a.pdf: target exists (use --overwrite)"])
-        self.assertEqual(result.stdout.splitlines(), ["pdf: 1 skipped"])
+        self.assertEqual(result.stdout.splitlines(), ["1 skipped"])
         self.assertEqual(target.read_bytes(), b"keep me")
 
         result = compress("a.pdf", "--overwrite")
         self.assertEqual(result.exit_code, 0, result.output)
-        self.assertEqual(result.stdout.splitlines()[-1], "pdf: 1 compressed")
+        self.assertEqual(result.stdout.splitlines()[-1], "1 compressed")
         self.assertEqual(self.image_of("a_compressed.pdf").width, 450)
 
     def test_a_target_that_is_the_source_is_skipped(self) -> None:
@@ -428,7 +428,7 @@ class OutputTests(CliCase):
         self.put("a.pdf", photo())
         result = compress("a.pdf", "--dry-run")
         self.assertEqual(result.exit_code, 0, result.output)
-        self.assertEqual(result.stdout.splitlines(), ["a.pdf -> a_compressed.pdf", "pdf: 1 planned"])
+        self.assertEqual(result.stdout.splitlines(), ["a.pdf -> a_compressed.pdf", "1 planned"])
         self.assertEqual(self.names(), ["a.pdf"])
 
     def test_a_dry_run_still_fails_for_a_file_that_cannot_be_used(self) -> None:

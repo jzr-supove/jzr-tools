@@ -32,22 +32,22 @@
  "audio convert bad file": {
   "code": 1,
   "stderr": "fail notes.txt: not a readable media file\n",
-  "stdout": "ffmpeg: 1 failed\n"
+  "stdout": "1 failed\n"
  },
  "audio convert dry run": {
   "code": 0,
   "stderr": "note: audio encoded to mp3\n",
-  "stdout": "'<FFMPEG>' -hide_banner -nostdin -loglevel error -nostats -progress pipe:1 -y -i '<TMP>/work/plain.flac' -map 0:a:0 -map_metadata 0 -c:a libmp3lame -q:a 2 -id3v2_version 3 '<TMP>/work/plain.mp3'\nffmpeg: 1 planned\n"
+  "stdout": "'<FFMPEG>' -hide_banner -nostdin -loglevel error -nostats -progress pipe:1 -y -i '<TMP>/work/plain.flac' -map 0:a:0 -map_metadata 0 -c:a libmp3lame -q:a 2 -id3v2_version 3 '<TMP>/work/plain.mp3'\n1 planned\n"
  },
  "audio convert ok": {
   "code": 0,
   "stderr": "",
-  "stdout": "tagged.mp3 -> tagged.wav (audio encoded to pcm_s16le; cover art dropped: .wav cannot hold it, 88.3 kB)\nffmpeg: 1 converted\n"
+  "stdout": "tagged.mp3 -> tagged.wav (audio encoded to pcm_s16le; cover art dropped: .wav cannot hold it, 88.3 kB)\n1 converted\n"
  },
  "audio convert skip": {
   "code": 0,
   "stderr": "skip tagged.mp3: target exists (use --overwrite)\n",
-  "stdout": "ffmpeg: 1 skipped\n"
+  "stdout": "1 skipped\n"
  },
  "audio info": {
   "code": 0,
@@ -77,7 +77,7 @@
  "audio trim ok": {
   "code": 0,
   "stderr": "",
-  "stdout": "plain.flac -> plain_trim.flac (cut to the sample, 14.3 kB)\nffmpeg: 1 converted\n"
+  "stdout": "plain.flac -> plain_trim.flac (cut to the sample, 14.3 kB)\n1 converted\n"
  },
  "bind add": {
   "code": 0,
@@ -197,42 +197,42 @@
  "download mixed": {
   "code": 1,
   "stderr": "fail https://example.test/watch?v=def456: [youtube] def456: This video is unavailable\n",
-  "stdout": "https://example.test/watch?v=abc123 -> mixed/Clip abc123 [abc123].mp4 (280 B)\ndownload: 1 downloaded, 1 failed\n"
+  "stdout": "https://example.test/watch?v=abc123 -> mixed/Clip abc123 [abc123].mp4 (280 B)\n1 downloaded, 1 failed\n"
  },
  "download nothing": {
   "code": 1,
   "stderr": "fail https://example.test/watch?v=abc123: yt-dlp wrote no file\n",
-  "stdout": "download: 1 failed\n"
+  "stdout": "1 failed\n"
  },
  "download ok": {
   "code": 0,
   "stderr": "",
-  "stdout": "https://example.test/watch?v=abc123 -> out/Clip abc123 [abc123].mp4 (280 B)\ndownload: 1 downloaded\n"
+  "stdout": "https://example.test/watch?v=abc123 -> out/Clip abc123 [abc123].mp4 (280 B)\n1 downloaded\n"
  },
  "download overwrite": {
   "code": 0,
   "stderr": "",
-  "stdout": "https://example.test/watch?v=abc123 -> out/Clip abc123 [abc123].mp4 (280 B)\ndownload: 1 downloaded\n"
+  "stdout": "https://example.test/watch?v=abc123 -> out/Clip abc123 [abc123].mp4 (280 B)\n1 downloaded\n"
  },
  "download partial": {
   "code": 1,
   "stderr": "fail https://example.test/watch?v=def456: [youtube] item2: Video unavailable\n",
-  "stdout": "https://example.test/watch?v=def456 -> part/My List/1 - Song 1 [item1].mp4 (280 B)\nhttps://example.test/watch?v=def456 -> part/My List/3 - Song 3 [item3].mp4 (280 B)\ndownload: 2 downloaded, 1 failed\n"
+  "stdout": "https://example.test/watch?v=def456 -> part/My List/1 - Song 1 [item1].mp4 (280 B)\nhttps://example.test/watch?v=def456 -> part/My List/3 - Song 3 [item3].mp4 (280 B)\n2 downloaded, 1 failed\n"
  },
  "download playlist": {
   "code": 0,
   "stderr": "",
-  "stdout": "https://example.test/watch?v=abc123 -> list/My List/1 - Song 1 [item1].mp4 (280 B)\nhttps://example.test/watch?v=abc123 -> list/My List/2 - Song 2 [item2].mp4 (280 B)\ndownload: 2 downloaded\n"
+  "stdout": "https://example.test/watch?v=abc123 -> list/My List/1 - Song 1 [item1].mp4 (280 B)\nhttps://example.test/watch?v=abc123 -> list/My List/2 - Song 2 [item2].mp4 (280 B)\n2 downloaded\n"
  },
  "download skip": {
   "code": 0,
   "stderr": "",
-  "stdout": "https://example.test/watch?v=abc123 -> out/Clip abc123 [abc123].mp4 (280 B)\ndownload: 1 downloaded\n"
+  "stdout": "https://example.test/watch?v=abc123 -> out/Clip abc123 [abc123].mp4 (280 B)\n1 downloaded\n"
  },
  "download unavailable": {
   "code": 1,
   "stderr": "fail https://example.test/watch?v=abc123: [youtube] abc123: This video is unavailable\n",
-  "stdout": "download: 1 failed\n"
+  "stdout": "1 failed\n"
  },
  "env compare": {
   "code": 1,
@@ -372,37 +372,37 @@
  "image compress bad file": {
   "code": 1,
   "stderr": "fail bad.png: not a readable image\n",
-  "stdout": "pillow: 1 failed\n"
+  "stdout": "1 failed\n"
  },
  "image compress dry run": {
   "code": 0,
   "stderr": "",
-  "stdout": "big.jpg -> big_compressed.jpg\npillow: 1 planned\n"
+  "stdout": "big.jpg -> big_compressed.jpg\n1 planned\n"
  },
  "image compress ok": {
   "code": 0,
   "stderr": "",
-  "stdout": "big.jpg -> big_compressed.jpg (4.5 MB -> 1.2 MB, -73%, kept 2400x1600)\npillow: 1 compressed\n"
+  "stdout": "big.jpg -> big_compressed.jpg (4.5 MB -> 1.2 MB, -73%, kept 2400x1600)\n1 compressed\n"
  },
  "image compress skip": {
   "code": 0,
   "stderr": "skip big.jpg: target exists (use --overwrite)\n",
-  "stdout": "pillow: 1 skipped\n"
+  "stdout": "1 skipped\n"
  },
  "image convert bad file": {
   "code": 1,
   "stderr": "fail bad.png: not a readable image\n",
-  "stdout": "pillow: 1 failed\n"
+  "stdout": "1 failed\n"
  },
  "image convert dry run": {
   "code": 0,
   "stderr": "",
-  "stdout": "a.png -> a.bmp\nb.png -> b.bmp\npillow: 2 planned\n"
+  "stdout": "a.png -> a.bmp\nb.png -> b.bmp\n2 planned\n"
  },
  "image convert mixed": {
   "code": 1,
   "stderr": "fail bad.png: not a readable image\n",
-  "stdout": "b.png -> out/b.webp (1.4 kB)\npillow: 1 converted, 1 failed\n"
+  "stdout": "b.png -> out/b.webp (1.4 kB)\n1 converted, 1 failed\n"
  },
  "image convert no source": {
   "code": 2,
@@ -417,17 +417,17 @@
  "image convert ok": {
   "code": 0,
   "stderr": "",
-  "stdout": "a.png -> a.jpg (1.8 kB)\npillow: 1 converted\n"
+  "stdout": "a.png -> a.jpg (1.8 kB)\n1 converted\n"
  },
  "image convert overwrite": {
   "code": 0,
   "stderr": "",
-  "stdout": "a.png -> a.jpg (1.8 kB)\npillow: 1 converted\n"
+  "stdout": "a.png -> a.jpg (1.8 kB)\n1 converted\n"
  },
  "image convert skip": {
   "code": 0,
   "stderr": "skip a.png: target exists (use --overwrite)\n",
-  "stdout": "pillow: 1 skipped\n"
+  "stdout": "1 skipped\n"
  },
  "image formats": {
   "code": 0,
@@ -452,57 +452,57 @@
  "image png2gif": {
   "code": 0,
   "stderr": "",
-  "stdout": "a.png -> a.gif (2.3 kB)\npillow: 1 converted\n"
+  "stdout": "a.png -> a.gif (2.3 kB)\n1 converted\n"
  },
  "image resize bad file": {
   "code": 1,
   "stderr": "fail bad.png: not a readable image\n",
-  "stdout": "pillow: 1 failed\n"
+  "stdout": "1 failed\n"
  },
  "image resize dry run": {
   "code": 0,
   "stderr": "",
-  "stdout": "b.png -> b_20x15.png\npillow: 1 planned\n"
+  "stdout": "b.png -> b_20x15.png\n1 planned\n"
  },
  "image resize larger than source": {
   "code": 0,
   "stderr": "skip b.png: already 40x30; not enlarged (add --upscale)\n",
-  "stdout": "pillow: 1 skipped\n"
+  "stdout": "1 skipped\n"
  },
  "image resize ok": {
   "code": 0,
   "stderr": "",
-  "stdout": "a.png -> a_20x15.png (40x30 -> 20x15, 983 B)\npillow: 1 resized\n"
+  "stdout": "a.png -> a_20x15.png (40x30 -> 20x15, 983 B)\n1 resized\n"
  },
  "image resize skip": {
   "code": 0,
   "stderr": "skip a.png: target exists (use --overwrite)\n",
-  "stdout": "pillow: 1 skipped\n"
+  "stdout": "1 skipped\n"
  },
  "image strip bad file": {
   "code": 1,
   "stderr": "fail bad.png: damaged or unsupported container; nothing written\n",
-  "stdout": "strip: 1 failed\n"
+  "stdout": "1 failed\n"
  },
  "image strip dry run": {
   "code": 0,
   "stderr": "",
-  "stdout": "photo.jpg -> photo_clean.jpg (would remove EXIF, GPS; 246 B smaller)\nstrip: 1 planned\n"
+  "stdout": "photo.jpg -> photo_clean.jpg (would remove EXIF, GPS; 246 B smaller)\n1 planned\n"
  },
  "image strip in place": {
   "code": 0,
   "stderr": "",
-  "stdout": "photo.jpg (removed EXIF, GPS; 246 B smaller)\nstrip: 1 cleaned\n"
+  "stdout": "photo.jpg (removed EXIF, GPS; 246 B smaller)\n1 cleaned\n"
  },
  "image strip ok": {
   "code": 0,
   "stderr": "",
-  "stdout": "photo.jpg -> photo_clean.jpg (removed EXIF, GPS; 246 B smaller)\nstrip: 1 cleaned\n"
+  "stdout": "photo.jpg -> photo_clean.jpg (removed EXIF, GPS; 246 B smaller)\n1 cleaned\n"
  },
  "image strip skip": {
   "code": 0,
   "stderr": "skip photo.jpg: target exists (use --overwrite)\n",
-  "stdout": "strip: 1 skipped\n"
+  "stdout": "1 skipped\n"
  },
  "jwt decode": {
   "code": 0,
@@ -574,22 +574,22 @@
  "mcp image_convert": {
   "code": false,
   "stderr": "",
-  "stdout": "<TMP>/work/a.png -> <TMP>/work/a.jpg (1.8 kB)\npillow: 1 converted\n"
+  "stdout": "<TMP>/work/a.png -> <TMP>/work/a.jpg (1.8 kB)\n1 converted\n"
  },
  "mcp image_convert bad file": {
   "code": false,
   "stderr": "",
-  "stdout": "pillow: 1 failed\n[stderr]\nfail <TMP>/work/bad.png: not a readable image\n[exit code 1]"
+  "stdout": "1 failed\n[stderr]\nfail <TMP>/work/bad.png: not a readable image\n[exit code 1]"
  },
  "mcp image_convert dry run": {
   "code": false,
   "stderr": "",
-  "stdout": "<TMP>/work/a.png -> <TMP>/work/a.bmp\npillow: 1 planned\n"
+  "stdout": "<TMP>/work/a.png -> <TMP>/work/a.bmp\n1 planned\n"
  },
  "mcp image_convert skip": {
   "code": false,
   "stderr": "",
-  "stdout": "pillow: 1 skipped\n[stderr]\nskip <TMP>/work/a.png: target exists (use --overwrite)\n"
+  "stdout": "1 skipped\n[stderr]\nskip <TMP>/work/a.png: target exists (use --overwrite)\n"
  },
  "mcp image_info": {
   "code": false,
@@ -614,7 +614,7 @@
  "mcp pdf_merge": {
   "code": false,
   "stderr": "",
-  "stdout": "<TMP>/work/three.pdf + 1 more -> <TMP>/work/m.pdf (6 pages, 1.1 kB)\npdf: 1 merged\n"
+  "stdout": "<TMP>/work/three.pdf + 1 more -> <TMP>/work/m.pdf (6 pages, 1.1 kB)\n1 merged\n"
  },
  "mcp text_slug": {
   "code": false,
@@ -651,62 +651,62 @@
  "pdf compress bad file": {
   "code": 1,
   "stderr": "fail broken.pdf: damaged or not a PDF\n",
-  "stdout": "pdf: 1 failed\n"
+  "stdout": "1 failed\n"
  },
  "pdf compress dry run": {
   "code": 0,
   "stderr": "",
-  "stdout": "img.pdf -> img_compressed.pdf\npdf: 1 planned\n"
+  "stdout": "img.pdf -> img_compressed.pdf\n1 planned\n"
  },
  "pdf compress ok": {
   "code": 0,
   "stderr": "",
-  "stdout": "img.pdf -> img_compressed.pdf (1.0 kB -> 932 B, -8%; 1 left as they were)\npdf: 1 compressed\n"
+  "stdout": "img.pdf -> img_compressed.pdf (1.0 kB -> 932 B, -8%; 1 left as they were)\n1 compressed\n"
  },
  "pdf compress skip": {
   "code": 0,
   "stderr": "skip img.pdf: target exists (use --overwrite)\n",
-  "stdout": "pdf: 1 skipped\n"
+  "stdout": "1 skipped\n"
  },
  "pdf from-images bad file": {
   "code": 1,
   "stderr": "fail broken.pdf: not an image Pillow can read\n",
-  "stdout": "pdf: 1 failed\n"
+  "stdout": "1 failed\n"
  },
  "pdf from-images dry run": {
   "code": 0,
   "stderr": "",
-  "stdout": "pic.png -> pic_combined.pdf (1 page)\npdf: 1 planned\n"
+  "stdout": "pic.png -> pic_combined.pdf (1 page)\n1 planned\n"
  },
  "pdf from-images ok": {
   "code": 0,
   "stderr": "",
-  "stdout": "pic.png + 1 more -> book.pdf (2 pages, 5.5 kB)\npdf: 1 combined\n"
+  "stdout": "pic.png + 1 more -> book.pdf (2 pages, 5.5 kB)\n1 combined\n"
  },
  "pdf from-images skip": {
   "code": 0,
   "stderr": "skip book.pdf: target exists (use --overwrite)\n",
-  "stdout": "pdf: 1 skipped\n"
+  "stdout": "1 skipped\n"
  },
  "pdf images bad file": {
   "code": 1,
   "stderr": "fail broken.pdf: damaged or not a PDF\n",
-  "stdout": "pdf: 1 failed\n"
+  "stdout": "1 failed\n"
  },
  "pdf images dry run": {
   "code": 0,
   "stderr": "",
-  "stdout": "three.pdf -> three_page-001.jpg (230x417)\nthree.pdf -> three_page-002.jpg (250x417)\npdf: 2 planned\n"
+  "stdout": "three.pdf -> three_page-001.jpg (230x417)\nthree.pdf -> three_page-002.jpg (250x417)\n2 planned\n"
  },
  "pdf images ok": {
   "code": 0,
   "stderr": "",
-  "stdout": "drawn.pdf -> drawn_page-001.png (200x100)\npdf: 1 written\n"
+  "stdout": "drawn.pdf -> drawn_page-001.png (200x100)\n1 written\n"
  },
  "pdf images skip": {
   "code": 0,
   "stderr": "skip drawn_page-001.png: target exists (use --overwrite)\n",
-  "stdout": "pdf: 1 skipped\n"
+  "stdout": "1 skipped\n"
  },
  "pdf info bad file": {
   "code": 1,
@@ -726,27 +726,27 @@
  "pdf merge bad file": {
   "code": 1,
   "stderr": "fail broken.pdf: damaged or not a PDF\n",
-  "stdout": "pdf: 1 failed\n"
+  "stdout": "1 failed\n"
  },
  "pdf merge dry run": {
   "code": 0,
   "stderr": "",
-  "stdout": "three.pdf + 1 more -> y.pdf (5 pages)\npdf: 1 planned\n"
+  "stdout": "three.pdf + 1 more -> y.pdf (5 pages)\n1 planned\n"
  },
  "pdf merge ok": {
   "code": 0,
   "stderr": "",
-  "stdout": "three.pdf + 1 more -> all.pdf (5 pages, 970 B)\npdf: 1 merged\n"
+  "stdout": "three.pdf + 1 more -> all.pdf (5 pages, 970 B)\n1 merged\n"
  },
  "pdf merge skip": {
   "code": 0,
   "stderr": "skip all.pdf: target exists (use --overwrite)\n",
-  "stdout": "pdf: 1 skipped\n"
+  "stdout": "1 skipped\n"
  },
  "pdf organize bad file": {
   "code": 1,
   "stderr": "fail broken.pdf: damaged or not a PDF\n",
-  "stdout": "pdf: 1 failed\n"
+  "stdout": "1 failed\n"
  },
  "pdf organize bad pages": {
   "code": 2,
@@ -756,37 +756,37 @@
  "pdf organize dry run": {
   "code": 0,
   "stderr": "",
-  "stdout": "three.pdf -> three_organized.pdf (3 pages; 3 rotated)\npdf: 1 planned\n"
+  "stdout": "three.pdf -> three_organized.pdf (3 pages; 3 rotated)\n1 planned\n"
  },
  "pdf organize ok": {
   "code": 0,
   "stderr": "",
-  "stdout": "three.pdf -> re.pdf (3 pages; reordered, 728 B)\npdf: 1 organized\n"
+  "stdout": "three.pdf -> re.pdf (3 pages; reordered, 728 B)\n1 organized\n"
  },
  "pdf organize skip": {
   "code": 0,
   "stderr": "skip re.pdf: target exists (use --overwrite)\n",
-  "stdout": "pdf: 1 skipped\n"
+  "stdout": "1 skipped\n"
  },
  "pdf split bad file": {
   "code": 1,
   "stderr": "fail broken.pdf: damaged or not a PDF\n",
-  "stdout": "pdf: 1 failed\n"
+  "stdout": "1 failed\n"
  },
  "pdf split dry run": {
   "code": 0,
   "stderr": "",
-  "stdout": "three.pdf -> three_split-001.pdf (page 1)\nthree.pdf -> three_split-002.pdf (pages 2-3)\npdf: 2 planned\n"
+  "stdout": "three.pdf -> three_split-001.pdf (page 1)\nthree.pdf -> three_split-002.pdf (pages 2-3)\n2 planned\n"
  },
  "pdf split ok": {
   "code": 0,
   "stderr": "",
-  "stdout": "three.pdf -> parts/three_split-001.pdf (page 1, 488 B)\nthree.pdf -> parts/three_split-002.pdf (page 2, 488 B)\nthree.pdf -> parts/three_split-003.pdf (page 3, 488 B)\npdf: 3 written\n"
+  "stdout": "three.pdf -> parts/three_split-001.pdf (page 1, 488 B)\nthree.pdf -> parts/three_split-002.pdf (page 2, 488 B)\nthree.pdf -> parts/three_split-003.pdf (page 3, 488 B)\n3 written\n"
  },
  "pdf split skip": {
   "code": 1,
   "stderr": "fail three.pdf: parts/three_split-001.pdf exists (use --overwrite)\n",
-  "stdout": "pdf: 1 failed\n"
+  "stdout": "1 failed\n"
  },
  "port kill cannot inspect": {
   "code": 1,
@@ -991,42 +991,42 @@
  "video convert bad file": {
   "code": 1,
   "stderr": "fail notes.txt: not a readable media file\n",
-  "stdout": "ffmpeg: 1 failed\n"
+  "stdout": "1 failed\n"
  },
  "video convert dry run": {
   "code": 0,
   "stderr": "note: video encoded to vp9, audio encoded to opus\n",
-  "stdout": "'<FFMPEG>' -hide_banner -nostdin -loglevel error -nostats -progress pipe:1 -y -i '<TMP>/work/clip.mp4' -map 0:0 -map 0:1 -c:v libvpx-vp9 -crf 32 -b:v 0 -pix_fmt yuv420p -row-mt 1 -cpu-used 4 -c:a libopus -b:a 128k -metadata major_brand= -metadata minor_version= -metadata compatible_brands= '<TMP>/work/clip.webm'\nffmpeg: 1 planned\n"
+  "stdout": "'<FFMPEG>' -hide_banner -nostdin -loglevel error -nostats -progress pipe:1 -y -i '<TMP>/work/clip.mp4' -map 0:0 -map 0:1 -c:v libvpx-vp9 -crf 32 -b:v 0 -pix_fmt yuv420p -row-mt 1 -cpu-used 4 -c:a libopus -b:a 128k -metadata major_brand= -metadata minor_version= -metadata compatible_brands= '<TMP>/work/clip.webm'\n1 planned\n"
  },
  "video convert ok": {
   "code": 0,
   "stderr": "",
-  "stdout": "clip.mp4 -> clip.mkv (video copied, audio copied, 12.3 kB)\nffmpeg: 1 converted\n"
+  "stdout": "clip.mp4 -> clip.mkv (video copied, audio copied, 12.3 kB)\n1 converted\n"
  },
  "video convert skip": {
   "code": 0,
   "stderr": "skip clip.mp4: target exists (use --overwrite)\n",
-  "stdout": "ffmpeg: 1 skipped\n"
+  "stdout": "1 skipped\n"
  },
  "video gif bad file": {
   "code": 1,
   "stderr": "fail notes.txt: not a readable media file\n",
-  "stdout": "ffmpeg: 1 failed\n"
+  "stdout": "1 failed\n"
  },
  "video gif dry run": {
   "code": 0,
   "stderr": "note: 64x48, 10 fps\n",
-  "stdout": "'<FFMPEG>' -hide_banner -nostdin -loglevel error -nostats -progress pipe:1 -y -i '<TMP>/work/clip.mp4' -filter_complex '[0:0]split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle[g]' -map '[g]' -loop 0 '<TMP>/work/clip.gif'\nffmpeg: 1 planned\n"
+  "stdout": "'<FFMPEG>' -hide_banner -nostdin -loglevel error -nostats -progress pipe:1 -y -i '<TMP>/work/clip.mp4' -filter_complex '[0:0]split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle[g]' -map '[g]' -loop 0 '<TMP>/work/clip.gif'\n1 planned\n"
  },
  "video gif ok": {
   "code": 0,
   "stderr": "",
-  "stdout": "clip.mp4 -> clip.gif (32x24, 10 fps, 3.1 kB)\nffmpeg: 1 converted\n"
+  "stdout": "clip.mp4 -> clip.gif (32x24, 10 fps, 3.1 kB)\n1 converted\n"
  },
  "video gif skip": {
   "code": 0,
   "stderr": "skip clip.mp4: target exists (use --overwrite)\n",
-  "stdout": "ffmpeg: 1 skipped\n"
+  "stdout": "1 skipped\n"
  },
  "video info": {
   "code": 0,
@@ -1041,22 +1041,22 @@
  "video trim bad file": {
   "code": 1,
   "stderr": "fail notes.txt: not a readable media file\n",
-  "stdout": "ffmpeg: 1 failed\n"
+  "stdout": "1 failed\n"
  },
  "video trim dry run": {
   "code": 0,
   "stderr": "note: video encoded to h264, audio copied\n",
-  "stdout": "'<FFMPEG>' -hide_banner -nostdin -loglevel error -nostats -progress pipe:1 -y -ss 0.2 -i '<TMP>/work/clip.mp4' -map 0:0 -map 0:1 -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a copy -copypriorss:a 0 -movflags +faststart '<TMP>/work/clip_trim.mp4'\nffmpeg: 1 planned\n"
+  "stdout": "'<FFMPEG>' -hide_banner -nostdin -loglevel error -nostats -progress pipe:1 -y -ss 0.2 -i '<TMP>/work/clip.mp4' -map 0:0 -map 0:1 -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a copy -copypriorss:a 0 -movflags +faststart '<TMP>/work/clip_trim.mp4'\n1 planned\n"
  },
  "video trim ok": {
   "code": 0,
   "stderr": "",
-  "stdout": "clip.mp4 -> clip_trim.mp4 (video encoded to h264, audio copied, 8.0 kB)\nffmpeg: 1 converted\n"
+  "stdout": "clip.mp4 -> clip_trim.mp4 (video encoded to h264, audio copied, 8.0 kB)\n1 converted\n"
  },
  "video trim skip": {
   "code": 0,
   "stderr": "skip clip.mp4: target exists (use --overwrite)\n",
-  "stdout": "ffmpeg: 1 skipped\n"
+  "stdout": "1 skipped\n"
  },
  "ytdlp remove none": {
   "code": 0,

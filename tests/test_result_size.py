@@ -76,7 +76,7 @@ class ImageResultSizeTests(FolderCase):
         target = self.root / "photo.jpg"
         self.assertEqual(
             result.stdout.splitlines(),
-            [f"{source} -> {target} ({size_text(target)})", "pillow: 1 converted"],
+            [f"{source} -> {target} ({size_text(target)})", "1 converted"],
         )
 
     def test_the_size_is_in_decimal_units_such_as_kilobytes(self) -> None:
@@ -132,7 +132,7 @@ class ImageResultSizeTests(FolderCase):
 
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(
-            result.stdout.splitlines(), [f"{source} -> {self.root / 'photo.jpg'}", "pillow: 1 planned"]
+            result.stdout.splitlines(), [f"{source} -> {self.root / 'photo.jpg'}", "1 planned"]
         )
         self.assertFalse((self.root / "photo.jpg").exists())
 
@@ -147,11 +147,11 @@ class ImageResultSizeTests(FolderCase):
         failed = self.invoke("image", "convert", broken, "--to", "jpg")
 
         self.assertEqual(skipped.stderr.splitlines()[0], f"skip {source}: target exists (use --overwrite)")
-        self.assertEqual(skipped.stdout.splitlines(), ["pillow: 1 skipped"])
+        self.assertEqual(skipped.stdout.splitlines(), ["1 skipped"])
         self.assertEqual(failed.exit_code, 1, failed.output)
         self.assertTrue(failed.stderr.startswith(f"fail {broken}: "), failed.stderr)
         self.assertNotRegex(failed.stderr.splitlines()[0], rf", {SIZE}\)$")
-        self.assertEqual(failed.stdout.splitlines(), ["pillow: 1 failed"])
+        self.assertEqual(failed.stdout.splitlines(), ["1 failed"])
         self.assertEqual(existing.read_bytes(), b"already here")
 
     def test_a_replaced_file_shows_the_size_of_the_new_one(self) -> None:
@@ -245,7 +245,7 @@ class PdfResultSizeTests(FolderCase):
             [
                 f"{source} -> {first} (page 1, {size_text(first)})",
                 f"{source} -> {second} (pages 2-6, {size_text(second)})",
-                "pdf: 2 written",
+                "2 written",
             ],
         )
 
@@ -258,7 +258,7 @@ class PdfResultSizeTests(FolderCase):
         target = self.root / "a_organized.pdf"
         self.assertEqual(
             result.stdout.splitlines(),
-            [f"{source} -> {target} (4 pages; 1 rotated, 1 removed, {size_text(target)})", "pdf: 1 organized"],
+            [f"{source} -> {target} (4 pages; 1 rotated, 1 removed, {size_text(target)})", "1 organized"],
         )
 
     def test_a_dry_run_of_either_writes_nothing_and_names_no_size(self) -> None:
@@ -272,12 +272,12 @@ class PdfResultSizeTests(FolderCase):
             [
                 f"{source} -> {self.root / 'a_split-001.pdf'} (pages 1-2)",
                 f"{source} -> {self.root / 'a_split-002.pdf'} (pages 3-4)",
-                "pdf: 2 planned",
+                "2 planned",
             ],
         )
         self.assertEqual(
             organize.stdout.splitlines(),
-            [f"{source} -> {self.root / 'a_organized.pdf'} (3 pages; 1 removed)", "pdf: 1 planned"],
+            [f"{source} -> {self.root / 'a_organized.pdf'} (3 pages; 1 removed)", "1 planned"],
         )
         self.assertEqual(sorted(p.name for p in self.root.glob("*.pdf")), ["a.pdf"])
 
@@ -297,7 +297,7 @@ class PdfResultSizeTests(FolderCase):
             split.stderr.splitlines(),
             [f"fail {source}: {self.root / 'a_split-001.pdf'} exists (use --overwrite)"],
         )
-        self.assertEqual(split.stdout.splitlines(), ["pdf: 1 failed"])
+        self.assertEqual(split.stdout.splitlines(), ["1 failed"])
 
 
 class DataConvertResultSizeTests(FolderCase):

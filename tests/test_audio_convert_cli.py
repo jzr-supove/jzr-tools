@@ -346,7 +346,7 @@ class ResultLineTests(FakeToolsCase):
         lines = result.stdout.splitlines()
         # The stand-in ffmpeg writes the nine bytes of "converted".
         self.assertIn(f"{song} -> {self.dir / 'song.mp3'} (audio encoded to mp3, 9 B)", lines)
-        self.assertIn("ffmpeg: 1 converted", lines)
+        self.assertIn("1 converted", lines)
         self.assertEqual((self.dir / "song.mp3").read_bytes(), b"converted")
         self.assertEqual(err(result), "")
 
@@ -404,7 +404,7 @@ class SkipAndFailTests(FakeToolsCase):
         self.assertEqual(existing.read_bytes(), b"source")
         self.assertEqual(self.ffprobe_calls(), [])
         self.assertEqual(self.ffmpeg_calls(), [])
-        self.assertIn("ffmpeg: 1 skipped", result.stdout)
+        self.assertIn("1 skipped", result.stdout.splitlines())
 
     def test_overwrite_replaces_the_existing_target(self) -> None:
         (song,) = self.touch("song.wav")
@@ -428,7 +428,7 @@ class SkipAndFailTests(FakeToolsCase):
         result = self.invoke("convert", song, "--to", "mp3")
         self.assertEqual(result.exit_code, 1, describe(result))
         self.assertIn(f"fail {song}: not a readable media file", err(result))
-        self.assertIn("ffmpeg: 1 failed", result.stdout)
+        self.assertIn("1 failed", result.stdout.splitlines())
         self.assertEqual(self.ffmpeg_calls(), [])
         self.assertNotIn("Traceback", describe(result))
 
@@ -457,7 +457,7 @@ class SkipAndFailTests(FakeToolsCase):
         self.assertIn(f"fail {bad}: not a readable media file", err(result))
         self.assertIn(f"{good1} -> {self.dir / 'a.mp3'}", result.stdout)
         self.assertIn(f"{good2} -> {self.dir / 'c.mp3'}", result.stdout)
-        self.assertIn("ffmpeg: 2 converted, 1 failed", result.stdout.splitlines())
+        self.assertIn("2 converted, 1 failed", result.stdout.splitlines())
         self.assertEqual(self.names(), {"a.wav", "a.mp3", "broken.wav", "c.wav", "c.mp3"})
 
     def test_an_ffmpeg_failure_on_one_file_does_not_stop_the_others(self) -> None:

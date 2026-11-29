@@ -183,7 +183,7 @@ def trim_command(kind: str) -> click.Command:
             counts[result.status] += 1
             report(result)
 
-        summarize("ffmpeg", counts)
+        summarize(counts)
 
     return command
 

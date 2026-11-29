@@ -37,14 +37,12 @@ def flat(text: str) -> str:
 
 
 def summary_parts(result) -> set[str]:  # noqa: ANN001
-    """The pieces of the closing ``pdf: ...`` line, whatever order they come in."""
-    lines = [line for line in result.stdout.splitlines() if line.startswith("pdf: ")]
-    assert len(lines) == 1, result.output
-    return set(lines[0][len("pdf: "):].split(", "))
+    """The pieces of the closing summary line, whatever order they come in."""
+    return set(result.stdout.splitlines()[-1].split(", "))
 
 
 def result_lines(result) -> list[str]:  # noqa: ANN001
-    return [line for line in result.stdout.splitlines() if not line.startswith("pdf: ")]
+    return result.stdout.splitlines()[:-1]
 
 
 class CliCase(unittest.TestCase):
@@ -112,7 +110,7 @@ class RenderTests(CliCase):
                 "report.pdf -> report_page-001.jpg (1241x1754)",
                 "report.pdf -> report_page-002.jpg (1241x1754)",
                 "report.pdf -> report_page-003.jpg (1241x1754)",
-                "pdf: 3 written",
+                "3 written",
             ],
         )
         self.assertEqual(result.stderr, "")
@@ -135,7 +133,7 @@ class RenderTests(CliCase):
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(
             result.stdout.splitlines(),
-            ["report.pdf -> report_page-001.png (1241x1754)", "pdf: 1 written"],
+            ["report.pdf -> report_page-001.png (1241x1754)", "1 written"],
         )
         picture = self.picture("report_page-001.png")
         self.assertEqual((picture.format, picture.mode, picture.size), ("PNG", "RGB", (1241, 1754)))
@@ -224,7 +222,7 @@ class PageSelectionTests(CliCase):
             [
                 "a.pdf -> a_page-002.jpg (120x200)",
                 "a.pdf -> a_page-003.jpg (130x200)",
-                "pdf: 2 written",
+                "2 written",
             ],
         )
         self.assertEqual(self.tree(), ["a.pdf", "a_page-002.jpg", "a_page-003.jpg"])
@@ -251,7 +249,7 @@ class PageSelectionTests(CliCase):
         result = images("a.pdf", "--pages", "last", "--dpi", "72")
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(
-            result.stdout.splitlines(), ["a.pdf -> a_page-004.jpg (140x200)", "pdf: 1 written"]
+            result.stdout.splitlines(), ["a.pdf -> a_page-004.jpg (140x200)", "1 written"]
         )
         self.assertEqual(self.tree(), ["a.pdf", "a_page-004.jpg"])
 
@@ -293,7 +291,7 @@ class PageSelectionTests(CliCase):
             [
                 "big.pdf -> big_page-0005.jpg (50x50)",
                 "big.pdf -> big_page-1000.jpg (50x50)",
-                "pdf: 2 planned",
+                "2 planned",
             ],
         )
 

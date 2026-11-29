@@ -364,7 +364,7 @@ class ScanTests(TrimCase):
         self.assertEqual(result.exit_code, 0, describe(result))
         self.assertEqual(self.trimmed_sources(), {"a.mp4", "b.mkv"})
         self.assertTrue({"a_trim.mp4", "b_trim.mkv"} <= self.names())
-        self.assertIn("ffmpeg: 2 converted", result.stdout.splitlines())
+        self.assertIn("2 converted", result.stdout.splitlines())
 
     def test_an_audio_scan_takes_audio_files_and_leaves_earlier_results_out(self) -> None:
         self.install(audio_probe())
@@ -407,7 +407,7 @@ class CommandTests(TrimCase):
             # The stand-in ffmpeg writes the seven bytes of "trimmed".
             f"{clip} -> {self.dir / 'clip_trim.mp4'} (video encoded to h264, audio copied, 7 B)", lines
         )
-        self.assertIn("ffmpeg: 1 converted", lines)
+        self.assertIn("1 converted", lines)
         self.assertEqual(err(result), "")
 
     def test_start_and_end_reach_ffmpeg_as_seek_before_the_input_and_a_length_after(self) -> None:
@@ -635,7 +635,7 @@ class AudioTrimTests(TrimCase):
         self.assertEqual(result.exit_code, 1, describe(result))
         self.assertIn(f"fail {clip}: a video file; use 'jzr video trim' for it", err(result))
         self.assertTrue((self.dir / "song_trim.mp3").is_file())
-        self.assertIn("ffmpeg: 1 converted, 1 failed", result.stdout.splitlines())
+        self.assertIn("1 converted, 1 failed", result.stdout.splitlines())
 
 
 class FailureTests(TrimCase):
@@ -648,7 +648,7 @@ class FailureTests(TrimCase):
         self.assertEqual(err(result).count("fail "), 1, describe(result))
         self.assertTrue((self.dir / "clip_trim.mp4").is_file())
         self.assertFalse((self.dir / "song_trim.mp3").exists())
-        self.assertIn("ffmpeg: 1 converted, 1 failed", result.stdout.splitlines())
+        self.assertIn("1 converted, 1 failed", result.stdout.splitlines())
 
     def test_a_start_past_the_end_fails_that_file_only(self) -> None:
         self.install(by_name={"short": video_probe(duration=2.0), "long": video_probe(duration=10.0)})
@@ -661,7 +661,7 @@ class FailureTests(TrimCase):
         self.assertEqual(self.trimmed_sources(), {"long.mp4"})
         self.assertTrue((self.dir / "long_trim.mp4").is_file())
         self.assertFalse((self.dir / "short_trim.mp4").exists())
-        self.assertIn("ffmpeg: 1 converted, 1 failed", result.stdout.splitlines())
+        self.assertIn("1 converted, 1 failed", result.stdout.splitlines())
 
     def test_a_start_equal_to_the_duration_is_past_the_end(self) -> None:
         self.install(video_probe(duration=5.0))
@@ -711,14 +711,14 @@ class SkipTests(TrimCase):
         self.assertEqual(existing.read_bytes(), b"source")
         self.assertEqual(self.ffprobe_calls(), [])
         self.assertEqual(self.ffmpeg_calls(), [])
-        self.assertIn("ffmpeg: 1 skipped", result.stdout)
+        self.assertIn("1 skipped", result.stdout.splitlines())
 
     def test_overwrite_replaces_the_existing_target(self) -> None:
         clip, existing = self.touch("clip.mp4", "clip_trim.mp4")
         result = self.invoke(clip, "--start", "1", "--overwrite")
         self.assertEqual(result.exit_code, 0, describe(result))
         self.assertEqual(existing.read_bytes(), b"trimmed")
-        self.assertIn("ffmpeg: 1 converted", result.stdout)
+        self.assertIn("1 converted", result.stdout.splitlines())
 
     def test_output_naming_the_source_is_skipped(self) -> None:
         (clip,) = self.touch("clip.mp4")

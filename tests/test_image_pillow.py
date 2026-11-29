@@ -218,7 +218,7 @@ class BackendSelectionTests(TempDirTestCase):
             source.write_bytes(ONE_PIXEL_PNG)
             result = image_cli("png2jpg", str(source))
         self.assertEqual(result.exit_code, 0, combined(result))
-        self.assertIn("pillow: 1 converted", result.stdout)
+        self.assertIn("1 converted", result.stdout.splitlines())
         self.assertEqual(sniff(self.root / "a.jpg"), "jpeg")
 
     def test_magick_missing_from_path_is_exit_one(self) -> None:
@@ -240,7 +240,7 @@ class BackendSelectionTests(TempDirTestCase):
             with self.subTest(backend=flag):
                 result = image_cli("png2jpg", str(source), "-b", flag, "--overwrite")
                 self.assertEqual(result.exit_code, 0, combined(result))
-                self.assertIn("pillow: 1 converted", result.stdout)
+                self.assertIn("1 converted", result.stdout.splitlines())
 
     def test_ffmpeg_is_not_a_backend_choice(self) -> None:
         source = self.root / "a.png"
@@ -284,7 +284,7 @@ class BackendSelectionTests(TempDirTestCase):
         same = image_cli("convert", "--to", "png", str(source))
         self.assertEqual(same.exit_code, 0, combined(same))
         self.assertIn("source is the target", same.stderr)
-        self.assertIn("pillow: 1 skipped", same.stdout)
+        self.assertIn("1 skipped", same.stdout.splitlines())
 
         existing = self.root / "a.jpg"
         existing.write_bytes(b"sentinel")
@@ -728,7 +728,7 @@ class ColourModeTests(TempDirTestCase):
                     "convert", "--to", extension, *map(str, sources), "--outdir", str(destination)
                 )
                 self.assertEqual(result.exit_code, 0, combined(result))
-                self.assertIn(f"pillow: {len(sources)} converted", result.stdout)
+                self.assertIn(f"{len(sources)} converted", result.stdout.splitlines())
                 for source in sources:
                     output = destination / f"{source.stem}.{extension}"
                     self.assertTrue(output.is_file(), f"{output.name} missing")
@@ -958,7 +958,7 @@ class UnreadableSourceTests(TempDirTestCase):
             self.assertIn(f"{name}.png:", line)
             self.assertGreater(len(line.split(f"{name}.png:", 1)[1].strip()), 0)
         self.assertEqual(sniff(self.root / "e_good.jpg"), "jpeg")
-        self.assertIn("pillow: 1 converted, 3 failed", result.stdout)
+        self.assertIn("1 converted, 3 failed", result.stdout.splitlines())
         self.assertEqual(
             sorted(p for p in listing(self.root) if p.endswith(".jpg")), ["e_good.jpg"]
         )
@@ -1049,7 +1049,7 @@ class LiteralNameTests(TempDirTestCase):
         self.assertEqual(
             listing(out), ["100%d.jpg", "sub%d", "sub%d/50%.jpg"]
         )
-        self.assertIn("pillow: 2 converted", result.stdout)
+        self.assertIn("2 converted", result.stdout.splitlines())
 
     def test_animated_percent_names_keep_frames(self) -> None:
         source = self.root / "anim%d.gif"
@@ -1118,7 +1118,7 @@ class DryRunTests(TempDirTestCase):
             [
                 f"{a} -> {self.root / 'a.jpg'}",
                 f"{b} -> {self.root / 'b.jpg'}",
-                "pillow: 2 planned",
+                "2 planned",
             ],
         )
         self.assertEqual(listing(self.root), ["a.png", "b.png"])
@@ -1139,7 +1139,7 @@ class DryRunTests(TempDirTestCase):
 
         self.assertEqual(result.exit_code, 0, combined(result))
         self.assertIn("target exists (use --overwrite)", result.stderr)
-        self.assertIn("pillow: 1 planned, 1 skipped", result.stdout)
+        self.assertIn("1 planned, 1 skipped", result.stdout.splitlines())
         self.assertFalse((self.root / "a.jpg").exists())
         self.assertEqual((self.root / "b.jpg").read_bytes(), b"sentinel")
 
@@ -1149,7 +1149,7 @@ class DryRunTests(TempDirTestCase):
         result = image_cli("png2jpg", "-d", str(self.root), "--dry-run")
 
         self.assertEqual(result.exit_code, 0, combined(result))
-        self.assertIn("pillow: 1 planned", result.stdout)
+        self.assertIn("1 planned", result.stdout.splitlines())
 
     def test_dry_run_help_text(self) -> None:
         for command in (["convert", "-h"], ["png2jpg", "-h"]):
@@ -1359,7 +1359,7 @@ class MagickSignatureCheckTests(TempDirTestCase):
 
         self.assertEqual(result.exit_code, 1, combined(result))
         self.assertIn(f"fail {source}:", result.stderr)
-        self.assertIn("magick: 1 failed", result.stdout)
+        self.assertIn("1 failed (ImageMagick)", result.stdout.splitlines())
         self.assertFalse((self.root / "src.heic").exists())
 
     @unittest.skipUnless(HAS_MAGICK, "needs ImageMagick")

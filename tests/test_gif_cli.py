@@ -404,7 +404,7 @@ class CommandTests(GifCase):
         self.assertEqual(result.exit_code, 0, describe(result))
         lines = result.stdout.splitlines()
         self.assertIn(f"{clip} -> {self.dir / 'clip.gif'} (64x48, 15 fps, 7 B)", lines)
-        self.assertIn("ffmpeg: 1 converted", lines)
+        self.assertIn("1 converted", lines)
         self.assertEqual(err(result), "")
         self.assertEqual(self.names(), {"clip.mp4", "clip.gif"})
 
@@ -538,7 +538,7 @@ class ScanTests(GifCase):
         result = self.gif("--dir", self.dir)
         self.assertEqual(result.exit_code, 0, describe(result))
         self.assertEqual(self.made_from(), set(videos))
-        self.assertIn("ffmpeg: 10 converted", result.stdout.splitlines())
+        self.assertIn("10 converted", result.stdout.splitlines())
 
     def test_pattern_and_recursive_narrow_the_scan(self) -> None:
         self.touch("take1.mp4", "other.mp4", "sub/take2.mp4")
@@ -570,7 +570,7 @@ class FailureTests(GifCase):
         self.assertEqual(err(result).count("fail "), 1, describe(result))
         self.assertTrue((self.dir / "clip.gif").is_file())
         self.assertFalse((self.dir / "song.gif").exists())
-        self.assertIn("ffmpeg: 1 converted, 1 failed", result.stdout.splitlines())
+        self.assertIn("1 converted, 1 failed", result.stdout.splitlines())
 
     def test_one_unreadable_file_fails_alone(self) -> None:
         self.ffprobe = make_tool(
@@ -584,7 +584,7 @@ class FailureTests(GifCase):
         self.assertEqual(err(result).count("fail "), 1, describe(result))
         self.assertTrue((self.dir / "good.gif").is_file())
         self.assertFalse((self.dir / "bad.gif").exists())
-        self.assertIn("ffmpeg: 1 converted, 1 failed", result.stdout.splitlines())
+        self.assertIn("1 converted, 1 failed", result.stdout.splitlines())
 
     def test_a_start_past_the_end_fails_that_file_only(self) -> None:
         self.install(by_name={"short": gif_probe(duration=2.0), "long": gif_probe(duration=60.0)})
@@ -596,7 +596,7 @@ class FailureTests(GifCase):
         )
         self.assertEqual(self.made_from(), {"long.mp4"})
         self.assertFalse((self.dir / "short.gif").exists())
-        self.assertIn("ffmpeg: 1 converted, 1 failed", result.stdout.splitlines())
+        self.assertIn("1 converted, 1 failed", result.stdout.splitlines())
 
     def test_an_ffmpeg_failure_is_reported_and_leaves_nothing(self) -> None:
         self.ffmpeg = make_tool(self.bin, "ffmpeg", code=1, stderr="Error while encoding: disk is full\n")
@@ -616,21 +616,21 @@ class SkipTests(GifCase):
         self.assertEqual(existing.read_bytes(), b"source")
         self.assertEqual(self.ffprobe_calls(), [])
         self.assertEqual(self.ffmpeg_calls(), [])
-        self.assertIn("ffmpeg: 1 skipped", result.stdout)
+        self.assertIn("1 skipped", result.stdout.splitlines())
 
     def test_overwrite_replaces_the_existing_target(self) -> None:
         clip, existing = self.touch("clip.mp4", "clip.gif")
         result = self.gif(clip, "--overwrite")
         self.assertEqual(result.exit_code, 0, describe(result))
         self.assertEqual(existing.read_bytes(), b"trimmed")
-        self.assertIn("ffmpeg: 1 converted", result.stdout)
+        self.assertIn("1 converted", result.stdout.splitlines())
 
     def test_a_skipped_file_does_not_stop_the_others(self) -> None:
         a, _existing, b = self.touch("a.mp4", "a.gif", "b.mp4")
         result = self.gif(a, b)
         self.assertEqual(result.exit_code, 0, describe(result))
         self.assertEqual(self.made_from(), {"b.mp4"})
-        self.assertIn("ffmpeg: 1 converted, 1 skipped", result.stdout)
+        self.assertIn("1 converted, 1 skipped", result.stdout.splitlines())
 
 
 class ToolLookupTests(GifCase):
@@ -660,7 +660,7 @@ class ConvertToGifTests(GifCase):
         self.assertEqual(result.exit_code, 0, describe(result))
         lines = result.stdout.splitlines()
         self.assertIn(f"{clip} -> {self.dir / 'clip.gif'} (64x48, 15 fps, 7 B)", lines)
-        self.assertIn("ffmpeg: 1 converted", lines)
+        self.assertIn("1 converted", lines)
 
     def test_a_large_source_is_scaled_to_480_wide(self) -> None:
         self.install(gif_probe(1920, 1080, 30))

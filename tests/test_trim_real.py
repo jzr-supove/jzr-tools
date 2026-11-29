@@ -335,7 +335,7 @@ class RealTrimTests(unittest.TestCase):
         self.assertIn(f"fail {short}: --start 0:05.000 is past the end of the file", err(result))
         self.assertTrue((self.work / "long_trim.mp4").is_file())
         self.assertFalse((self.work / "short_trim.mp4").exists())
-        self.assertIn("ffmpeg: 1 converted, 1 failed", result.stdout.splitlines())
+        self.assertIn("1 converted, 1 failed", result.stdout.splitlines())
 
     def test_a_file_name_with_cyrillic_letters_spaces_and_a_percent_sign_works(self) -> None:
         video = self.stage("video.mp4", "мой клип 100% готов.mp4")
@@ -360,7 +360,7 @@ class RealTrimTests(unittest.TestCase):
         self.assertEqual(err(result).count("fail "), 1, describe(result))
         self.assertTrue((self.work / "video_trim.mp4").is_file())
         self.assertFalse((self.work / "broken_trim.mp4").exists())
-        self.assertIn("ffmpeg: 1 converted, 1 failed", result.stdout.splitlines())
+        self.assertIn("1 converted, 1 failed", result.stdout.splitlines())
 
     def test_an_audio_file_is_refused_by_video_trim_and_a_video_by_audio_trim(self) -> None:
         song = self.stage("tone16.wav")

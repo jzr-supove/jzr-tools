@@ -222,7 +222,7 @@ class RealAudioConvertTests(unittest.TestCase):
         self.assertIn(f"fail {silent}: no audio track", err(result))
         self.assertTrue((self.work / "tone16.mp3").is_file())
         self.assertFalse((self.work / "silent.mp3").exists())
-        self.assertIn("ffmpeg: 1 converted, 1 failed", result.stdout.splitlines())
+        self.assertIn("1 converted, 1 failed", result.stdout.splitlines())
         self.assertEqual(self.leftovers(), [])
 
     def test_a_text_file_fails_alone(self) -> None:

@@ -524,4 +524,4 @@ def download_command(
             continue
         _report(outcome, counts)
 
-    summarize("download", counts)
+    summarize(counts)

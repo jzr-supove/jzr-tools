@@ -121,7 +121,7 @@ class DefaultsTests(StripTestCase):
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(names(self.root), ["a.jpg", "a_clean.jpg"])
         self.assertEqual(
-            stdout_lines(result), [cleaned_line("a.jpg", "a_clean.jpg"), "strip: 1 cleaned"]
+            stdout_lines(result), [cleaned_line("a.jpg", "a_clean.jpg"), "1 cleaned"]
         )
         self.assertEqual(result.stderr, "")
         self.assertEqual(Path("a_clean.jpg").read_bytes(), CLEAN_JPG)
@@ -143,7 +143,7 @@ class DefaultsTests(StripTestCase):
                 f"j.jpeg -> j_clean.jpeg (removed {LABELS_JPG}; {SAVED_JPG} smaller)",
                 f"p.png -> p_clean.png (removed text; {SAVED_PNG} smaller)",
                 f"w.webp -> w_clean.webp (removed EXIF; {SAVED_WEBP} smaller)",
-                "strip: 3 cleaned",
+                "3 cleaned",
             ],
         )
         self.assertEqual(Path("j_clean.jpeg").read_bytes(), CLEAN_JPG)
@@ -176,7 +176,7 @@ class DefaultsTests(StripTestCase):
         result = strip("clean.jpg")
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(result.stderr.splitlines(), ["skip clean.jpg: no metadata to remove"])
-        self.assertEqual(stdout_lines(result), ["strip: 1 skipped"])
+        self.assertEqual(stdout_lines(result), ["1 skipped"])
         self.assertEqual(names(self.root), ["clean.jpg"])
 
     def test_a_skipped_file_does_not_stop_the_next_one(self) -> None:
@@ -187,7 +187,7 @@ class DefaultsTests(StripTestCase):
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(
             stdout_lines(result),
-            [cleaned_line("dirty.jpg", "dirty_clean.jpg"), "strip: 1 cleaned, 2 skipped"],
+            [cleaned_line("dirty.jpg", "dirty_clean.jpg"), "1 cleaned, 2 skipped"],
         )
         self.assertEqual(
             result.stderr.splitlines(),
@@ -300,7 +300,7 @@ class OutputTests(StripTestCase):
         self.assertEqual(names(self.root / "out"), ["a_clean-2.jpg", "a_clean.jpg"])
         self.assertEqual((Path("out") / "a_clean.jpg").read_bytes(), CLEAN_JPG)
         self.assertEqual((Path("out") / "a_clean-2.jpg").read_bytes(), SIDEWAYS_CLEAN)
-        self.assertEqual(stdout_lines(result)[-1], "strip: 2 cleaned")
+        self.assertEqual(stdout_lines(result)[-1], "2 cleaned")
 
     def test_options_that_do_not_exist_are_rejected(self) -> None:
         dirty("a.jpg")
@@ -338,7 +338,7 @@ class ScanTests(StripTestCase):
             self.planned(result),
             {f"pic_{e}.{e} -> pic_{e}_clean.{e}" for e in self.STRIPPABLE},
         )
-        self.assertEqual(stdout_lines(result)[-1], "strip: 4 planned")
+        self.assertEqual(stdout_lines(result)[-1], "4 planned")
         self.assertEqual(result.stderr, "")
 
     def test_a_scan_cleans_beside_the_sources_and_skips_its_own_results(self) -> None:
@@ -347,7 +347,7 @@ class ScanTests(StripTestCase):
         first = strip()
         self.assertEqual(first.exit_code, 0, first.output)
         self.assertEqual(names(self.root), ["a.jpg", "a_clean.jpg", "b.png", "b_clean.png"])
-        self.assertEqual(stdout_lines(first)[-1], "strip: 2 cleaned")
+        self.assertEqual(stdout_lines(first)[-1], "2 cleaned")
         second = strip()
         self.assertEqual(second.exit_code, 0, second.output)
         self.assertEqual(names(self.root), ["a.jpg", "a_clean.jpg", "b.png", "b_clean.png"])
@@ -358,7 +358,7 @@ class ScanTests(StripTestCase):
                 "skip b.png: target exists (use --overwrite)",
             ],
         )
-        self.assertEqual(stdout_lines(second), ["strip: 2 skipped"])
+        self.assertEqual(stdout_lines(second), ["2 skipped"])
 
     def test_a_scan_that_finds_only_earlier_results_finds_nothing(self) -> None:
         dirty("a_clean.jpg")
@@ -457,13 +457,13 @@ class ExistingTargetTests(StripTestCase):
             result.stderr.splitlines(), ["skip a.jpg: target exists (use --overwrite)"]
         )
         self.assertEqual(Path("a_clean.jpg").read_bytes(), b"old")
-        self.assertEqual(stdout_lines(result), ["strip: 1 skipped"])
+        self.assertEqual(stdout_lines(result), ["1 skipped"])
 
     def test_overwrite_replaces_the_target(self) -> None:
         result = strip("a.jpg", "--overwrite")
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(Path("a_clean.jpg").read_bytes(), CLEAN_JPG)
-        self.assertEqual(stdout_lines(result)[-1], "strip: 1 cleaned")
+        self.assertEqual(stdout_lines(result)[-1], "1 cleaned")
         self.assertEqual(names(self.root), ["a.jpg", "a_clean.jpg"])
 
     def test_an_existing_output_file_is_skipped_too(self) -> None:
@@ -482,7 +482,7 @@ class ExistingTargetTests(StripTestCase):
         result = strip("a.jpg", "b.jpg")
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(Path("b_clean.jpg").read_bytes(), CLEAN_JPG)
-        self.assertEqual(stdout_lines(result)[-1], "strip: 1 cleaned, 1 skipped")
+        self.assertEqual(stdout_lines(result)[-1], "1 cleaned, 1 skipped")
 
 
 class DryRunTests(StripTestCase):
@@ -496,7 +496,7 @@ class DryRunTests(StripTestCase):
             [
                 planned_line("a.jpg", "a_clean.jpg"),
                 f"b.png -> b_clean.png (would remove text; {SAVED_PNG} smaller)",
-                "strip: 2 planned",
+                "2 planned",
             ],
         )
         self.assertEqual(result.stderr, "")
@@ -516,7 +516,7 @@ class DryRunTests(StripTestCase):
         result = strip("clean.jpg", "--dry-run")
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(result.stderr.splitlines(), ["skip clean.jpg: no metadata to remove"])
-        self.assertEqual(stdout_lines(result), ["strip: 1 skipped"])
+        self.assertEqual(stdout_lines(result), ["1 skipped"])
 
     def test_dry_run_reports_an_existing_target(self) -> None:
         dirty("a.jpg")
@@ -530,7 +530,7 @@ class DryRunTests(StripTestCase):
         result = strip("junk.jpg", "--dry-run")
         self.assertEqual(result.exit_code, 1, result.output)
         self.assertEqual(result.stderr.splitlines(), [f"fail junk.jpg: {DAMAGED}"])
-        self.assertEqual(stdout_lines(result), ["strip: 1 failed"])
+        self.assertEqual(stdout_lines(result), ["1 failed"])
 
     def test_dry_run_reports_a_format_that_cannot_be_stripped(self) -> None:
         write("x.heic", b"x")
@@ -554,7 +554,7 @@ class InPlaceTests(StripTestCase):
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(
             stdout_lines(result),
-            [f"a.jpg (removed {LABELS_JPG}; {SAVED_JPG} smaller)", "strip: 1 cleaned"],
+            [f"a.jpg (removed {LABELS_JPG}; {SAVED_JPG} smaller)", "1 cleaned"],
         )
         self.assertEqual(result.stderr, "")
         self.assertEqual(Path("a.jpg").read_bytes(), CLEAN_JPG)
@@ -602,7 +602,7 @@ class InPlaceTests(StripTestCase):
         self.assertEqual(Path("a.jpg").read_bytes(), CLEAN_JPG)
         self.assertEqual(Path("b_clean.jpg").read_bytes(), CLEAN_JPG)
         self.assertEqual(names(self.root), ["a.jpg", "b_clean.jpg"])
-        self.assertEqual(stdout_lines(result)[-1], "strip: 2 cleaned")
+        self.assertEqual(stdout_lines(result)[-1], "2 cleaned")
 
     def test_dry_run_in_place_changes_nothing(self) -> None:
         dirty("a.jpg")
@@ -610,7 +610,7 @@ class InPlaceTests(StripTestCase):
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(
             stdout_lines(result),
-            [f"a.jpg (would remove {LABELS_JPG}; {SAVED_JPG} smaller)", "strip: 1 planned"],
+            [f"a.jpg (would remove {LABELS_JPG}; {SAVED_JPG} smaller)", "1 planned"],
         )
         self.assertEqual(result.stderr, "")
         self.assertEqual(Path("a.jpg").read_bytes(), DIRTY_JPG)
@@ -625,7 +625,7 @@ class InPlaceTests(StripTestCase):
         self.assertEqual(result.stderr.splitlines(), [f"fail a.jpg: {DAMAGED}"])
         self.assertEqual(Path("a.jpg").read_bytes(), broken)
         self.assertEqual(Path("b.jpg").read_bytes(), CLEAN_JPG)
-        self.assertEqual(stdout_lines(result)[-1], "strip: 1 cleaned, 1 failed")
+        self.assertEqual(stdout_lines(result)[-1], "1 cleaned, 1 failed")
         self.assertEqual(names(self.root), ["a.jpg", "b.jpg"])
 
     def test_in_place_with_output_is_a_usage_error(self) -> None:
@@ -656,7 +656,7 @@ class FailureTests(StripTestCase):
         self.assertEqual(
             names(self.root), ["a.jpg", "a_clean.jpg", "x.heic", "z.png", "z_clean.png"]
         )
-        self.assertEqual(stdout_lines(result)[-1], "strip: 2 cleaned, 1 failed")
+        self.assertEqual(stdout_lines(result)[-1], "2 cleaned, 1 failed")
 
     def test_other_formats_are_named_by_their_own_extension(self) -> None:
         for extension in ("gif", "tif", "avif", "bmp"):
@@ -668,7 +668,7 @@ class FailureTests(StripTestCase):
                     result.stderr.splitlines(),
                     [f"fail x.{extension}: {heic_text(extension)}"],
                 )
-                self.assertEqual(stdout_lines(result), ["strip: 1 failed"])
+                self.assertEqual(stdout_lines(result), ["1 failed"])
 
     def test_a_junk_file_fails_alone_and_the_others_are_cleaned(self) -> None:
         dirty("a.jpg")
@@ -680,14 +680,14 @@ class FailureTests(StripTestCase):
         self.assertEqual(
             names(self.root), ["a.jpg", "a_clean.jpg", "junk.jpg", "z.jpg", "z_clean.jpg"]
         )
-        self.assertEqual(stdout_lines(result)[-1], "strip: 2 cleaned, 1 failed")
+        self.assertEqual(stdout_lines(result)[-1], "2 cleaned, 1 failed")
 
     def test_a_failed_file_leaves_no_partial_output(self) -> None:
         write("junk.png", b"\x89PNG\r\n\x1a\nnot really")
         result = strip("junk.png")
         self.assertEqual(result.exit_code, 1, result.output)
         self.assertEqual(names(self.root), ["junk.png"])
-        self.assertEqual(stdout_lines(result), ["strip: 1 failed"])
+        self.assertEqual(stdout_lines(result), ["1 failed"])
 
     def test_a_file_whose_metadata_cannot_be_read_safely_fails(self) -> None:
         write("odd.jpg", fx.build_jpeg([fx.JFIF_CLEAN, fx.exif_app1(fx.photo_tiff(9))], BODY))
@@ -734,7 +734,7 @@ class FailureTests(StripTestCase):
         result = strip("a.jpg", "clean.jpg", "junk.jpg")
         self.assertEqual(
             stdout_lines(result),
-            [cleaned_line("a.jpg", "a_clean.jpg"), "strip: 1 cleaned, 1 failed, 1 skipped"],
+            [cleaned_line("a.jpg", "a_clean.jpg"), "1 cleaned, 1 failed, 1 skipped"],
         )
         self.assertEqual(
             result.stderr.splitlines(),

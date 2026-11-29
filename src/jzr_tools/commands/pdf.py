@@ -127,7 +127,7 @@ def _pages_text(pages: list[int]) -> str:
 
 def _fail_build(source: Path, error: Exception, failures: int = 1) -> None:
     echo_fail(source, error)
-    summarize("pdf", Counter({"failed": failures}))
+    summarize(Counter({"failed": failures}))
 
 
 @app.command()
@@ -190,7 +190,7 @@ def merge(files: tuple[Path, ...], output: Path | None, overwrite: bool, dry_run
     paths = list(files)
     sources, failures = _check_sources(paths)
     if failures:
-        summarize("pdf", Counter({"failed": failures}))
+        summarize(Counter({"failed": failures}))
         return
     target = output if output is not None else output_name(paths[0], "merged")
     _notes(sources, paths)
@@ -199,15 +199,15 @@ def merge(files: tuple[Path, ...], output: Path | None, overwrite: bool, dry_run
 
     if _same_file(target, paths):
         echo_skip(target, "source is the target")
-        summarize("pdf", Counter({"skipped": 1}))
+        summarize(Counter({"skipped": 1}))
         return
     if target.exists() and not overwrite:
         echo_skip(target, "target exists (use --overwrite)")
-        summarize("pdf", Counter({"skipped": 1}))
+        summarize(Counter({"skipped": 1}))
         return
     if dry_run:
         echo_planned(head, target, _count(total))
-        summarize("pdf", Counter({"planned": 1}))
+        summarize(Counter({"planned": 1}))
         return
     try:
         planned = pdf_pages.merge(sources)
@@ -218,7 +218,7 @@ def merge(files: tuple[Path, ...], output: Path | None, overwrite: bool, dry_run
         _fail_build(paths[0], reason)
         return
     echo_done(head, target, f"{_count(len(planned.pages))}, {format_size(len(planned.data))}")
-    summarize("pdf", Counter({"merged": 1}))
+    summarize(Counter({"merged": 1}))
 
 
 @app.command()
@@ -273,7 +273,7 @@ def split(
 
     sources, failures = _check_sources([file])
     if failures:
-        summarize("pdf", Counter({"failed": 1}))
+        summarize(Counter({"failed": 1}))
         return
     source = sources[0]
     count = len(source.pages)
@@ -300,11 +300,11 @@ def split(
     for target in targets:
         if _same_file(target, [file]):
             echo_fail(file, f"{target} is the source")
-            summarize("pdf", Counter({"failed": 1}))
+            summarize(Counter({"failed": 1}))
             return
         if target.exists() and not overwrite:
             echo_fail(file, f"{target} exists (use --overwrite)")
-            summarize("pdf", Counter({"failed": 1}))
+            summarize(Counter({"failed": 1}))
             return
 
     if not dry_run:
@@ -332,7 +332,7 @@ def split(
     left_out = [page for page in range(1, count + 1) if page not in written]
     if left_out:
         echo_note(f"pages not written: {range_text(left_out)}")
-    summarize("pdf", Counter({"planned" if dry_run else "written": len(groups)}))
+    summarize(Counter({"planned" if dry_run else "written": len(groups)}))
 
 
 @app.command()
@@ -377,7 +377,7 @@ def organize(
 
     sources, failures = _check_sources([file])
     if failures:
-        summarize("pdf", Counter({"failed": 1}))
+        summarize(Counter({"failed": 1}))
         return
     source = sources[0]
     count = len(source.pages)
@@ -401,11 +401,11 @@ def organize(
 
     if _same_file(target, [file]):
         echo_skip(target, "source is the target")
-        summarize("pdf", Counter({"skipped": 1}))
+        summarize(Counter({"skipped": 1}))
         return
     if target.exists() and not overwrite:
         echo_skip(target, "target exists (use --overwrite)")
-        summarize("pdf", Counter({"skipped": 1}))
+        summarize(Counter({"skipped": 1}))
         return
     if not dry_run:
         try:
@@ -420,7 +420,7 @@ def organize(
         echo_planned(file, target, details)
     else:
         echo_done(file, target, with_written_size(details, target))
-    summarize("pdf", Counter({"planned" if dry_run else "organized": 1}))
+    summarize(Counter({"planned" if dry_run else "organized": 1}))
 
 
 @app.command()
@@ -495,7 +495,7 @@ def compress(
         for note in notes:
             echo_note(note)
 
-    summarize("pdf", counts)
+    summarize(counts)
 
 
 @app.command()
@@ -554,7 +554,7 @@ def images(
 
     sources, failures = _check_sources([file])
     if failures:
-        summarize("pdf", Counter({"failed": 1}))
+        summarize(Counter({"failed": 1}))
         return
     source = sources[0]
     count = len(source.pages)
@@ -609,7 +609,7 @@ def images(
     finally:
         if document is not None:
             document.close()
-    summarize("pdf", counts)
+    summarize(counts)
 
 
 @app.command("from-images")
@@ -669,11 +669,11 @@ def from_images(
         for path in paths
     ):
         echo_skip(target, "source is the target")
-        summarize("pdf", Counter({"skipped": 1}))
+        summarize(Counter({"skipped": 1}))
         return
     if target.exists() and not overwrite:
         echo_skip(target, "target exists (use --overwrite)")
-        summarize("pdf", Counter({"skipped": 1}))
+        summarize(Counter({"skipped": 1}))
         return
 
     from jzr_tools.core import pdf_build
@@ -696,13 +696,13 @@ def from_images(
             continue
         embedded.append(picture)
     if failures:
-        summarize("pdf", Counter({"failed": failures}))
+        summarize(Counter({"failed": failures}))
         return
 
     names = str(first) if len(paths) == 1 else f"{first} + {len(paths) - 1} more"
     if dry_run:
         echo_planned(names, target, _count(len(paths)))
-        summarize("pdf", Counter({"planned": 1}))
+        summarize(Counter({"planned": 1}))
         return
     try:
         data, boxes = pdf_build.build(
@@ -716,10 +716,10 @@ def from_images(
         return
     except OSError as error:
         echo_fail(target, error.strerror or error)
-        summarize("pdf", Counter({"failed": 1}))
+        summarize(Counter({"failed": 1}))
         return
     echo_done(names, target, f"{_count(len(paths))}, {format_size(len(data))}")
-    summarize("pdf", Counter({"combined": 1}))
+    summarize(Counter({"combined": 1}))
 
 
 MARKDOWN_LIMIT = 5_000_000

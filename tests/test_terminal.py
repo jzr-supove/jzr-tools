@@ -463,29 +463,32 @@ class ResultTests(WorkingFolderCase):
 
 class SummaryTests(unittest.TestCase):
     def test_counts_are_joined_in_sorted_order_with_the_separator(self) -> None:
-        line = shown().summary("image convert", {"skipped": 1, "converted": 2, "failed": 1})
+        line = shown().summary({"skipped": 1, "converted": 2, "failed": 1})
 
-        self.assertEqual(line, "image convert: 2 converted · 1 failed · 1 skipped")
+        self.assertEqual(line, "2 converted · 1 failed · 1 skipped")
 
     def test_ascii_uses_a_comma(self) -> None:
-        line = shown(ascii=True).summary("pdf merge", {"merged": 1, "failed": 2})
+        line = shown(ascii=True).summary({"merged": 1, "failed": 2})
 
-        self.assertEqual(line, "pdf merge: 2 failed, 1 merged")
+        self.assertEqual(line, "2 failed, 1 merged")
 
     def test_zero_counts_are_left_out(self) -> None:
-        line = shown().summary("x", {"converted": 3, "skipped": 0, "failed": 0})
+        line = shown().summary({"converted": 3, "skipped": 0, "failed": 0})
 
-        self.assertEqual(line, "x: 3 converted")
+        self.assertEqual(line, "3 converted")
 
     def test_a_single_count(self) -> None:
-        self.assertEqual(shown().summary("audio trim", {"trimmed": 1}), "audio trim: 1 trimmed")
+        self.assertEqual(shown().summary({"trimmed": 1}), "1 trimmed")
+
+    def test_the_line_has_no_label(self) -> None:
+        self.assertNotIn(":", shown().summary({"converted": 2, "failed": 1}))
 
     def test_colour_only_adds_escape_codes(self) -> None:
         counts = {"converted": 2, "skipped": 1, "failed": 1}
         for ascii in (False, True):
             with self.subTest(ascii=ascii):
-                plain = shown(ascii=ascii).summary("label", counts)
-                coloured = shown(color=True, ascii=ascii).summary("label", counts)
+                plain = shown(ascii=ascii).summary(counts)
+                coloured = shown(color=True, ascii=ascii).summary(counts)
 
                 self.assertIn("\x1b", coloured)
                 self.assertEqual(strip(coloured), plain)
@@ -493,32 +496,74 @@ class SummaryTests(unittest.TestCase):
     def test_failed_is_red_skipped_yellow_and_the_rest_green(self) -> None:
         term = shown(color=True)
 
-        self.assertIn(RED, term.summary("l", {"failed": 1}))
-        self.assertNotIn(RED, term.summary("l", {"converted": 1}))
-        self.assertIn(YELLOW, term.summary("l", {"skipped": 1}))
-        self.assertNotIn(YELLOW, term.summary("l", {"converted": 1}))
-        self.assertIn(GREEN, term.summary("l", {"converted": 1}))
-        self.assertNotIn(GREEN, term.summary("l", {"failed": 1}))
+        self.assertIn(RED, term.summary({"failed": 1}))
+        self.assertNotIn(RED, term.summary({"converted": 1}))
+        self.assertIn(YELLOW, term.summary({"skipped": 1}))
+        self.assertNotIn(YELLOW, term.summary({"converted": 1}))
+        self.assertIn(GREEN, term.summary({"converted": 1}))
+        self.assertNotIn(GREEN, term.summary({"failed": 1}))
 
     def test_without_colour_there_are_no_escape_codes(self) -> None:
-        self.assertNotIn("\x1b", shown().summary("l", {"failed": 1, "converted": 2}))
+        self.assertNotIn("\x1b", shown().summary({"failed": 1, "converted": 2}))
 
     def test_lines_fit_the_width_and_never_exceed_it(self) -> None:
         counts = {"converted": 12, "skipped": 3, "failed": 7, "overwritten": 100}
-        label = "image convert with a long label " * 3
-        for width in (80, 40):
+        for width in (80, 40, 20):
             for ascii in (False, True):
                 for color in (False, True):
                     with self.subTest(width=width, ascii=ascii, color=color):
-                        line = shown(width=width, ascii=ascii, color=color).summary(label, counts)
+                        line = shown(width=width, ascii=ascii, color=color).summary(counts)
 
                         self.assertLessEqual(display_width(line), width)
                         self.assertNotIn("\n", line)
 
     def test_a_short_summary_is_not_cut(self) -> None:
-        line = shown(width=40).summary("image resize", {"resized": 2})
+        line = shown(width=40).summary({"resized": 2})
 
-        self.assertEqual(line, "image resize: 2 resized")
+        self.assertEqual(line, "2 resized")
+
+    def test_a_note_follows_the_counts_after_one_space(self) -> None:
+        line = shown().summary({"planned": 2}, "ImageMagick")
+
+        self.assertEqual(line, "2 planned (ImageMagick)")
+
+    def test_a_note_follows_the_counts_in_ascii(self) -> None:
+        line = shown(ascii=True).summary({"failed": 1, "converted": 2}, "ImageMagick")
+
+        self.assertEqual(line, "2 converted, 1 failed (ImageMagick)")
+
+    def test_an_empty_note_adds_nothing(self) -> None:
+        self.assertEqual(shown().summary({"planned": 2}, ""), "2 planned")
+        self.assertEqual(shown().summary({"planned": 2}), "2 planned")
+
+    def test_the_note_is_dim_and_the_counts_keep_their_colour(self) -> None:
+        line = shown(color=True).summary({"failed": 1, "converted": 2}, "ImageMagick")
+
+        self.assertEqual(strip(line), "2 converted · 1 failed (ImageMagick)")
+        self.assertIn(GREEN, line)
+        self.assertIn(RED, line)
+        self.assertIn(" \x1b[2m(ImageMagick)", line)
+        self.assertNotIn(GREEN + "(ImageMagick)", line)
+        self.assertNotIn(RED + "(ImageMagick)", line)
+
+    def test_without_colour_the_note_has_no_escape_codes(self) -> None:
+        self.assertNotIn("\x1b", shown().summary({"planned": 2}, "ImageMagick"))
+
+    def test_a_note_does_not_break_the_width(self) -> None:
+        counts = {"converted": 12, "skipped": 3, "failed": 7}
+        for width in (80, 30, 20):
+            for ascii in (False, True):
+                for color in (False, True):
+                    with self.subTest(width=width, ascii=ascii, color=color):
+                        line = shown(width=width, ascii=ascii, color=color).summary(counts, "ImageMagick")
+
+                        self.assertLessEqual(display_width(line), width)
+                        self.assertNotIn("\n", line)
+
+    def test_a_note_that_fits_is_kept_whole(self) -> None:
+        line = shown(width=80).summary({"planned": 2}, "ImageMagick")
+
+        self.assertTrue(line.endswith("(ImageMagick)"))
 
 
 class StatusTests(unittest.TestCase):

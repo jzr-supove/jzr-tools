@@ -265,7 +265,7 @@ def _convert(
         counts[result.status] += 1
         report(result)
 
-    summarize("ffmpeg", counts)
+    summarize(counts)
 
 
 @app.command()
@@ -494,7 +494,7 @@ def compress(
         else:
             report(result)
 
-    summarize("ffmpeg", counts)
+    summarize(counts)
 
 
 # --- gif -----------------------------------------------------------------------
@@ -608,7 +608,7 @@ def gif(
         counts[result.status] += 1
         report(result)
 
-    summarize("ffmpeg", counts)
+    summarize(counts)
 
 
 app.add_command(

@@ -185,11 +185,11 @@ class ImageBatchTests(Styled):
         self.assertTrue(detail, "the piped line carries a size")
         self.expect(
             self.styled(args),
-            T.result("ok", "a.png", "a.jpg", detail) + "\n" + T.summary("pillow", {"converted": 1}) + "\n",
+            T.result("ok", "a.png", "a.jpg", detail) + "\n" + T.summary({"converted": 1}) + "\n",
         )
         self.expect(
             self.styled(args),
-            T.summary("pillow", {"skipped": 1}) + "\n",
+            T.summary({"skipped": 1}) + "\n",
             T.result("skip", "a.png", detail="target exists (use --overwrite)") + "\n",
         )
 
@@ -200,7 +200,7 @@ class ImageBatchTests(Styled):
             self.styled(args),
             T.result("ok", "b.png", str(Path("out") / "b.webp"), detail)
             + "\n"
-            + T.summary("pillow", {"converted": 1, "failed": 1})
+            + T.summary({"converted": 1, "failed": 1})
             + "\n",
             T.result("fail", "bad.png", detail="not a readable image") + "\n",
             1,
@@ -213,7 +213,7 @@ class ImageBatchTests(Styled):
             + "\n"
             + T.result("plan", "b.png", "b.bmp")
             + "\n"
-            + T.summary("pillow", {"planned": 2})
+            + T.summary({"planned": 2})
             + "\n",
         )
 
@@ -222,7 +222,7 @@ class ImageBatchTests(Styled):
         result = self.styled(["image", "convert", absolute, "--to", "bmp", "--dry-run"])
         self.expect(
             result,
-            T.result("plan", "a.png", "a.bmp") + "\n" + T.summary("pillow", {"planned": 1}) + "\n",
+            T.result("plan", "a.png", "a.bmp") + "\n" + T.summary({"planned": 1}) + "\n",
         )
 
     def test_info_cards(self) -> None:
@@ -261,11 +261,11 @@ class PdfBatchTests(Styled):
         self.assertEqual(("three.pdf + 1 more", "all.pdf"), (source, target))
         self.expect(
             self.styled(args),
-            T.result("ok", source, target, detail) + "\n" + T.summary("pdf", {"merged": 1}) + "\n",
+            T.result("ok", source, target, detail) + "\n" + T.summary({"merged": 1}) + "\n",
         )
         self.expect(
             self.styled(args),
-            T.summary("pdf", {"skipped": 1}) + "\n",
+            T.summary({"skipped": 1}) + "\n",
             T.result("skip", "all.pdf", detail="target exists (use --overwrite)") + "\n",
         )
 
@@ -275,13 +275,13 @@ class PdfBatchTests(Styled):
         self.assertEqual("5 pages", detail)
         self.expect(
             self.styled(args),
-            T.result("plan", "three.pdf + 1 more", "y.pdf") + f"  {detail}\n" + T.summary("pdf", {"planned": 1}) + "\n",
+            T.result("plan", "three.pdf + 1 more", "y.pdf") + f"  {detail}\n" + T.summary({"planned": 1}) + "\n",
         )
 
     def test_merge_bad_file(self) -> None:
         self.expect(
             self.styled(["pdf", "merge", "three.pdf", "broken.pdf", "-o", "x.pdf"]),
-            T.summary("pdf", {"failed": 1}) + "\n",
+            T.summary({"failed": 1}) + "\n",
             T.result("fail", "broken.pdf", detail="damaged or not a PDF") + "\n",
             1,
         )
@@ -331,16 +331,16 @@ class MediaBatchTests(Styled):
         _, _, detail = parse_done(self.piped_in_copy(args).stdout)
         self.expect(
             self.styled(args),
-            T.result("ok", "tagged.mp3", "tagged.wav", detail) + "\n" + T.summary("ffmpeg", {"converted": 1}) + "\n",
+            T.result("ok", "tagged.mp3", "tagged.wav", detail) + "\n" + T.summary({"converted": 1}) + "\n",
         )
         self.expect(
             self.styled(args),
-            T.summary("ffmpeg", {"skipped": 1}) + "\n",
+            T.summary({"skipped": 1}) + "\n",
             T.result("skip", "tagged.mp3", detail="target exists (use --overwrite)") + "\n",
         )
         self.expect(
             self.styled(["audio", "convert", "notes.txt", "--to", "wav"]),
-            T.summary("ffmpeg", {"failed": 1}) + "\n",
+            T.summary({"failed": 1}) + "\n",
             T.result("fail", "notes.txt", detail="not a readable media file") + "\n",
             1,
         )
@@ -350,7 +350,7 @@ class MediaBatchTests(Styled):
         source, target, detail = parse_done(self.piped_in_copy(args).stdout)
         self.expect(
             self.styled(args),
-            T.result("ok", source, target, detail) + "\n" + T.summary("ffmpeg", {"converted": 1}) + "\n",
+            T.result("ok", source, target, detail) + "\n" + T.summary({"converted": 1}) + "\n",
         )
 
     def test_video_dry_run_keeps_the_command_and_marks_the_note(self) -> None:
@@ -361,7 +361,7 @@ class MediaBatchTests(Styled):
         self.assertTrue(note)
         self.expect(
             self.styled(args),
-            command + "\n" + T.summary("ffmpeg", {"planned": 1}) + "\n",
+            command + "\n" + T.summary({"planned": 1}) + "\n",
             T.status("warn", note) + "\n",
         )
 
@@ -411,7 +411,7 @@ class DownloadStyledTests(Styled):
         result = self.styled(args, env=self.tool_env)
         # The address is not a file path: it must not get backslashes or lose its scheme.
         line = f"{T.mark('ok')} {self.URL} → {target}  {detail}"
-        self.expect(result, line + "\n" + T.summary("download", {"downloaded": 1}) + "\n")
+        self.expect(result, line + "\n" + T.summary({"downloaded": 1}) + "\n")
 
     def test_ytdlp_status_card(self) -> None:
         rows = colon_rows(self.piped(["ytdlp", "status"], env=self.tool_env).stdout)

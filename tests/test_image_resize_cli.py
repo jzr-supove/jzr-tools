@@ -158,7 +158,7 @@ class SizeOptionTests(ResizeTestCase):
         make("b.png")
         result = resize("a.png", "b.png", "--width", "50")
         self.assertEqual(result.exit_code, 0, result.output)
-        self.assertEqual(result.stdout.splitlines()[-1], "pillow: 2 resized")
+        self.assertEqual(result.stdout.splitlines()[-1], "2 resized")
 
     def test_the_source_file_is_left_untouched(self) -> None:
         make("a.png")
@@ -276,7 +276,7 @@ class EnlargeTests(ResizeTestCase):
             result.stderr.splitlines(),
             ["skip small.png: already 640x480; not enlarged (add --upscale)"],
         )
-        self.assertEqual(result.stdout.splitlines(), ["pillow: 1 skipped"])
+        self.assertEqual(result.stdout.splitlines(), ["1 skipped"])
         self.assertEqual(names(self.root), ["small.png"])
 
     def test_every_size_option_skips_when_it_would_enlarge(self) -> None:
@@ -331,7 +331,7 @@ class EnlargeTests(ResizeTestCase):
         result = resize("small.png", "big.png", "--width", "800")
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(size_of("big_800x400.png"), (800, 400))
-        self.assertEqual(result.stdout.splitlines()[-1], "pillow: 1 resized, 1 skipped")
+        self.assertEqual(result.stdout.splitlines()[-1], "1 resized, 1 skipped")
 
 
 class FormatTests(ResizeTestCase):
@@ -398,7 +398,7 @@ class FormatTests(ResizeTestCase):
         result = resize("a.png", "a.jpg", "--width", "50", "--to", "png")
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(names(self.root), ["a.jpg", "a.png", "a_50x40-2.png", "a_50x40.png"])
-        self.assertEqual(result.stdout.splitlines()[-1], "pillow: 2 resized")
+        self.assertEqual(result.stdout.splitlines()[-1], "2 resized")
 
     def test_quality_changes_the_size_of_a_jpeg(self) -> None:
         generator = random.Random(7)
@@ -441,7 +441,7 @@ class PlacementTests(ResizeTestCase):
             ["a.png", "a_50x40.png", "b.jpg", "b_50x40.jpg", "c_10x10.png", "notes.txt"],
         )
         self.assertNotIn("c_10x10", result.output)
-        self.assertEqual(result.stdout.splitlines()[-1], "pillow: 2 resized")
+        self.assertEqual(result.stdout.splitlines()[-1], "2 resized")
 
     def test_the_scan_skip_matches_only_a_trailing_size(self) -> None:
         make("shot_2x2_final.png")
@@ -515,7 +515,7 @@ class ExistingOutputTests(ResizeTestCase):
             result.stderr.splitlines(), ["skip a.png: target exists (use --overwrite)"]
         )
         self.assertEqual(Path("a_50x40.png").read_bytes(), b"old")
-        self.assertEqual(result.stdout.splitlines(), ["pillow: 1 skipped"])
+        self.assertEqual(result.stdout.splitlines(), ["1 skipped"])
 
     def test_overwrite_replaces_the_target(self) -> None:
         result = resize("a.png", "--width", "50", "--overwrite")
@@ -541,7 +541,7 @@ class ExistingOutputTests(ResizeTestCase):
         result = resize("a.png", "b.png", "--width", "50")
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(size_of("b_50x40.png"), (50, 40))
-        self.assertEqual(result.stdout.splitlines()[-1], "pillow: 1 resized, 1 skipped")
+        self.assertEqual(result.stdout.splitlines()[-1], "1 resized, 1 skipped")
 
 
 class DryRunTests(ResizeTestCase):
@@ -552,7 +552,7 @@ class DryRunTests(ResizeTestCase):
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(
             result.stdout.splitlines(),
-            ["a.png -> a_50x40.png", "b.png -> b_50x40.png", "pillow: 2 planned"],
+            ["a.png -> a_50x40.png", "b.png -> b_50x40.png", "2 planned"],
         )
         self.assertEqual(names(self.root), ["a.png", "b.png"])
 
@@ -580,7 +580,7 @@ class DryRunTests(ResizeTestCase):
             "skip small.png: already 40x30; not enlarged (add --upscale)", result.stderr
         )
         self.assertIn("a.png -> a_50x40.png", result.stdout)
-        self.assertEqual(result.stdout.splitlines()[-1], "pillow: 1 planned, 1 skipped")
+        self.assertEqual(result.stdout.splitlines()[-1], "1 planned, 1 skipped")
 
     def test_dry_run_with_upscale_plans_the_enlarged_name(self) -> None:
         make("small.png", 40, 30)
@@ -621,7 +621,7 @@ class FailureTests(ResizeTestCase):
         self.assertEqual(len(failures), 1, result.stderr)
         self.assertTrue(failures[0].startswith("fail junk.png: "), failures[0])
         self.assertIn("not a readable image", failures[0])
-        self.assertEqual(result.stdout.splitlines()[-1], "pillow: 1 failed, 2 resized")
+        self.assertEqual(result.stdout.splitlines()[-1], "1 failed, 2 resized")
 
     def test_an_animated_gif_fails_alone_with_the_message(self) -> None:
         frames = [Image.new("RGB", (40, 30), colour) for colour in ((255, 0, 0), (0, 0, 255))]
@@ -631,7 +631,7 @@ class FailureTests(ResizeTestCase):
         self.assertEqual(result.exit_code, 1, result.output)
         self.assertIn(f"fail anim.gif: {ANIMATED}", result.stderr.splitlines())
         self.assertEqual(names(self.root), ["a.png", "a_20x16.png", "anim.gif"])
-        self.assertEqual(result.stdout.splitlines()[-1], "pillow: 1 failed, 1 resized")
+        self.assertEqual(result.stdout.splitlines()[-1], "1 failed, 1 resized")
 
     def test_a_dry_run_already_reports_an_animated_gif_as_failed(self) -> None:
         frames = [Image.new("RGB", (40, 30), colour) for colour in ((255, 0, 0), (0, 0, 255))]
@@ -639,7 +639,7 @@ class FailureTests(ResizeTestCase):
         result = resize("anim.gif", "--width", "20", "--dry-run")
         self.assertEqual(result.exit_code, 1, result.output)
         self.assertIn(f"fail anim.gif: {ANIMATED}", result.stderr.splitlines())
-        self.assertEqual(result.stdout.splitlines()[-1], "pillow: 1 failed")
+        self.assertEqual(result.stdout.splitlines()[-1], "1 failed")
 
     def test_a_single_frame_gif_is_resized(self) -> None:
         Image.new("RGB", (40, 30), (255, 0, 0)).save("still.gif")
@@ -657,7 +657,7 @@ class FailureTests(ResizeTestCase):
         Path("junk.png").write_bytes(b"this is not an image")
         result = resize("junk.png", "--width", "50")
         self.assertEqual(result.exit_code, 1, result.output)
-        self.assertEqual(result.stdout.splitlines()[-1], "pillow: 1 failed")
+        self.assertEqual(result.stdout.splitlines()[-1], "1 failed")
 
 
 class NoteTests(ResizeTestCase):
