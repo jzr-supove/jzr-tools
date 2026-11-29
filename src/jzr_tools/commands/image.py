@@ -42,6 +42,8 @@ from jzr_tools.core.images import (
     quality_caveat,
     resolve_backend,
 )
+from jzr_tools.frame import writable
+from jzr_tools.terminal import Terminal, echo_cards, echo_fail, echo_note
 
 if TYPE_CHECKING:
     from jzr_tools.core.batch import ConversionResult
@@ -186,11 +188,11 @@ def _run(
     if quality is not None:
         caveat = quality_caveat(backend_name, target_extension)
         if caveat is not None:
-            click.echo(f"note: {caveat}", err=True)
+            echo_note(caveat)
     if background is not None:
         caveat = background_caveat(target_extension)
         if caveat is not None:
-            click.echo(f"note: {caveat}", err=True)
+            echo_note(caveat)
 
     if output is not None:
         targets = [output]
@@ -336,11 +338,19 @@ def formats() -> None:
     """Show supported extensions and the conversion engines available."""
     from importlib.metadata import version
 
-    click.echo("extensions: " + " ".join(sorted(SUPPORTED_EXTENSIONS)))
-    click.echo(f"pillow: {version('pillow')}, pillow-heif {version('pillow-heif')}")
+
 
     magick = detect_backends().get("magick")
-    click.echo(f"magick: {magick[0] if magick else 'not found'}")
+    rows = [
+        ("extensions", " ".join(sorted(SUPPORTED_EXTENSIONS))),
+        ("pillow", f"{version('pillow')}, pillow-heif {version('pillow-heif')}"),
+        ("magick", magick[0] if magick else "not found"),
+    ]
+    if Terminal.detect().styled:
+        echo_cards([("Image formats", rows)])
+    else:
+        for key, value in rows:
+            click.echo(f"{key}: {value}")
 
 
 @app.command()
@@ -371,7 +381,7 @@ def info(files: tuple[Path, ...], as_json: bool, no_gps: bool) -> None:
             facts = image_info.read_info(path)
         except (ConversionError, OSError) as error:
             reason = error.strerror if isinstance(error, OSError) and error.strerror else error
-            click.echo(f"fail {path}: {reason}", err=True)
+            echo_fail(path, reason)
             failed = True
             continue
 
@@ -380,12 +390,7 @@ def info(files: tuple[Path, ...], as_json: bool, no_gps: bool) -> None:
             continue
 
         rows = image_info.info_rows(facts, gps=not no_gps)
-        width = max(len(label) for label, _ in rows)
-        if printed:
-            click.echo()
-        click.echo(str(path))
-        for label, value in rows:
-            click.echo(f"  {label.ljust(width)}  {value}")
+        echo_cards([(path, rows)], paths=True, gap_before=printed)
         printed = True
 
     if as_json:
@@ -410,7 +415,7 @@ def _resize_notes(
         for extension in extensions:
             caveat = check(extension)
             if caveat is not None:
-                click.echo(f"note: {caveat}", err=True)
+                echo_note(caveat)
                 break
 
 
@@ -804,8 +809,15 @@ def _strip_line(result: ConversionResult, *, in_place: bool) -> None:
     if result.status not in ("cleaned", "planned"):
         report(result)
         return
-    shown = f"{result.source}" if in_place else f"{result.source} -> {result.target}"
-    click.echo(f"{shown} ({result.detail})")
+    term = Terminal.detect()
+    if not term.styled:
+        shown = f"{result.source}" if in_place else f"{result.source} -> {result.target}"
+        click.echo(f"{shown} ({result.detail})")
+        return
+    kind = "ok" if result.status == "cleaned" else "plan"
+    line = term.result(kind, result.source, None if in_place else result.target)
+    detail = term._dim(str(result.detail))
+    click.echo(writable(term.fit(f"{line}  {detail}")), color=True if term.color else None)
 
 
 @app.command()

@@ -34,6 +34,20 @@ To try it without installing anything: `uvx --from jzr-tools jzr --help`.
 The video and audio commands use ffmpeg. If it is not on your `PATH`, run
 `jzr ffmpeg install` once to download it into jzr's own folder.
 
+## Colours and plain output
+
+On a terminal, jzr marks results with symbols and colour (`✓` done, `↷`
+skipped, `✗` failed), shortens paths inside the current folder and draws
+reports in frames. Piped to a file, a script or an AI agent, it prints plain
+lines with full paths instead, so the output is easy to read back.
+
+- `NO_COLOR=1` keeps the layout and drops the colour.
+- `FORCE_COLOR=1` styles output that is not a terminal, for example
+  `jzr image convert *.png --to webp | less -R`.
+- `JZR_PLAIN=1` prints the plain lines on a terminal too.
+
+`--json` output is never styled.
+
 ## Install from source
 
 For global usage with `pipx`, from a clone of the repository:

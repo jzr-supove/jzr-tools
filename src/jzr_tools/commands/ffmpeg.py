@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import click
 
+from jzr_tools.terminal import KeyValueReport, echo_status
+
 
 @click.group()
 def app() -> None:
@@ -114,7 +116,7 @@ def install_ffmpeg(*, assume_yes: bool, offer: bool = False) -> bool:
         click.echo("Nothing was installed.", err=True)
         return False
 
-    click.echo(f"installed ffmpeg {release.version} into {destination}", err=offer)
+    echo_status("ok", f"installed ffmpeg {release.version} into {destination}", err=offer)
     return True
 
 
@@ -136,20 +138,22 @@ def status() -> None:
     """Show which ffmpeg and ffprobe jzr uses and where they come from."""
     from jzr_tools.core import ffmpeg, ffmpeg_install, media
 
+    report = KeyValueReport("ffmpeg")
     for name in ("ffmpeg", "ffprobe"):
         try:
             tool = ffmpeg.locate_tool(name)
         except media.MissingToolError as error:
-            click.echo(f"{name}: not found")
+            report.row(name, "not found")
             click.echo(str(error), err=True)
             continue
-        click.echo(f"{name}: {tool.path} ({ffmpeg.version(tool)}, from {tool.origin})")
+        report.row(name, f"{tool.path} ({ffmpeg.version(tool)}, from {tool.origin})")
 
     copy = ffmpeg_install.installed()
     if copy is None:
-        click.echo(f"jzr copy: none (installs into {ffmpeg_install.install_dir()})")
+        report.row("jzr copy", f"none (installs into {ffmpeg_install.install_dir()})")
     else:
-        click.echo(f"jzr copy: ffmpeg {copy.version} in {copy.directory}")
+        report.row("jzr copy", f"ffmpeg {copy.version} in {copy.directory}")
+    report.close()
 
 
 @app.command()
@@ -164,6 +168,6 @@ def remove() -> None:
         click.echo(str(error), err=True)
         raise click.exceptions.Exit(1) from error
     if removed:
-        click.echo(f"removed {directory}")
+        echo_status("ok", f"removed {directory}")
     else:
-        click.echo(f"jzr has no ffmpeg in {directory}")
+        echo_status("info", f"jzr has no ffmpeg in {directory}")

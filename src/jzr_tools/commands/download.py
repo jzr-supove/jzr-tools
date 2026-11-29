@@ -16,6 +16,14 @@ from typing import TYPE_CHECKING
 import click
 
 from jzr_tools.commands._trim import _time
+from jzr_tools.terminal import (
+    ProgressRow,
+    echo_done,
+    echo_fail,
+    echo_note,
+    echo_skip,
+    echo_status,
+)
 
 if TYPE_CHECKING:
     from jzr_tools.core.ffmpeg import Tools
@@ -152,7 +160,7 @@ def install_ytdlp(*, assume_yes: bool, offer: bool = False) -> bool:
         click.echo("Nothing was installed.", err=True)
         return False
 
-    click.echo(f"installed yt-dlp {release.version} into {destination}", err=offer)
+    echo_status("ok", f"installed yt-dlp {release.version} into {destination}", err=offer)
     return True
 
 
@@ -220,7 +228,7 @@ def _update(tool: YtDlp, version: str, *, force: bool) -> tuple[YtDlp, str]:
         finally:
             progress.close()
     except (ytdlp_install.InstallError, OSError) as error:
-        click.echo(f"note: could not update yt-dlp ({error}); using {version}", err=True)
+        echo_note(f"could not update yt-dlp ({error}); using {version}")
         return tool, version
 
     try:
@@ -233,20 +241,17 @@ def _update(tool: YtDlp, version: str, *, force: bool) -> tuple[YtDlp, str]:
 # --- progress and results ---------------------------------------------------------------
 
 
-class _DownloadProgress:
+class _DownloadProgress(ProgressRow):
     """One updating line on stderr while yt-dlp downloads, on a terminal only."""
-
-    def __init__(self, label: str) -> None:
-        self.label = label
-        self.enabled = click.get_text_stream("stderr").isatty()
-        self._width = 0
 
     def __call__(self, event: ProgressEvent) -> None:
         from jzr_tools.core.media import format_size, format_time
 
         parts: list[str] = []
+        fraction = None
         if event.downloaded is not None and event.total:
-            parts.append(f"{min(event.downloaded / event.total, 1):4.0%}")
+            fraction = min(event.downloaded / event.total, 1)
+            parts.append(f"{fraction:4.0%}")
             parts.append(f"{format_size(event.downloaded)} of {format_size(event.total)}")
         elif event.downloaded is not None:
             parts.append(format_size(event.downloaded))
@@ -254,28 +259,13 @@ class _DownloadProgress:
             parts.append(f"{format_size(int(event.speed))}/s")
         if event.eta is not None and event.status == "downloading":
             parts.append(f"{format_time(event.eta)} left")
-        status = "  ".join(parts) or event.status
-
-        room = shutil.get_terminal_size().columns - 1 - len(status) - 2
-        label = self.label
-        if len(label) > room:
-            label = "..." + label[-(room - 3):] if room > 6 else ""
-        text = f"{label}  {status}" if label else status
-        self._width = max(self._width, len(text))
-        click.echo("\r" + text.ljust(self._width), err=True, nl=False)
-
-    def clear(self) -> None:
-        if self._width:
-            click.echo("\r" + " " * self._width + "\r", err=True, nl=False)
-            self._width = 0
+        self.show("  ".join(parts) or event.status, fraction)
 
 
 def _written(url: str, path: Path) -> None:
     from jzr_tools.core.media import with_written_size
 
-    detail = with_written_size("", path)
-    note = f" ({detail})" if detail else ""
-    click.echo(f"{url} -> {path}{note}")
+    echo_done(url, path, with_written_size("", path))
 
 
 def _report(outcome: Outcome, counts: Counter[str]) -> None:
@@ -283,10 +273,10 @@ def _report(outcome: Outcome, counts: Counter[str]) -> None:
         _written(outcome.url, path)
         counts["downloaded"] += 1
     for path in outcome.skipped:
-        click.echo(f"skip {outcome.url}: {path} exists (use --overwrite)", err=True)
+        echo_skip(outcome.url, f"{path} exists (use --overwrite)")
         counts["skipped"] += 1
     for message in outcome.errors:
-        click.echo(f"fail {outcome.url}: {message}", err=True)
+        echo_fail(outcome.url, message)
         counts["failed"] += 1
 
 
@@ -319,8 +309,8 @@ def _gif_one(
     import tempfile
 
     from jzr_tools.commands._media import ProgressLine
-    from jzr_tools.core import trim
     from jzr_tools.core import gif as gifs
+    from jzr_tools.core import trim
     from jzr_tools.core.ytdlp import YtDlpError
 
     folder = options.output.parent if options.output is not None else options.outdir
@@ -331,11 +321,11 @@ def _gif_one(
         try:
             outcome = _run_one(tool, url, fetched, ffmpeg_dir)
         except YtDlpError as error:
-            click.echo(f"fail {url}: {error}", err=True)
+            echo_fail(url, error)
             counts["failed"] += 1
             return
         for message in outcome.errors:
-            click.echo(f"fail {url}: {message}", err=True)
+            echo_fail(url, message)
             counts["failed"] += 1
 
         gif_options = gifs.GifOptions(
@@ -355,7 +345,7 @@ def _gif_one(
             # Reported as a full path, like the files yt-dlp writes itself.
             target = Path(os.path.abspath(target))
             if target.exists() and not options.overwrite:
-                click.echo(f"skip {url}: {target} exists (use --overwrite)", err=True)
+                echo_skip(url, f"{target} exists (use --overwrite)")
                 counts["skipped"] += 1
                 continue
             progress = ProgressLine(target.name)
@@ -371,7 +361,7 @@ def _gif_one(
             finally:
                 progress.clear()
             if result.status == "failed":
-                click.echo(f"fail {url}: {result.detail}", err=True)
+                echo_fail(url, result.detail)
                 counts["failed"] += 1
             else:
                 _written(url, target)
@@ -467,7 +457,7 @@ def download_command(
         width=width, fps=fps, subs=subs, start=start, end=end,
     )
     if max_height is not None and to in _AUDIO:
-        click.echo(f"note: --max-height has no effect on {to} audio.", err=True)
+        echo_note(f"--max-height has no effect on {to} audio.")
         max_height = None
 
     options = ytdlp.DownloadOptions(
@@ -529,7 +519,7 @@ def download_command(
         try:
             outcome = _run_one(tool, url, options, ffmpeg_dir)
         except ytdlp.YtDlpError as error:
-            click.echo(f"fail {url}: {error}", err=True)
+            echo_fail(url, error)
             counts["failed"] += 1
             continue
         _report(outcome, counts)

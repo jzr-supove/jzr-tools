@@ -30,7 +30,7 @@ try:
 except ImportError:  # Windows
     pty = None
 
-from host_fixtures import bar_fill, display_width, find_bars, strip_ansi
+from host_fixtures import FRAME_ENV, bar_fill, display_width, find_bars, strip_ansi
 from test_host_layout import CHARS, DRAWING, Parsed, assert_rectangular
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -200,7 +200,7 @@ class FakedCommand(unittest.TestCase):
                     mock.patch("jzr_tools.commands.host_procs._is_interactive", return_value=True)
                 )
             invoker = CliRunner(charset=charset) if charset else runner
-            return invoker.invoke(app, ["host", "procs", *args])
+            return invoker.invoke(app, ["host", "procs", *args], env=FRAME_ENV)
 
     def tick(self, *names):
         """Make the fake checkbox list tick the rows whose label contains a name."""

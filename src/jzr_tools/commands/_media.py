@@ -8,10 +8,11 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-import shutil
 from typing import TYPE_CHECKING
 
 import click
+
+from jzr_tools.terminal import KeyValueReport, ProgressRow, echo_cards, echo_fail, echo_table
 
 if TYPE_CHECKING:
     from jzr_tools.core.ffmpeg import Progress
@@ -41,7 +42,7 @@ def info_command(*, tags: bool, help_text: str) -> click.Command:
             try:
                 info = ffmpeg.probe(path, tool)
             except media.MediaError as error:
-                click.echo(f"fail {path}: {error}", err=True)
+                echo_fail(path, error)
                 failed = True
                 continue
 
@@ -50,12 +51,7 @@ def info_command(*, tags: bool, help_text: str) -> click.Command:
                 continue
 
             rows = media.info_rows(info, tags=tags)
-            width = max((len(label) for label, _ in rows), default=0)
-            if printed:
-                click.echo()
-            click.echo(str(path))
-            for label, value in rows:
-                click.echo(f"  {label.ljust(width)}  {value}")
+            echo_cards([(path, rows)], paths=True, gap_before=printed)
             printed = True
 
         if as_json:
@@ -73,30 +69,37 @@ def formats_command(*, targets: tuple[str, ...], video: bool, help_text: str) ->
     def command() -> None:
         from jzr_tools.core import ffmpeg, media
 
-        click.echo("targets: " + " ".join(targets))
+        report = KeyValueReport("Video formats" if video else "Audio formats")
+        report.row("targets", " ".join(targets))
 
         found: dict[str, ffmpeg.Tool] = {}
         for name in ("ffmpeg", "ffprobe"):
             try:
                 tool = ffmpeg.locate_tool(name)
             except media.MissingToolError as error:
-                click.echo(f"{name}: not found")
+                report.row(name, "not found")
                 click.echo(str(error), err=True)
                 continue
             found[name] = tool
-            click.echo(f"{name}: {tool.path} ({ffmpeg.version(tool)}, from {tool.origin})")
+            report.row(name, f"{tool.path} ({ffmpeg.version(tool)}, from {tool.origin})")
+        report.close()
 
         if "ffmpeg" not in found:
             return
         available = ffmpeg.encoders(found["ffmpeg"])
         tables = (media.VIDEO_ENCODERS, media.AUDIO_ENCODERS) if video else (media.AUDIO_ENCODERS,)
-        rows = [(codec, encoder) for table in tables for codec, encoder in table.items()]
-        codec_width = max(len(codec) for codec, _ in rows)
-        encoder_width = max(len(encoder) for _, encoder in rows)
-        click.echo("encoders:")
-        for codec, encoder in rows:
-            state = "yes" if encoder in available else "missing"
-            click.echo(f"  {codec.ljust(codec_width)}  {encoder.ljust(encoder_width)}  {state}")
+        rows = [
+            [codec, encoder, "yes" if encoder in available else "missing"]
+            for table in tables
+            for codec, encoder in table.items()
+        ]
+        codec_width = max(len(codec) for codec, _, _ in rows)
+        encoder_width = max(len(encoder) for _, encoder, _ in rows)
+        plain = ["encoders:"] + [
+            f"  {codec.ljust(codec_width)}  {encoder.ljust(encoder_width)}  {state}"
+            for codec, encoder, state in rows
+        ]
+        echo_table("Encoders", ["Codec", "Encoder", "State"], rows, plain)
 
     return command
 
@@ -123,13 +126,8 @@ def resolve_source(path: Path, source_extension: str | None) -> Path:
     raise click.UsageError(f"File not found: {path} (also tried {candidate})")
 
 
-class ProgressLine:
+class ProgressLine(ProgressRow):
     """One updating line on stderr while ffmpeg works, on a terminal only."""
-
-    def __init__(self, label: str) -> None:
-        self.label = label
-        self.enabled = click.get_text_stream("stderr").isatty()
-        self._width = 0
 
     def __call__(self, progress: "Progress") -> None:
         from jzr_tools.core.media import format_time
@@ -144,20 +142,4 @@ class ProgressLine:
                 parts.append(f"{format_time(remaining)} left")
         else:
             parts.append(format_time(progress.seconds))
-        status = "  ".join(parts)
-
-        # A line wider than the terminal wraps, and `\r` then rewrites only
-        # its last row; shorten the name from the left instead.
-        room = shutil.get_terminal_size().columns - 1 - len(status) - 2
-        label = self.label
-        if len(label) > room:
-            label = "..." + label[-(room - 3):] if room > 6 else ""
-        text = f"{label}  {status}" if label else status
-        self._width = max(self._width, len(text))
-        click.echo("\r" + text.ljust(self._width), err=True, nl=False)
-
-    def clear(self) -> None:
-        """Remove the line so the result line starts on a clean row."""
-        if self._width:
-            click.echo("\r" + " " * self._width + "\r", err=True, nl=False)
-            self._width = 0
+        self.show("  ".join(parts), progress.fraction)

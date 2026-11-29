@@ -9,6 +9,7 @@ from typing import NoReturn
 import click
 
 from jzr_tools.core import bindings
+from jzr_tools.terminal import echo_note, echo_status, echo_table
 
 # Everything after the name belongs to the bound command, options included.
 _PASS_THROUGH = {"ignore_unknown_options": True, "allow_interspersed_args": False}
@@ -119,9 +120,9 @@ def add(force: bool, name: str, command: tuple[str, ...]) -> None:
     bindings.save(found)
 
     suffix = f" ({note})" if note else ""
-    click.echo(f"{'Replaced' if replacing else 'Bound'} {name}: {bindings.describe(words)}{suffix}")
+    echo_status("ok", f"{'Replaced' if replacing else 'Bound'} {name}: {bindings.describe(words)}{suffix}")
     if not bindings.has_placeholder(words[0]) and shutil.which(words[0]) is None:
-        click.echo(f"note: '{words[0]}' is not on PATH right now.", err=True)
+        echo_note(f"'{words[0]}' is not on PATH right now.")
 
 
 @app.command(name="list")
@@ -138,12 +139,15 @@ def list_(as_json: bool) -> None:
         return
 
     built_in = _built_in()
-    width = max(len(name) for name in found)
+    rows = []
     for name in sorted(found):
-        line = f"{name.ljust(width)}  {bindings.describe(found[name])}"
+        command = bindings.describe(found[name])
         if name in built_in:
-            line += f"  (hidden by a built-in command; use: jzr bind run {name})"
-        click.echo(line)
+            command += f"  (hidden by a built-in command; use: jzr bind run {name})"
+        rows.append([name, command])
+    width = max(len(name) for name in found)
+    plain = [f"{name.ljust(width)}  {command}" for name, command in rows]
+    echo_table(f"Bindings ({len(rows)})", ["Name", "Command"], rows, plain)
 
 
 @app.command()
@@ -158,9 +162,9 @@ def remove(names: tuple[str, ...]) -> None:
             del found[name]
         bindings.save(found)
     for name in removed:
-        click.echo(f"Removed {name}")
+        echo_status("ok", f"Removed {name}")
     for name in missing:
-        click.echo(f"No binding named {name}.", err=True)
+        echo_status("fail", f"No binding named {name}.", err=True)
     if missing:
         raise click.exceptions.Exit(1)
 

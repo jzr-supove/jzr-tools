@@ -18,11 +18,10 @@ from jzr_tools.frame import (
     UNICODE,
     Painter,
     draw_frame,
-    needs_ascii,
-    terminal_size,
-    use_color,
+    draw_plain,
     writable,
 )
+from jzr_tools.terminal import Terminal
 
 Row = Group | Proc
 
@@ -78,8 +77,8 @@ def _outside(processes: Sequence[Proc], machine: Mapping[str, int]) -> dict[str,
     }
 
 
-def _memory_rows(totals: Mapping[str, int], paint: Painter) -> list[str]:
-    """The machine's RAM and swap as usage bars."""
+def _memory_rows(totals: Mapping[str, int], paint: Painter, framed: bool) -> list[str]:
+    """The machine's RAM and swap as usage bars, or as percentages when not ``framed``."""
     ram = size_pair(totals["used_bytes"], totals["total_bytes"])
     has_swap = totals["swap_total_bytes"] > 0
     swap = size_pair(totals["swap_used_bytes"], totals["swap_total_bytes"]) if has_swap else ""
@@ -87,7 +86,8 @@ def _memory_rows(totals: Mapping[str, int], paint: Painter) -> list[str]:
 
     def bar(used: int, total: int, pair: str) -> str:
         percent = used * 100 / total if total else 0.0
-        return f"{paint.usage(percent)}   {pair.rjust(width)}"
+        usage = paint.usage(percent) if framed else paint.percent(percent)
+        return f"{usage}   {pair.rjust(width)}"
 
     rows = [f"RAM {GAP}{bar(totals['used_bytes'], totals['total_bytes'], ram)}"]
     if has_swap:
@@ -107,8 +107,9 @@ def render_procs(
     color: bool = False,
     ascii: bool = False,
     width: int | None = None,
+    framed: bool = True,
 ) -> str:
-    """Return the report as a framed block of text.
+    """Return the report as a framed block of text, or as plain lines.
 
     ``rows`` are shown, ``matching`` is every row before the limit, and
     ``totals`` is the machine's memory and swap. ``outside`` is what is in use
@@ -116,6 +117,9 @@ def render_procs(
     under the sums. ``color``, ``ascii`` and ``width`` mean what they mean
     for the status report.
     """
+    if not framed:
+        # Lines for a pipe: no colour, no box characters, nothing cut.
+        color, ascii, width = False, False, None
     paint = Painter(color, ASCII if ascii else UNICODE)
 
     if each:
@@ -177,11 +181,11 @@ def render_procs(
     ]
     kind = "Processes" if each else "Applications"
     sections = [
-        ("Memory", _memory_rows(totals, paint)),
+        ("Memory", _memory_rows(totals, paint, framed)),
         (f"{kind} ({len(rows)} of {len(matching)})", [paint.dim(lines[0]), *lines[1:]]),
         ("Total", summary_lines),
     ]
-    return draw_frame(sections, paint, width)
+    return draw_frame(sections, paint, width) if framed else draw_plain(sections)
 
 
 def _label(row: Row) -> str:
@@ -340,16 +344,16 @@ def procs(
         _end(rows, force)
         return
 
-    size, color = terminal_size(), use_color()
+    term = Terminal.detect()
     report = render_procs(
         rows,
         matching,
         machine,
         outside=outside,
         each=each,
-        color=color,
-        ascii=needs_ascii(),
-        # One column is left free, as for the status report.
-        width=size.columns - 1 if size else None,
+        color=term.color,
+        ascii=term.ascii,
+        width=term.width,
+        framed=term.styled,
     )
-    click.echo(writable(report), nl=False, color=color)
+    click.echo(writable(report), nl=False, color=term.color)

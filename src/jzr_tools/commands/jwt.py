@@ -7,6 +7,8 @@ from pathlib import Path
 
 import click
 
+from jzr_tools.terminal import echo_status
+
 _NOT_CHECKED = (
     "signature not checked (give --secret-env or --secret-file to check an HMAC signature)"
 )
@@ -90,7 +92,10 @@ def jwt_command(
         for claim in claims:
             click.echo(_claim_line(claim))
         if signature != "not checked":
-            click.echo("signature valid" if signature == "valid" else "signature INVALID")
+            if signature == "valid":
+                echo_status("ok", "signature valid")
+            else:
+                echo_status("fail", "signature INVALID")
 
     if secret is None:
         click.echo(_NOT_CHECKED, err=True)

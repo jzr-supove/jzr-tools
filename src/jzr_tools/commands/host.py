@@ -18,11 +18,11 @@ from jzr_tools.frame import (
     UNICODE,
     Painter,
     draw_frame,
-    needs_ascii,
+    draw_plain,
     terminal_size,
-    use_color,
     writable,
 )
+from jzr_tools.terminal import Terminal
 
 # Longer keys (a USB drive's mount point, a Windows interface name) are
 # shortened so the report still fits an 80-column terminal.
@@ -293,13 +293,17 @@ def render_status(
     color: bool = False,
     ascii: bool = False,
     width: int | None = None,
+    framed: bool = True,
 ) -> str:
-    """Return the report as a framed block of text.
+    """Return the report as a framed block of text, or as plain lines.
 
     ``color`` adds ANSI colour codes and nothing else. ``ascii`` draws with
     plain characters for output that cannot show box-drawing ones. ``width``
     is the most columns a line may take; lines that need more are cut.
     """
+    if not framed:
+        # Lines for a pipe: no colour, no box characters, nothing cut.
+        color, ascii, width = False, False, None
     glyphs = ASCII if ascii else UNICODE
     paint = Painter(color, glyphs)
 
@@ -320,7 +324,9 @@ def render_status(
     # One key column and one column of size pairs for the whole report, so
     # every bar and every figure lines up across sections.
     readings = [line for _, lines in sections for line in lines if not isinstance(line, str)]
-    key_width = min(_KEY_LIMIT, max(display_width(line.key) for line in readings))
+    key_width = max(display_width(line.key) for line in readings)
+    if framed:
+        key_width = min(_KEY_LIMIT, key_width)
     pair_width = max(
         (len(line.pair) for line in readings if isinstance(line, _Usage)), default=0
     )
@@ -332,10 +338,11 @@ def render_status(
         if isinstance(line, _Row):
             return f"{key}{GAP}{line.value}"
         pair = f"   {line.pair.rjust(pair_width)}" if line.pair else ""
-        return f"{key}{GAP}{paint.usage(line.percent)}{pair}"
+        usage = paint.usage(line.percent) if framed else paint.percent(line.percent)
+        return f"{key}{GAP}{usage}{pair}"
 
     drawn = [(title, [text(line) for line in lines]) for title, lines in sections]
-    return draw_frame(drawn, paint, width)
+    return draw_frame(drawn, paint, width) if framed else draw_plain(drawn)
 
 
 @app.command()
@@ -366,21 +373,17 @@ def status(live: bool, interval: float | None, detail: bool, as_json: bool) -> N
         raise click.UsageError("--interval only applies with --live.")
 
     sampler = StatusSampler()
-    on_terminal = sys.stdout.isatty()
-    in_place = live and not as_json and on_terminal
-    color = use_color()
-    plain = needs_ascii()
+    term = Terminal.detect()
+    # Redrawing in place needs a real terminal, not only a styled pipe.
+    in_place = live and not as_json and term.styled and sys.stdout.isatty()
+    color = term.color
 
     def text(reading: Status, *, fit_height: bool = False) -> str:
-        # One column is left free: writing in the last one and then clearing
-        # to the end of the line erases that character on some terminals.
+        if not term.styled:
+            return writable(render_status(reading, detail=detail, framed=False))
         size = terminal_size()
         report = render_status(
-            reading,
-            detail=detail,
-            color=color,
-            ascii=plain,
-            width=size.columns - 1 if size else None,
+            reading, detail=detail, color=color, ascii=term.ascii, width=term.width
         )
         if size and fit_height:
             # A report taller than the screen would scroll on every redraw.
@@ -408,7 +411,7 @@ def status(live: bool, interval: float | None, detail: bool, as_json: bool) -> N
             )
             click.echo(f"{_HOME}{frame}{_CLEAR_BELOW}", nl=False, color=True)
         else:
-            click.echo(("" if first else "\n") + text(reading), nl=False)
+            click.echo(("" if first else "\n") + text(reading), nl=False, color=color)
 
     if in_place:
         click.echo(_ENTER_SCREEN + _HIDE_CURSOR, nl=False, color=True)

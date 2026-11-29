@@ -209,6 +209,7 @@ def _describe(change, home: Path, dry_run: bool, installing: bool) -> str:  # no
 def _one(core, target, home: Path, dry_run: bool, installing: bool) -> None:  # noqa: ANN001
     """Install or remove completion for one shell."""
     from jzr_tools import __version__
+    from jzr_tools.terminal import echo_status
 
     profile = policy = None
     if target.name == "powershell":
@@ -226,37 +227,38 @@ def _one(core, target, home: Path, dry_run: bool, installing: bool) -> None:  # 
     if not todo:
         if installing:
             where = next((c.path for c in changes if c.kind == "startup"), changes[0].path)
-            click.echo(f"Completion for {target.name} is already set up ({_shown(where, home)}).")
+            echo_status("info", f"Completion for {target.name} is already set up ({_shown(where, home)}).")
         else:
-            click.echo(f"Completion for {target.name} is not set up.")
+            echo_status("info", f"Completion for {target.name} is not set up.")
         return
 
     if not dry_run:
         core.apply(changes)
     for change in todo:
-        click.echo(_describe(change, home, dry_run, installing))
+        echo_status("info" if dry_run else "ok", _describe(change, home, dry_run, installing))
     if not installing:
         return
     for note in core.install_notes(target.name, environ=os.environ, platform=sys.platform):
-        click.echo(note)
+        echo_status("info", note)
     if not dry_run:
-        click.echo(f"Open a new terminal to use it. Undo: jzr completion remove {target.name}")
+        echo_status("info", f"Open a new terminal to use it. Undo: jzr completion remove {target.name}")
     bash = None
     # On Windows a bare `bash` may be the WSL launcher, so only a bash that
     # was found among the parent processes is asked for its version there.
     if target.name == "bash" and (target.exe or sys.platform != "win32"):
         bash = core.bash_version(target.exe)
     for warning in core.install_warnings(target.name, environ=os.environ, policy=policy, bash=bash):
-        click.echo(f"warning: {warning}", err=True)
+        echo_status("warn", warning, err=True, prefix="warning: ")
 
 
 def _run(shell: str | None, dry_run: bool, *, installing: bool) -> None:
     from jzr_tools.core import completion as core
+    from jzr_tools.terminal import echo_status
 
     try:
         targets = _targets(shell)
     except core.CompletionError as error:
-        click.echo(f"error: {error}", err=True)
+        echo_status("fail", str(error), err=True, prefix="error: ")
         raise SystemExit(1) from None
     home = core.home_dir(os.environ)
     failed = False
@@ -267,7 +269,7 @@ def _run(shell: str | None, dry_run: bool, *, installing: bool) -> None:
         try:
             _one(core, target, home, dry_run, installing)
         except core.CompletionError as error:
-            click.echo(f"error: {error}", err=True)
+            echo_status("fail", str(error), err=True, prefix="error: ")
             failed = True
     if failed:
         raise SystemExit(1)

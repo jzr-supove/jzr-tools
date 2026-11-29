@@ -15,6 +15,8 @@ from jzr_tools import prompts
 from jzr_tools.core import cleanup
 from jzr_tools.core.cleanup import Item
 from jzr_tools.core.display import human_size, pad
+from jzr_tools.frame import draw_frame, writable
+from jzr_tools.terminal import Terminal, echo_status
 
 _HEADINGS = {
     "safe": "Safe to remove",
@@ -79,23 +81,39 @@ def _plan(item: Item) -> str:
     return f"{'Runs' if item.command else 'Empties'}: {item.action}"
 
 
-def _report(items: list[Item], selected: list[Item]) -> list[str]:
-    """Write the scan by tier, marking what is selected."""
+def _report(items: list[Item], selected: list[Item]) -> None:
+    """Print the scan by tier, marking what is selected.
+
+    A terminal gets one frame with a section per tier and a mark per row;
+    elsewhere each row starts with ``[x]`` or ``[ ]``.
+    """
+    term = Terminal.detect()
     id_width = max(len(item.id) for item in items)
     size_width = max(len(human_size(item.size_bytes)) for item in items)
-    lines = []
+    sections: list[tuple[str, list[str]]] = []
     for tier, heading in _headings().items():
         rows = [item for item in items if item.tier == tier]
         if not rows:
             continue
-        lines.append(heading)
+        lines = []
         for item in rows:
-            mark = "[x]" if item in selected else "[ ]"
+            if term.styled:
+                mark = term.mark("ok" if item in selected else "info")
+            else:
+                mark = "  [x]" if item in selected else "  [ ]"
             size = human_size(item.size_bytes).rjust(size_width)
-            lines.append(f"  {mark} {pad(item.id, id_width)}  {size}  {item.title}")
-    lines.append("")
-    lines.append(f"Selected: {_count(len(selected), 'item')}, about {human_size(_total(selected))}")
-    return lines
+            lines.append(f"{mark} {pad(item.id, id_width)}  {size}  {item.title}")
+        sections.append((heading, lines))
+    if term.styled:
+        frame = draw_frame(sections, term.painter, term.width)
+        click.echo(writable(frame), nl=False, color=True if term.color else None)
+    else:
+        for heading, lines in sections:
+            click.echo(heading)
+            for line in lines:
+                click.echo(line)
+        click.echo()
+    echo_status("info", f"Selected: {_count(len(selected), 'item')}, about {human_size(_total(selected))}")
 
 
 def _pick(items: list[Item]) -> list[Item] | None:
@@ -196,36 +214,35 @@ def clean(dry_run: bool, yes: bool, only: tuple[str, ...], as_json: bool) -> Non
         return
 
     if not items:
-        click.echo("Nothing to clean.")
+        echo_status("info", "Nothing to clean.")
         return
 
     found = {item.id for item in items}
     for item_id in wanted:
         if item_id not in found:
-            click.echo(f"{item_id}: nothing to remove")
+            echo_status("info", f"{item_id}: nothing to remove")
 
     if asks and not wanted:
         picked = _pick(items)
         if picked is None:
-            click.echo("Cancelled. Nothing was removed.", err=True)
+            echo_status("warn", "Cancelled. Nothing was removed.", err=True)
             raise click.exceptions.Exit(1)
         selected = picked
     else:
-        for line in _report(items, selected):
-            click.echo(line)
+        _report(items, selected)
 
     if dry_run:
         for item in selected:
             verb = "would run" if item.command else "would empty"
-            click.echo(f"{verb}: {item.action}")
-        click.echo("Dry run: nothing was removed.")
+            echo_status("info", f"{verb}: {item.action}")
+        echo_status("info", "Dry run: nothing was removed.")
         return
     if not selected:
-        click.echo("Nothing selected. Nothing was removed.")
+        echo_status("info", "Nothing selected. Nothing was removed.")
         return
     question = f"Remove {_count(len(selected), 'item')}, about {human_size(_total(selected))}?"
     if asks and not prompts.confirm(question, default=False):
-        click.echo("Nothing was removed.")
+        echo_status("info", "Nothing was removed.")
         return
 
     free_before = _free_space()
@@ -239,10 +256,10 @@ def clean(dry_run: bool, yes: bool, only: tuple[str, ...], as_json: bool) -> Non
             if outcome.in_use:
                 files = "1 file in use was" if outcome.in_use == 1 else f"{outcome.in_use} files in use were"
                 line += f"; {files} kept"
-            click.echo(line)
+            echo_status("ok", line)
         else:
             failed = True
-            click.echo(f"{item.title}: failed: {outcome.error}", err=True)
+            echo_status("fail", f"{item.title}: failed: {outcome.error}", err=True)
 
     summary = f"Removed about {human_size(freed)}."
     free_after = _free_space()
@@ -251,6 +268,6 @@ def clean(dry_run: bool, yes: bool, only: tuple[str, ...], as_json: bool) -> Non
             f" Free space in the home directory: {human_size(free_before)} before, "
             f"{human_size(free_after)} now."
         )
-    click.echo(summary)
+    echo_status("ok", summary)
     if failed:
         raise click.exceptions.Exit(1)

@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import click
 
+from jzr_tools.terminal import KeyValueReport, echo_status
+
 
 @click.group()
 def app() -> None:
@@ -43,11 +45,12 @@ def status() -> None:
     """Show which yt-dlp, ffmpeg and JavaScript runtime `jzr download` uses."""
     from jzr_tools.core import ffmpeg, media, ytdlp, ytdlp_install
 
+    report = KeyValueReport("yt-dlp")
     found = True
     try:
         tool = ytdlp.locate()
     except (ytdlp.YtDlpNotFoundError, ytdlp.YtDlpError) as error:
-        click.echo("yt-dlp: not found")
+        report.row("yt-dlp", "not found")
         click.echo(str(error), err=True)
         found = False
     else:
@@ -55,25 +58,30 @@ def status() -> None:
             version = ytdlp.version(tool)
         except ytdlp.YtDlpError as error:
             version = f"does not run: {error}"
-        click.echo(f"yt-dlp: {tool.path} ({version}, from {tool.origin})")
+        report.row("yt-dlp", f"{tool.path} ({version}, from {tool.origin})")
 
     copy = ytdlp_install.installed()
     if copy is None:
-        click.echo(f"jzr copy: none (installs into {ytdlp_install.install_dir()})")
+        report.row("jzr copy", f"none (installs into {ytdlp_install.install_dir()})")
     else:
-        click.echo(
-            f"jzr copy: yt-dlp {copy.version} in {copy.path.parent}, "
-            f"last checked for updates {copy.checked:%Y-%m-%d}"
+        report.row(
+            "jzr copy",
+            f"yt-dlp {copy.version} in {copy.path.parent}, "
+            f"last checked for updates {copy.checked:%Y-%m-%d}",
         )
 
     try:
         tool_path = ffmpeg.locate_tool("ffmpeg").path
-        click.echo(f"ffmpeg: {tool_path}")
+        report.row("ffmpeg", str(tool_path))
     except media.MissingToolError:
-        click.echo("ffmpeg: not found (run: jzr ffmpeg install)")
+        report.row("ffmpeg", "not found (run: jzr ffmpeg install)")
 
     runtimes = ytdlp.found_js_runtimes()
-    click.echo(f"JavaScript runtime: {', '.join(runtimes) if runtimes else 'none (YouTube needs one; install deno)'}")
+    report.row(
+        "JavaScript runtime",
+        ", ".join(runtimes) if runtimes else "none (YouTube needs one; install deno)",
+    )
+    report.close()
 
     if not found:
         raise click.exceptions.Exit(1)
@@ -91,6 +99,6 @@ def remove() -> None:
         click.echo(str(error), err=True)
         raise click.exceptions.Exit(1) from error
     if removed:
-        click.echo(f"removed {directory}")
+        echo_status("ok", f"removed {directory}")
     else:
-        click.echo(f"jzr has no yt-dlp in {directory}")
+        echo_status("info", f"jzr has no yt-dlp in {directory}")

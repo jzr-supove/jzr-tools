@@ -1,0 +1,1071 @@
+{
+ "agent install": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "installed jzr-media skill <VERSION> -> <TMP>/home/.claude/skills/jzr-media (claude)\ninstalled jzr-pdf skill <VERSION> -> <TMP>/home/.claude/skills/jzr-pdf (claude)\ninstalled jzr-data skill <VERSION> -> <TMP>/home/.claude/skills/jzr-data (claude)\ninstalled jzr-system skill <VERSION> -> <TMP>/home/.claude/skills/jzr-system (claude)\nRestart the agent, or start a new session, to use it.\n"
+ },
+ "agent install again": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "jzr-media skill <VERSION> is already installed: <TMP>/home/.claude/skills/jzr-media (claude)\njzr-pdf skill <VERSION> is already installed: <TMP>/home/.claude/skills/jzr-pdf (claude)\njzr-data skill <VERSION> is already installed: <TMP>/home/.claude/skills/jzr-data (claude)\njzr-system skill <VERSION> is already installed: <TMP>/home/.claude/skills/jzr-system (claude)\n"
+ },
+ "agent install no agent": {
+  "code": 1,
+  "stderr": "error: no AI agent found (looked for ~/.claude, ~/.codex and ~/.cursor); name one with --agent, or use --project\n",
+  "stdout": ""
+ },
+ "agent remove": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "removed jzr-media skill -> <TMP>/home/.claude/skills/jzr-media (claude)\nremoved jzr-pdf skill -> <TMP>/home/.claude/skills/jzr-pdf (claude)\nremoved jzr-data skill -> <TMP>/home/.claude/skills/jzr-data (claude)\nremoved jzr-system skill -> <TMP>/home/.claude/skills/jzr-system (claude)\n"
+ },
+ "agent remove again": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "no jzr-media skill at <TMP>/home/.claude/skills/jzr-media (claude)\nno jzr-pdf skill at <TMP>/home/.claude/skills/jzr-pdf (claude)\nno jzr-data skill at <TMP>/home/.claude/skills/jzr-data (claude)\nno jzr-system skill at <TMP>/home/.claude/skills/jzr-system (claude)\n"
+ },
+ "agent skill list": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "jzr-media: Run the jzr command line for image, video and audio files. Convert, compress, resize, trim or inspect images, video and audio; make GIFs; edit audio tags; download video or audio from YouTube and other sites. Use it instead of ffmpeg, yt-dlp or Pillow scripts.\njzr-pdf: Run the jzr command line for PDF files. Merge, split, reorder, rotate or remove pages; pull out text or images; show page counts and sizes. Use it instead of pypdf scripts or Ghostscript.\njzr-data: Run the jzr command line for data, text and file jobs. Convert JSON, YAML, CSV, TOML and Excel data; rename files; hash files; encode, diff or slug text; read JWTs; convert timestamps; make UUIDs or passwords.\njzr-system: Run the jzr command line for machine jobs. Find or free a port, see what holds it, clean caches, and set up shell completion.\nPrint one with: jzr agent skill NAME\n"
+ },
+ "audio convert bad file": {
+  "code": 1,
+  "stderr": "fail notes.txt: not a readable media file\n",
+  "stdout": "ffmpeg: 1 failed\n"
+ },
+ "audio convert dry run": {
+  "code": 0,
+  "stderr": "note: audio encoded to mp3\n",
+  "stdout": "'<FFMPEG>' -hide_banner -nostdin -loglevel error -nostats -progress pipe:1 -y -i '<TMP>/work/plain.flac' -map 0:a:0 -map_metadata 0 -c:a libmp3lame -q:a 2 -id3v2_version 3 '<TMP>/work/plain.mp3'\nffmpeg: 1 planned\n"
+ },
+ "audio convert ok": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "tagged.mp3 -> tagged.wav (audio encoded to pcm_s16le; cover art dropped: .wav cannot hold it, 88.3 kB)\nffmpeg: 1 converted\n"
+ },
+ "audio convert skip": {
+  "code": 0,
+  "stderr": "skip tagged.mp3: target exists (use --overwrite)\n",
+  "stdout": "ffmpeg: 1 skipped\n"
+ },
+ "audio info": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "tagged.mp3\n  container  MP2/3 (MPEG audio layer 2/3)\n  duration   0:01.04\n  size       10.9 kB\n  bitrate    83 kb/s\n  audio      mp3, 1 ch (mono), 44100 Hz, 64 kb/s\n  title      Song\n  artist     Band\n  album      Disc\n  year       2020\n  track      3\n  cover art  yes\n\nplain.flac\n  container  raw FLAC\n  duration   0:01.00\n  size       20.3 kB\n  bitrate    163 kb/s\n  audio      flac, 1 ch (mono), 44100 Hz\n  cover art  no\n"
+ },
+ "audio info bad file": {
+  "code": 1,
+  "stderr": "fail notes.txt: not a readable media file\n",
+  "stdout": ""
+ },
+ "audio tags read": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "tagged.mp3\n  format  mp3\n  title   Song\n  artist  Band\n  album   Disc\n  year    2020\n  track   3\n  cover   image/jpeg, 2.2 kB\n  lyrics  none\n\ntagged.opus\n  format  opus\n  title   Opus Song\n  artist  Opus Band\n  cover   none\n  lyrics  none\n"
+ },
+ "audio tags read bad file": {
+  "code": 1,
+  "stderr": "fail notes.txt: not a supported audio file (mp3, m4a, flac, ogg, opus)\n",
+  "stdout": "tagged.mp3\n  format  mp3\n  title   Song\n  artist  Band\n  album   Disc\n  year    2020\n  track   3\n  cover   image/jpeg, 2.2 kB\n  lyrics  none\n"
+ },
+ "audio tags read untagged": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "plain.flac\n  format  flac\n  cover   none\n  lyrics  none\n"
+ },
+ "audio trim ok": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "plain.flac -> plain_trim.flac (cut to the sample, 14.3 kB)\nffmpeg: 1 converted\n"
+ },
+ "bind add": {
+  "code": 0,
+  "stderr": "note: 'uuid' is not on PATH right now.\n",
+  "stdout": "Bound hi: uuid --no-hyphens\n"
+ },
+ "bind add again": {
+  "code": 2,
+  "stderr": "Usage: jzr bind add [OPTIONS] NAME [COMMAND]...\nTry 'jzr bind add -h' for help.\n\nError: 'hi' is already bound to: uuid --no-hyphens\nUse --force to replace it.\n",
+  "stdout": ""
+ },
+ "bind add builtin name": {
+  "code": 2,
+  "stderr": "Usage: jzr bind add [OPTIONS] NAME [COMMAND]...\nTry 'jzr bind add -h' for help.\n\nError: 'image' is a jzr command and cannot be rebound.\n",
+  "stdout": ""
+ },
+ "bind add force": {
+  "code": 0,
+  "stderr": "note: 'uuid' is not on PATH right now.\n",
+  "stdout": "Replaced hi: uuid --upper\n"
+ },
+ "bind list": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "hi  uuid --upper\n"
+ },
+ "bind list empty": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "No bindings yet. Add one with: jzr bind add NAME COMMAND...\n"
+ },
+ "bind path": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "<TMP>/config/bindings.json\n"
+ },
+ "bind remove": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "Removed hi\n"
+ },
+ "bind remove unknown": {
+  "code": 1,
+  "stderr": "No binding named hi.\n",
+  "stdout": ""
+ },
+ "completion bash": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "_jzr_completion() {\n    local IFS=$'\\n'\n    local response\n\n    response=$(env COMP_WORDS=\"${COMP_WORDS[*]}\" COMP_CWORD=$COMP_CWORD _JZR_COMPLETE=bash_complete $1)\n\n    for completion in $response; do\n        IFS=',' read type value <<< \"$completion\"\n\n        if [[ $type == 'dir' ]]; then\n            COMPREPLY=()\n            compopt -o dirnames\n        elif [[ $type == 'file' ]]; then\n            COMPREPLY=()\n            compopt -o default\n        elif [[ $type == 'plain' ]]; then\n            COMPREPLY+=($value)\n        fi\n    done\n\n    return 0\n}\n\n_jzr_completion_setup() {\n    complete -o nosort -F _jzr_completion jzr\n}\n\n_jzr_completion_setup;\n"
+ },
+ "data convert bad input": {
+  "code": 1,
+  "stderr": "broken.json: invalid JSON at line 1 column 7: expecting value\n",
+  "stdout": ""
+ },
+ "data convert csv to json": {
+  "code": 0,
+  "stderr": "note: CSV cells were kept as text; --types reads numbers, true/false and empty cells\n",
+  "stdout": "[\n  {\n    \"name\": \"Ada\",\n    \"age\": \"36\"\n  },\n  {\n    \"name\": \"Grace\",\n    \"age\": \"45\"\n  }\n]\n"
+ },
+ "data convert csv to yaml": {
+  "code": 0,
+  "stderr": "note: CSV cells were kept as text; --types reads numbers, true/false and empty cells\n",
+  "stdout": "- name: Ada\n  age: '36'\n- name: Grace\n  age: '45'\n"
+ },
+ "data convert file exists": {
+  "code": 2,
+  "stderr": "Usage: jzr data convert [OPTIONS] [FILE]\nTry 'jzr data convert -h' for help.\n\nError: rows.json exists; add --overwrite to replace it\n",
+  "stdout": ""
+ },
+ "data convert to file": {
+  "code": 0,
+  "stderr": "wrote rows.json (93 B)\nnote: CSV cells were kept as text; --types reads numbers, true/false and empty cells\n",
+  "stdout": ""
+ },
+ "data json bad": {
+  "code": 1,
+  "stderr": "broken.json: invalid JSON at line 1 column 7: unexpected end of input\n",
+  "stdout": ""
+ },
+ "data json check bad": {
+  "code": 1,
+  "stderr": "broken.json: invalid JSON at line 1 column 7: unexpected end of input\n",
+  "stdout": ""
+ },
+ "data json check ok": {
+  "code": 0,
+  "stderr": "",
+  "stdout": ""
+ },
+ "data json format": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "{\n  \"b\": 1,\n  \"a\": [\n    1,\n    2,\n    {\n      \"c\": null\n    }\n  ]\n}\n"
+ },
+ "data json minify sorted": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "{\"a\":[1,2,{\"c\":null}],\"b\":1}\n"
+ },
+ "data json stdin": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "{\n  \"x\": [\n    1,\n    2\n  ]\n}\n"
+ },
+ "data json write": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "a.json: formatted\n"
+ },
+ "download dry run": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "'<PYTHON>' '<TMP>/bin/yt-dlp.py' --encoding utf-8 --newline --progress --no-colors --no-abort-on-error --no-playlist --js-runtimes deno --js-runtimes node --js-runtimes bun --js-runtimes quickjs --ffmpeg-location '<TMP>/bin' -t mp4 --embed-metadata --embed-chapters --embed-thumbnail --progress-template 'download:[jzr-progress] %(progress.status)s %(progress.downloaded_bytes)s %(progress.total_bytes)s %(progress.total_bytes_estimate)s %(progress.speed)s %(progress.eta)s' --print 'after_move:[jzr-file] %(filepath)s' -o 'out\\%(playlist_title&{}/|)s%(playlist_index&{} - |)s%(title)s [%(id)s].%(ext)s' -- 'https://example.test/watch?v=def456'\n"
+ },
+ "download mixed": {
+  "code": 1,
+  "stderr": "fail https://example.test/watch?v=def456: [youtube] def456: This video is unavailable\n",
+  "stdout": "https://example.test/watch?v=abc123 -> mixed/Clip abc123 [abc123].mp4 (280 B)\ndownload: 1 downloaded, 1 failed\n"
+ },
+ "download nothing": {
+  "code": 1,
+  "stderr": "fail https://example.test/watch?v=abc123: yt-dlp wrote no file\n",
+  "stdout": "download: 1 failed\n"
+ },
+ "download ok": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "https://example.test/watch?v=abc123 -> out/Clip abc123 [abc123].mp4 (280 B)\ndownload: 1 downloaded\n"
+ },
+ "download overwrite": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "https://example.test/watch?v=abc123 -> out/Clip abc123 [abc123].mp4 (280 B)\ndownload: 1 downloaded\n"
+ },
+ "download partial": {
+  "code": 1,
+  "stderr": "fail https://example.test/watch?v=def456: [youtube] item2: Video unavailable\n",
+  "stdout": "https://example.test/watch?v=def456 -> part/My List/1 - Song 1 [item1].mp4 (280 B)\nhttps://example.test/watch?v=def456 -> part/My List/3 - Song 3 [item3].mp4 (280 B)\ndownload: 2 downloaded, 1 failed\n"
+ },
+ "download playlist": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "https://example.test/watch?v=abc123 -> list/My List/1 - Song 1 [item1].mp4 (280 B)\nhttps://example.test/watch?v=abc123 -> list/My List/2 - Song 2 [item2].mp4 (280 B)\ndownload: 2 downloaded\n"
+ },
+ "download skip": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "https://example.test/watch?v=abc123 -> out/Clip abc123 [abc123].mp4 (280 B)\ndownload: 1 downloaded\n"
+ },
+ "download unavailable": {
+  "code": 1,
+  "stderr": "fail https://example.test/watch?v=abc123: [youtube] abc123: This video is unavailable\n",
+  "stdout": "download: 1 failed\n"
+ },
+ "env compare": {
+  "code": 1,
+  "stderr": "",
+  "stdout": "Only in .env.example (1):\n  ONLY_RIGHT\nOnly in .env (1):\n  ONLY_LEFT\n"
+ },
+ "env compare missing file": {
+  "code": 2,
+  "stderr": "absent.env: not found\n",
+  "stdout": ""
+ },
+ "env compare same": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "Same keys in .env and .env (4 keys).\n"
+ },
+ "env compare values": {
+  "code": 1,
+  "stderr": "",
+  "stdout": "Only in .env (2):\n  SECRET\n  ONLY_LEFT\nOnly in other.env (1):\n  C\nDifferent values (1):\n  A: 1 -> 2\n"
+ },
+ "env example missing file": {
+  "code": 1,
+  "stderr": "absent.env: not found\n",
+  "stdout": ""
+ },
+ "env example output": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "Wrote 4 keys to made.example\n"
+ },
+ "env example output exists": {
+  "code": 1,
+  "stderr": "made.example exists; add --overwrite to replace it.\n",
+  "stdout": ""
+ },
+ "env example print": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "A=\nB=\nSECRET=\nONLY_LEFT=\n"
+ },
+ "ffmpeg remove none": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "jzr has no ffmpeg in <TMP>/data/ffmpeg\n"
+ },
+ "ffmpeg status environment": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "ffmpeg: <TMP>/tools/ffmpeg (1.2.3, from environment)\nffprobe: <TMP>/tools/ffprobe (1.2.3, from environment)\njzr copy: none (installs into <TMP>/data/ffmpeg)\n"
+ },
+ "ffmpeg status none": {
+  "code": 0,
+  "stderr": "ffmpeg was not found. Run: jzr ffmpeg install\nffprobe was not found. Run: jzr ffmpeg install\n",
+  "stdout": "ffmpeg: not found\nffprobe: not found\njzr copy: none (installs into <TMP>/data/ffmpeg)\n"
+ },
+ "ffmpeg status path": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "ffmpeg: C:/bin/ffmpeg (1.2.3, from PATH)\nffprobe: C:/bin/ffprobe (1.2.3, from PATH)\njzr copy: none (installs into <TMP>/data/ffmpeg)\n"
+ },
+ "ffmpeg status variable points nowhere": {
+  "code": 0,
+  "stderr": "JZR_FFMPEG is set to <TMP>/nope, which is not a file\nffprobe was not found. Run: jzr ffmpeg install\n",
+  "stdout": "ffmpeg: not found\nffprobe: not found\njzr copy: none (installs into <TMP>/data/ffmpeg)\n"
+ },
+ "file rename apply": {
+  "code": 0,
+  "stderr": "skip foo2.txt: bar2.txt exists\n",
+  "stdout": "foo1.txt -> bar1.txt\nRenamed 1 file, 1 skipped, 2 unchanged.\n"
+ },
+ "file rename apply again": {
+  "code": 0,
+  "stderr": "skip foo2.txt: bar2.txt exists\n",
+  "stdout": "Renamed 0 files, 1 skipped, 3 unchanged.\n"
+ },
+ "file rename plan": {
+  "code": 0,
+  "stderr": "skip foo2.txt: bar2.txt exists\n",
+  "stdout": "foo1.txt -> bar1.txt\n1 file would be renamed, 1 skipped, 2 unchanged. Run again with --apply to rename.\n"
+ },
+ "file rename plan nothing": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "0 files would be renamed, 4 unchanged.\n"
+ },
+ "file rename plan verbose": {
+  "code": 0,
+  "stderr": "skip foo2.txt: bar2.txt exists\n",
+  "stdout": "same bar2.txt\nfoo1.txt -> bar1.txt\nsame keep.txt\n1 file would be renamed, 1 skipped, 2 unchanged. Run again with --apply to rename.\n"
+ },
+ "file rename template": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "bar1.txt -> 1-bar1.txt\nbar2.txt -> 2-bar2.txt\nfoo2.txt -> 3-foo2.txt\nkeep.txt -> 4-keep.txt\n4 files would be renamed. Run again with --apply to rename.\n"
+ },
+ "hash algorithm": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "5bbf5a52328e7439ae6e719dfe712200  one.txt\n"
+ },
+ "hash check mismatch": {
+  "code": 1,
+  "stderr": "1 of 2 files did not match.\n",
+  "stdout": "one.txt: OK\ntwo.txt: FAILED\n"
+ },
+ "hash check ok": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "one.txt: OK\ntwo.txt: OK\n"
+ },
+ "hash expect wrong": {
+  "code": 1,
+  "stderr": "",
+  "stdout": "MISMATCH\n"
+ },
+ "hash file": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "2c8b08da5ce60398e1f19af0e5dccc744df274b826abe585eaba68c525434806  one.txt\n"
+ },
+ "hash files": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "2c8b08da5ce60398e1f19af0e5dccc744df274b826abe585eaba68c525434806  one.txt\n27dd8ed44a83ff94d557f9fd0412ed5a8cbca69ea04922d88c01184a07300a5a  two.txt\n"
+ },
+ "hash missing file": {
+  "code": 1,
+  "stderr": "fail absent.txt: not found\n",
+  "stdout": "2c8b08da5ce60398e1f19af0e5dccc744df274b826abe585eaba68c525434806  one.txt\n"
+ },
+ "hash text": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\n"
+ },
+ "image compress bad file": {
+  "code": 1,
+  "stderr": "fail bad.png: not a readable image\n",
+  "stdout": "pillow: 1 failed\n"
+ },
+ "image compress dry run": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "big.jpg -> big_compressed.jpg\npillow: 1 planned\n"
+ },
+ "image compress ok": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "big.jpg -> big_compressed.jpg (4.5 MB -> 1.2 MB, -73%, kept 2400x1600)\npillow: 1 compressed\n"
+ },
+ "image compress skip": {
+  "code": 0,
+  "stderr": "skip big.jpg: target exists (use --overwrite)\n",
+  "stdout": "pillow: 1 skipped\n"
+ },
+ "image convert bad file": {
+  "code": 1,
+  "stderr": "fail bad.png: not a readable image\n",
+  "stdout": "pillow: 1 failed\n"
+ },
+ "image convert dry run": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "a.png -> a.bmp\nb.png -> b.bmp\npillow: 2 planned\n"
+ },
+ "image convert mixed": {
+  "code": 1,
+  "stderr": "fail bad.png: not a readable image\n",
+  "stdout": "b.png -> out/b.webp (1.4 kB)\npillow: 1 converted, 1 failed\n"
+ },
+ "image convert no source": {
+  "code": 2,
+  "stderr": "Usage: jzr image convert [OPTIONS] [SOURCES]...\nTry 'jzr image convert -h' for help.\n\nError: File not found: missing.png\n",
+  "stdout": ""
+ },
+ "image convert no target": {
+  "code": 2,
+  "stderr": "Usage: jzr image convert [OPTIONS] [SOURCES]...\nTry 'jzr image convert -h' for help.\n\nError: Missing option '-t' / '--to' (or name the file with -o).\n",
+  "stdout": ""
+ },
+ "image convert ok": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "a.png -> a.jpg (1.8 kB)\npillow: 1 converted\n"
+ },
+ "image convert overwrite": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "a.png -> a.jpg (1.8 kB)\npillow: 1 converted\n"
+ },
+ "image convert skip": {
+  "code": 0,
+  "stderr": "skip a.png: target exists (use --overwrite)\n",
+  "stdout": "pillow: 1 skipped\n"
+ },
+ "image formats": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "extensions: avif bmp gif heic heif ico jpeg jpg png ppm tga tif tiff webp\npillow: <VERSIONS>\nmagick: <PATH>\n"
+ },
+ "image info bad file": {
+  "code": 1,
+  "stderr": "fail bad.png: not a readable image\n",
+  "stdout": "a.png\n  format     PNG\n  size       40x30\n  mode       RGB, 8 bits per channel\n  file size  3.7 kB\n  frames     1\n"
+ },
+ "image info one": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "photo.jpg\n  format     JPEG\n  size       90x40 (upright 40x90, orientation 6)\n  mode       RGB, 8 bits per channel\n  file size  4.5 kB\n  frames     1\n  camera     AcmeCam X1\n  taken      2026:10:03 09:00:00\n  software   1.2.3\n  gps        41.500000, 69.250000\n  metadata   EXIF\n"
+ },
+ "image info several": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "a.png\n  format     PNG\n  size       40x30\n  mode       RGB, 8 bits per channel\n  file size  3.7 kB\n  frames     1\n\nphoto.jpg\n  format     JPEG\n  size       90x40 (upright 40x90, orientation 6)\n  mode       RGB, 8 bits per channel\n  file size  4.5 kB\n  frames     1\n  camera     AcmeCam X1\n  taken      2026:10:03 09:00:00\n  software   1.2.3\n  gps        41.500000, 69.250000\n  metadata   EXIF\n"
+ },
+ "image png2gif": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "a.png -> a.gif (2.3 kB)\npillow: 1 converted\n"
+ },
+ "image resize bad file": {
+  "code": 1,
+  "stderr": "fail bad.png: not a readable image\n",
+  "stdout": "pillow: 1 failed\n"
+ },
+ "image resize dry run": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "b.png -> b_20x15.png\npillow: 1 planned\n"
+ },
+ "image resize larger than source": {
+  "code": 0,
+  "stderr": "skip b.png: already 40x30; not enlarged (add --upscale)\n",
+  "stdout": "pillow: 1 skipped\n"
+ },
+ "image resize ok": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "a.png -> a_20x15.png (40x30 -> 20x15, 983 B)\npillow: 1 resized\n"
+ },
+ "image resize skip": {
+  "code": 0,
+  "stderr": "skip a.png: target exists (use --overwrite)\n",
+  "stdout": "pillow: 1 skipped\n"
+ },
+ "image strip bad file": {
+  "code": 1,
+  "stderr": "fail bad.png: damaged or unsupported container; nothing written\n",
+  "stdout": "strip: 1 failed\n"
+ },
+ "image strip dry run": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "photo.jpg -> photo_clean.jpg (would remove EXIF, GPS; 246 B smaller)\nstrip: 1 planned\n"
+ },
+ "image strip in place": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "photo.jpg (removed EXIF, GPS; 246 B smaller)\nstrip: 1 cleaned\n"
+ },
+ "image strip ok": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "photo.jpg -> photo_clean.jpg (removed EXIF, GPS; 246 B smaller)\nstrip: 1 cleaned\n"
+ },
+ "image strip skip": {
+  "code": 0,
+  "stderr": "skip photo.jpg: target exists (use --overwrite)\n",
+  "stdout": "strip: 1 skipped\n"
+ },
+ "jwt decode": {
+  "code": 0,
+  "stderr": "signature not checked (give --secret-env or --secret-file to check an HMAC signature)\n",
+  "stdout": "Header\n{\n  \"alg\": \"HS256\",\n  \"typ\": \"JWT\"\n}\n\nPayload\n{\n  \"sub\": \"123\",\n  \"exp\": 1795348800,\n  \"iat\": 1795255200\n}\n\nexp  2026-11-22T12:00:00Z (in 1 day)   not expired\niat  2026-11-21T10:00:00Z (2 hours ago)\nnbf  not present\n"
+ },
+ "jwt expired": {
+  "code": 0,
+  "stderr": "signature not checked (give --secret-env or --secret-file to check an HMAC signature)\n",
+  "stdout": "Header\n{\n  \"alg\": \"HS256\",\n  \"typ\": \"JWT\"\n}\n\nPayload\n{\n  \"sub\": \"9\",\n  \"exp\": 1795262340\n}\n\nexp  2026-11-21T11:59:00Z (1 minute ago)   expired\niat  not present\nnbf  not present\n"
+ },
+ "jwt expired require valid": {
+  "code": 1,
+  "stderr": "signature not checked (give --secret-env or --secret-file to check an HMAC signature)\nnot valid: expired\n",
+  "stdout": "Header\n{\n  \"alg\": \"HS256\",\n  \"typ\": \"JWT\"\n}\n\nPayload\n{\n  \"sub\": \"9\",\n  \"exp\": 1795262340\n}\n\nexp  2026-11-21T11:59:00Z (1 minute ago)   expired\niat  not present\nnbf  not present\n"
+ },
+ "jwt json": {
+  "code": 0,
+  "stderr": "signature not checked (give --secret-env or --secret-file to check an HMAC signature)\n",
+  "stdout": "{\n  \"header\": {\n    \"alg\": \"HS256\",\n    \"typ\": \"JWT\"\n  },\n  \"payload\": {\n    \"sub\": \"123\",\n    \"exp\": 1795348800,\n    \"iat\": 1795255200\n  },\n  \"claims\": {\n    \"exp\": {\n      \"value\": 1795348800,\n      \"utc\": \"2026-11-22T12:00:00Z\",\n      \"relative\": \"in 1 day\",\n      \"status\": \"not expired\",\n      \"problem\": null\n    },\n    \"iat\": {\n      \"value\": 1795255200,\n      \"utc\": \"2026-11-21T10:00:00Z\",\n      \"relative\": \"2 hours ago\",\n      \"status\": null,\n      \"problem\": null\n    },\n    \"nbf\": null\n  },\n  \"signature\": \"not checked\"\n}\n"
+ },
+ "jwt not a token": {
+  "code": 1,
+  "stderr": "Cannot decode this JWT: expected three dot-separated parts with JSON header and payload objects.\n",
+  "stdout": ""
+ },
+ "jwt secret ok": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "Header\n{\n  \"alg\": \"HS256\",\n  \"typ\": \"JWT\"\n}\n\nPayload\n{\n  \"sub\": \"123\",\n  \"exp\": 1795348800,\n  \"iat\": 1795255200\n}\n\nexp  2026-11-22T12:00:00Z (in 1 day)   not expired\niat  2026-11-21T10:00:00Z (2 hours ago)\nnbf  not present\nsignature valid\n"
+ },
+ "jwt secret wrong": {
+  "code": 1,
+  "stderr": "",
+  "stdout": "Header\n{\n  \"alg\": \"HS256\",\n  \"typ\": \"JWT\"\n}\n\nPayload\n{\n  \"sub\": \"123\",\n  \"exp\": 1795348800,\n  \"iat\": 1795255200\n}\n\nexp  2026-11-22T12:00:00Z (in 1 day)   not expired\niat  2026-11-21T10:00:00Z (2 hours ago)\nnbf  not present\nsignature INVALID\n"
+ },
+ "killport killed": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "Killed PID 101 using port 3000.\n"
+ },
+ "mcp env_compare": {
+  "code": false,
+  "stderr": "",
+  "stdout": "Only in <TMP>/work/.env.example (1):\n  C\nOnly in <TMP>/work/.env (1):\n  B\n[exit code 1]"
+ },
+ "mcp file_rename": {
+  "code": false,
+  "stderr": "",
+  "stdout": "<TMP>/work/hello.txt -> bye.txt\n1 file would be renamed. Run again with --apply to rename.\n"
+ },
+ "mcp hash": {
+  "code": false,
+  "stderr": "",
+  "stdout": "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03  <TMP>/work/hello.txt\n"
+ },
+ "mcp hash json": {
+  "code": false,
+  "data": [
+   {
+    "algorithm": "sha256",
+    "file": null,
+    "hash": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+   }
+  ],
+  "stderr": "",
+  "stdout": "[\n  {\n    \"file\": null,\n    \"algorithm\": \"sha256\",\n    \"hash\": \"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\"\n  }\n]\n"
+ },
+ "mcp image_convert": {
+  "code": false,
+  "stderr": "",
+  "stdout": "<TMP>/work/a.png -> <TMP>/work/a.jpg (1.8 kB)\npillow: 1 converted\n"
+ },
+ "mcp image_convert bad file": {
+  "code": false,
+  "stderr": "",
+  "stdout": "pillow: 1 failed\n[stderr]\nfail <TMP>/work/bad.png: not a readable image\n[exit code 1]"
+ },
+ "mcp image_convert dry run": {
+  "code": false,
+  "stderr": "",
+  "stdout": "<TMP>/work/a.png -> <TMP>/work/a.bmp\npillow: 1 planned\n"
+ },
+ "mcp image_convert skip": {
+  "code": false,
+  "stderr": "",
+  "stdout": "pillow: 1 skipped\n[stderr]\nskip <TMP>/work/a.png: target exists (use --overwrite)\n"
+ },
+ "mcp image_info": {
+  "code": false,
+  "stderr": "",
+  "stdout": "<TMP>/work/a.png\n  format     PNG\n  size       40x30\n  mode       RGB, 8 bits per channel\n  file size  3.7 kB\n  frames     1\n"
+ },
+ "mcp image_info bad file": {
+  "code": false,
+  "stderr": "",
+  "stdout": "<TMP>/work/a.png\n  format     PNG\n  size       40x30\n  mode       RGB, 8 bits per channel\n  file size  3.7 kB\n  frames     1\n[stderr]\nfail <TMP>/work/bad.png: not a readable image\n[exit code 1]"
+ },
+ "mcp no_such_tool": {
+  "code": true,
+  "stderr": "",
+  "stdout": "unknown tool 'no_such_tool'"
+ },
+ "mcp pdf_info": {
+  "code": false,
+  "stderr": "",
+  "stdout": "<TMP>/work/three.pdf\n  version    1.3\n  pages      3\n  page size  39 x 71 mm: 1\n             42 x 71 mm: 2\n             46 x 71 mm: 3\n  producer   pypdf\n  text       none (scanned?)\n  file size  671 B\n"
+ },
+ "mcp pdf_merge": {
+  "code": false,
+  "stderr": "",
+  "stdout": "<TMP>/work/three.pdf + 1 more -> <TMP>/work/m.pdf (6 pages, 1.1 kB)\npdf: 1 merged\n"
+ },
+ "mcp text_slug": {
+  "code": false,
+  "stderr": "",
+  "stdout": "hello-world\n"
+ },
+ "mcp timestamp": {
+  "code": false,
+  "stderr": "",
+  "stdout": "Unix seconds  1795236000\nUnix ms       1795236000000\nUTC           2026-11-21T04:40:00Z\nLocal         2026-11-21T09:40:00+05:00 (Asia/Tashkent)\nRelative      7 hours ago\n"
+ },
+ "mcp timestamp json": {
+  "code": false,
+  "data": {
+   "local": "2026-11-21T09:40:00+05:00",
+   "milliseconds": 1795236000000,
+   "seconds": 1795236000,
+   "utc": "2026-11-21T04:40:00Z",
+   "zone": "Asia/Tashkent"
+  },
+  "stderr": "",
+  "stdout": "{\n  \"seconds\": 1795236000,\n  \"milliseconds\": 1795236000000,\n  \"utc\": \"2026-11-21T04:40:00Z\",\n  \"local\": \"2026-11-21T09:40:00+05:00\",\n  \"zone\": \"Asia/Tashkent\"\n}\n"
+ },
+ "mcp uuid wrong argument": {
+  "code": true,
+  "stderr": "",
+  "stdout": "count must be an integer"
+ },
+ "password too short": {
+  "code": 2,
+  "stderr": "Usage: jzr password [OPTIONS]\nTry 'jzr password -h' for help.\n\nError: Length must allow at least one character from every selected type.\n",
+  "stdout": ""
+ },
+ "pdf compress bad file": {
+  "code": 1,
+  "stderr": "fail broken.pdf: damaged or not a PDF\n",
+  "stdout": "pdf: 1 failed\n"
+ },
+ "pdf compress dry run": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "img.pdf -> img_compressed.pdf\npdf: 1 planned\n"
+ },
+ "pdf compress ok": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "img.pdf -> img_compressed.pdf (1.0 kB -> 932 B, -8%; 1 left as they were)\npdf: 1 compressed\n"
+ },
+ "pdf compress skip": {
+  "code": 0,
+  "stderr": "skip img.pdf: target exists (use --overwrite)\n",
+  "stdout": "pdf: 1 skipped\n"
+ },
+ "pdf from-images bad file": {
+  "code": 1,
+  "stderr": "fail broken.pdf: not an image Pillow can read\n",
+  "stdout": "pdf: 1 failed\n"
+ },
+ "pdf from-images dry run": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "pic.png -> pic_combined.pdf (1 page)\npdf: 1 planned\n"
+ },
+ "pdf from-images ok": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "pic.png + 1 more -> book.pdf (2 pages, 5.5 kB)\npdf: 1 combined\n"
+ },
+ "pdf from-images skip": {
+  "code": 0,
+  "stderr": "skip book.pdf: target exists (use --overwrite)\n",
+  "stdout": "pdf: 1 skipped\n"
+ },
+ "pdf images bad file": {
+  "code": 1,
+  "stderr": "fail broken.pdf: damaged or not a PDF\n",
+  "stdout": "pdf: 1 failed\n"
+ },
+ "pdf images dry run": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "three.pdf -> three_page-001.jpg (230x417)\nthree.pdf -> three_page-002.jpg (250x417)\npdf: 2 planned\n"
+ },
+ "pdf images ok": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "drawn.pdf -> drawn_page-001.png (200x100)\npdf: 1 written\n"
+ },
+ "pdf images skip": {
+  "code": 0,
+  "stderr": "skip drawn_page-001.png: target exists (use --overwrite)\n",
+  "stdout": "pdf: 1 skipped\n"
+ },
+ "pdf info bad file": {
+  "code": 1,
+  "stderr": "fail broken.pdf: damaged or not a PDF\n",
+  "stdout": "two.pdf\n  version    1.3\n  pages      2\n  page size  39 x 71 mm: 1\n             42 x 71 mm: 2\n  producer   pypdf\n  text       none (scanned?)\n  file size  551 B\n"
+ },
+ "pdf info one": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "three.pdf\n  version    1.3\n  pages      3\n  page size  39 x 71 mm: 1\n             42 x 71 mm: 2\n             46 x 71 mm: 3\n  producer   pypdf\n  text       none (scanned?)\n  file size  671 B\n"
+ },
+ "pdf info several": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "three.pdf\n  version    1.3\n  pages      3\n  page size  39 x 71 mm: 1\n             42 x 71 mm: 2\n             46 x 71 mm: 3\n  producer   pypdf\n  text       none (scanned?)\n  file size  671 B\n\ntwo.pdf\n  version    1.3\n  pages      2\n  page size  39 x 71 mm: 1\n             42 x 71 mm: 2\n  producer   pypdf\n  text       none (scanned?)\n  file size  551 B\n"
+ },
+ "pdf merge bad file": {
+  "code": 1,
+  "stderr": "fail broken.pdf: damaged or not a PDF\n",
+  "stdout": "pdf: 1 failed\n"
+ },
+ "pdf merge dry run": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "three.pdf + 1 more -> y.pdf (5 pages)\npdf: 1 planned\n"
+ },
+ "pdf merge ok": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "three.pdf + 1 more -> all.pdf (5 pages, 970 B)\npdf: 1 merged\n"
+ },
+ "pdf merge skip": {
+  "code": 0,
+  "stderr": "skip all.pdf: target exists (use --overwrite)\n",
+  "stdout": "pdf: 1 skipped\n"
+ },
+ "pdf organize bad file": {
+  "code": 1,
+  "stderr": "fail broken.pdf: damaged or not a PDF\n",
+  "stdout": "pdf: 1 failed\n"
+ },
+ "pdf organize bad pages": {
+  "code": 2,
+  "stderr": "Usage: jzr pdf organize [OPTIONS] FILE\nTry 'jzr pdf organize -h' for help.\n\nError: --delete: use page numbers and ranges such as 1-3,5 or 2-last (pages 1 to 3)\n",
+  "stdout": ""
+ },
+ "pdf organize dry run": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "three.pdf -> three_organized.pdf (3 pages; 3 rotated)\npdf: 1 planned\n"
+ },
+ "pdf organize ok": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "three.pdf -> re.pdf (3 pages; reordered, 728 B)\npdf: 1 organized\n"
+ },
+ "pdf organize skip": {
+  "code": 0,
+  "stderr": "skip re.pdf: target exists (use --overwrite)\n",
+  "stdout": "pdf: 1 skipped\n"
+ },
+ "pdf split bad file": {
+  "code": 1,
+  "stderr": "fail broken.pdf: damaged or not a PDF\n",
+  "stdout": "pdf: 1 failed\n"
+ },
+ "pdf split dry run": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "three.pdf -> three_split-001.pdf (page 1)\nthree.pdf -> three_split-002.pdf (pages 2-3)\npdf: 2 planned\n"
+ },
+ "pdf split ok": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "three.pdf -> parts/three_split-001.pdf (page 1, 488 B)\nthree.pdf -> parts/three_split-002.pdf (page 2, 488 B)\nthree.pdf -> parts/three_split-003.pdf (page 3, 488 B)\npdf: 3 written\n"
+ },
+ "pdf split skip": {
+  "code": 1,
+  "stderr": "fail three.pdf: parts/three_split-001.pdf exists (use --overwrite)\n",
+  "stdout": "pdf: 1 failed\n"
+ },
+ "port kill cannot inspect": {
+  "code": 1,
+  "stderr": "no access\n",
+  "stdout": ""
+ },
+ "port kill killed": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "Killed PID 101 using port 3000.\nKilled PID 102 using port 3000.\n"
+ },
+ "port kill nothing": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "No visible processes using local port 3000.\n"
+ },
+ "port kill partial": {
+  "code": 1,
+  "stderr": "Access denied for PID 102.\n",
+  "stdout": "Killed PID 101 using port 3000.\n"
+ },
+ "port show all": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "PORT  PROTO  PID   NAME      ADDRESS\n3000  TCP    4321  node.exe  0.0.0.0, [::]\n"
+ },
+ "port show cannot inspect": {
+  "code": 1,
+  "stderr": "no access\n",
+  "stdout": ""
+ },
+ "port show free": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "No visible processes using local port 3000.\n"
+ },
+ "port show json": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "[\n  {\n    \"port\": 3000,\n    \"protocol\": \"tcp\",\n    \"address\": \"0.0.0.0\",\n    \"pid\": 4321,\n    \"name\": \"node.exe\",\n    \"status\": \"LISTEN\"\n  },\n  {\n    \"port\": 3000,\n    \"protocol\": \"tcp\",\n    \"address\": \"::\",\n    \"pid\": 4321,\n    \"name\": \"node.exe\",\n    \"status\": \"LISTEN\"\n  }\n]\n"
+ },
+ "port show one": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "PID 4321 (node.exe) TCP 0.0.0.0:3000 LISTEN\nPID 4321 (node.exe) TCP [::]:3000 LISTEN\n"
+ },
+ "port show out of range": {
+  "code": 2,
+  "stderr": "Usage: jzr port show [OPTIONS] [PORT]...\nTry 'jzr port show -h' for help.\n\nError: Invalid value for '[PORT]...': 70000 is not in the range 1<=x<=65535.\n",
+  "stdout": ""
+ },
+ "random int bounds": {
+  "code": 2,
+  "stderr": "Usage: jzr random int [OPTIONS] [MIN MAX]\nTry 'jzr random int -h' for help.\n\nError: MIN must not be greater than MAX.\n",
+  "stdout": ""
+ },
+ "random pick no items": {
+  "code": 1,
+  "stderr": "No items to pick from.\n",
+  "stdout": ""
+ },
+ "random pick one item": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "only\n"
+ },
+ "random shuffle one item": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "only\n"
+ },
+ "text base64 bad": {
+  "code": 1,
+  "stderr": "Invalid Base64 input. Check the alphabet and padding.\n",
+  "stdout": ""
+ },
+ "text base64 decode": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "hello world\n"
+ },
+ "text base64 encode": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "aGVsbG8gd29ybGQ=\n"
+ },
+ "text diff changed": {
+  "code": 1,
+  "stderr": "",
+  "stdout": "--- old.txt\n+++ new.txt\n@@ -1,4 +1,5 @@\n one\n-two\n+2\n three\n four\n+five\n"
+ },
+ "text diff color never": {
+  "code": 1,
+  "stderr": "",
+  "stdout": "--- old.txt\n+++ new.txt\n@@ -1,4 +1,5 @@\n one\n-two\n+2\n three\n four\n+five\n"
+ },
+ "text diff context": {
+  "code": 1,
+  "stderr": "",
+  "stdout": "--- old.txt\n+++ new.txt\n@@ -2 +2 @@\n-two\n+2\n@@ -4,0 +5 @@\n+five\n"
+ },
+ "text diff missing file": {
+  "code": 2,
+  "stderr": "absent.txt: not found\n",
+  "stdout": ""
+ },
+ "text diff same": {
+  "code": 0,
+  "stderr": "",
+  "stdout": ""
+ },
+ "text slug": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "hello-world-unicode-text\n"
+ },
+ "text slug separator": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "Hello_World\n"
+ },
+ "text slug stdin": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "from-stdin\n"
+ },
+ "text url decode": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "a b&c\n"
+ },
+ "text url encode": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "a%20b%26c%3Dd%2F%C3%A9\n"
+ },
+ "text url form": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "a+b\n"
+ },
+ "text url parse": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "Scheme    https\nHost      example.com\nPort      8080\nUser      u:***\nPath      /a/b\nFragment  frag\nQuery     x = 1\n          y = 2\n"
+ },
+ "text url parse json": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "{\n  \"scheme\": \"https\",\n  \"host\": \"example.com\",\n  \"port\": null,\n  \"user\": null,\n  \"password\": null,\n  \"path\": \"/a\",\n  \"fragment\": null,\n  \"query\": [\n    {\n      \"name\": \"x\",\n      \"value\": \"1\"\n    }\n  ]\n}\n"
+ },
+ "timestamp bad value": {
+  "code": 1,
+  "stderr": "Not a Unix time or an ISO 8601 date (for example 1795236000 or 2026-11-21T09:40).\n",
+  "stdout": ""
+ },
+ "timestamp bad zone": {
+  "code": 2,
+  "stderr": "Usage: jzr timestamp [OPTIONS] [VALUE]\nTry 'jzr timestamp -h' for help.\n\nError: Unknown time zone: Nowhere/Land. Use an IANA name such as Europe/Berlin.\n",
+  "stdout": ""
+ },
+ "timestamp date": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "Unix seconds  1795236000\nUnix ms       1795236000000\nUTC           2026-11-21T04:40:00Z\nZone          2026-11-21T05:40:00+01:00 (Europe/Berlin)\nRelative      7 hours ago\n"
+ },
+ "timestamp format": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "2026/11/21 09:40\n"
+ },
+ "timestamp milliseconds": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "Unix seconds  1795236000\nUnix ms       1795236000000\nUTC           2026-11-21T04:40:00Z\nLocal         2026-11-21T09:40:00+05:00 (Asia/Tashkent)\nRelative      7 hours ago\n"
+ },
+ "timestamp now": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "Unix seconds  1795262400\nUnix ms       1795262400000\nUTC           2026-11-21T12:00:00Z\nLocal         2026-11-21T17:00:00+05:00 (Asia/Tashkent)\nRelative      now\n"
+ },
+ "timestamp seconds": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "Unix seconds  1795236000\nUnix ms       1795236000000\nUTC           2026-11-21T04:40:00Z\nLocal         2026-11-21T09:40:00+05:00 (Asia/Tashkent)\nRelative      7 hours ago\n"
+ },
+ "timestamp utc json": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "{\n  \"seconds\": 1795236000,\n  \"milliseconds\": 1795236000000,\n  \"utc\": \"2026-11-21T04:40:00Z\",\n  \"local\": \"2026-11-21T04:40:00+00:00\",\n  \"zone\": \"UTC\"\n}\n"
+ },
+ "version": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "<VERSION>\n"
+ },
+ "version option": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "<VERSION>\n"
+ },
+ "video convert bad file": {
+  "code": 1,
+  "stderr": "fail notes.txt: not a readable media file\n",
+  "stdout": "ffmpeg: 1 failed\n"
+ },
+ "video convert dry run": {
+  "code": 0,
+  "stderr": "note: video encoded to vp9, audio encoded to opus\n",
+  "stdout": "'<FFMPEG>' -hide_banner -nostdin -loglevel error -nostats -progress pipe:1 -y -i '<TMP>/work/clip.mp4' -map 0:0 -map 0:1 -c:v libvpx-vp9 -crf 32 -b:v 0 -pix_fmt yuv420p -row-mt 1 -cpu-used 4 -c:a libopus -b:a 128k -metadata major_brand= -metadata minor_version= -metadata compatible_brands= '<TMP>/work/clip.webm'\nffmpeg: 1 planned\n"
+ },
+ "video convert ok": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "clip.mp4 -> clip.mkv (video copied, audio copied, 12.3 kB)\nffmpeg: 1 converted\n"
+ },
+ "video convert skip": {
+  "code": 0,
+  "stderr": "skip clip.mp4: target exists (use --overwrite)\n",
+  "stdout": "ffmpeg: 1 skipped\n"
+ },
+ "video gif bad file": {
+  "code": 1,
+  "stderr": "fail notes.txt: not a readable media file\n",
+  "stdout": "ffmpeg: 1 failed\n"
+ },
+ "video gif dry run": {
+  "code": 0,
+  "stderr": "note: 64x48, 10 fps\n",
+  "stdout": "'<FFMPEG>' -hide_banner -nostdin -loglevel error -nostats -progress pipe:1 -y -i '<TMP>/work/clip.mp4' -filter_complex '[0:0]split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle[g]' -map '[g]' -loop 0 '<TMP>/work/clip.gif'\nffmpeg: 1 planned\n"
+ },
+ "video gif ok": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "clip.mp4 -> clip.gif (32x24, 10 fps, 3.1 kB)\nffmpeg: 1 converted\n"
+ },
+ "video gif skip": {
+  "code": 0,
+  "stderr": "skip clip.mp4: target exists (use --overwrite)\n",
+  "stdout": "ffmpeg: 1 skipped\n"
+ },
+ "video info": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "clip.mp4\n  container  QuickTime / MOV\n  duration   0:01.00\n  size       12.9 kB\n  bitrate    104 kb/s\n  video      h264, 64x48, 10 fps, yuv420p\n  audio      aac, 1 ch (mono), 44100 Hz, 70 kb/s\n"
+ },
+ "video info bad file": {
+  "code": 1,
+  "stderr": "fail notes.txt: not a readable media file\n",
+  "stdout": "clip.mp4\n  container  QuickTime / MOV\n  duration   0:01.00\n  size       12.9 kB\n  bitrate    104 kb/s\n  video      h264, 64x48, 10 fps, yuv420p\n  audio      aac, 1 ch (mono), 44100 Hz, 70 kb/s\n"
+ },
+ "video trim bad file": {
+  "code": 1,
+  "stderr": "fail notes.txt: not a readable media file\n",
+  "stdout": "ffmpeg: 1 failed\n"
+ },
+ "video trim dry run": {
+  "code": 0,
+  "stderr": "note: video encoded to h264, audio copied\n",
+  "stdout": "'<FFMPEG>' -hide_banner -nostdin -loglevel error -nostats -progress pipe:1 -y -ss 0.2 -i '<TMP>/work/clip.mp4' -map 0:0 -map 0:1 -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a copy -copypriorss:a 0 -movflags +faststart '<TMP>/work/clip_trim.mp4'\nffmpeg: 1 planned\n"
+ },
+ "video trim ok": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "clip.mp4 -> clip_trim.mp4 (video encoded to h264, audio copied, 8.0 kB)\nffmpeg: 1 converted\n"
+ },
+ "video trim skip": {
+  "code": 0,
+  "stderr": "skip clip.mp4: target exists (use --overwrite)\n",
+  "stdout": "ffmpeg: 1 skipped\n"
+ },
+ "ytdlp remove none": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "jzr has no yt-dlp in <TMP>/data/yt-dlp\n"
+ },
+ "ytdlp status": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "yt-dlp: <TMP>/bin/yt-dlp.py (2026.11.23, from JZR_YTDLP)\njzr copy: none (installs into <TMP>/data/yt-dlp)\nffmpeg: <TMP>/bin/ffmpeg\nJavaScript runtime: deno\n"
+ }
+}

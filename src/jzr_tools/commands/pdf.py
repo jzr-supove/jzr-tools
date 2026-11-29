@@ -30,6 +30,14 @@ from jzr_tools.commands._batch import (
     summarize,
 )
 from jzr_tools.core.media import with_written_size
+from jzr_tools.terminal import (
+    echo_cards,
+    echo_done,
+    echo_fail,
+    echo_note,
+    echo_planned,
+    echo_skip,
+)
 
 if TYPE_CHECKING:
     from jzr_tools.core.pdfdoc import Checked
@@ -75,7 +83,7 @@ def _notes(sources: list[Checked], given: list[Path]) -> None:
             continue
         shown.add(name)
         for code in checked.features:
-            click.echo(f"note: {name}: {FEATURES[code]}", err=True)
+            echo_note(f"{name}: {FEATURES[code]}")
 
 
 def _check_sources(paths: list[Path]) -> tuple[list[Checked], int]:
@@ -93,7 +101,7 @@ def _check_sources(paths: list[Path]) -> tuple[list[Checked], int]:
         try:
             result = open_checked(path)
         except PdfError as error:
-            click.echo(f"fail {path}: {error}", err=True)
+            echo_fail(path, error)
             failed += 1
             continue
         done[key] = result
@@ -118,7 +126,7 @@ def _pages_text(pages: list[int]) -> str:
 
 
 def _fail_build(source: Path, error: Exception, failures: int = 1) -> None:
-    click.echo(f"fail {source}: {error}", err=True)
+    echo_fail(source, error)
     summarize("pdf", Counter({"failed": failures}))
 
 
@@ -145,19 +153,13 @@ def info(files: tuple[Path, ...], as_json: bool) -> None:
             facts = pdf_info.read_info(path)
         except (PdfError, OSError) as error:
             reason = error.strerror if isinstance(error, OSError) and error.strerror else error
-            click.echo(f"fail {path}: {reason}", err=True)
+            echo_fail(path, reason)
             failed = True
             continue
         if as_json:
             documents.append(pdf_info.info_as_dict(facts, file=str(path)))
             continue
-        rows = pdf_info.info_rows(facts)
-        width = max(len(label) for label, _ in rows)
-        if printed:
-            click.echo()
-        click.echo(str(path))
-        for label, value in rows:
-            click.echo(f"  {label.ljust(width)}  {value}")
+        echo_cards([(path, pdf_info.info_rows(facts))], paths=True, gap_before=printed)
         printed = True
 
     if as_json:
@@ -192,19 +194,19 @@ def merge(files: tuple[Path, ...], output: Path | None, overwrite: bool, dry_run
         return
     target = output if output is not None else output_name(paths[0], "merged")
     _notes(sources, paths)
-    head = f"{paths[0]} + {len(paths) - 1} more -> {target}"
+    head = f"{paths[0]} + {len(paths) - 1} more"
     total = sum(len(source.pages) for source in sources)
 
     if _same_file(target, paths):
-        click.echo(f"skip {target}: source is the target", err=True)
+        echo_skip(target, "source is the target")
         summarize("pdf", Counter({"skipped": 1}))
         return
     if target.exists() and not overwrite:
-        click.echo(f"skip {target}: target exists (use --overwrite)", err=True)
+        echo_skip(target, "target exists (use --overwrite)")
         summarize("pdf", Counter({"skipped": 1}))
         return
     if dry_run:
-        click.echo(f"{head} ({_count(total)})")
+        echo_planned(head, target, _count(total))
         summarize("pdf", Counter({"planned": 1}))
         return
     try:
@@ -215,7 +217,7 @@ def merge(files: tuple[Path, ...], output: Path | None, overwrite: bool, dry_run
         reason = error.strerror if isinstance(error, OSError) and error.strerror else error
         _fail_build(paths[0], reason)
         return
-    click.echo(f"{head} ({_count(len(planned.pages))}, {format_size(len(planned.data))})")
+    echo_done(head, target, f"{_count(len(planned.pages))}, {format_size(len(planned.data))}")
     summarize("pdf", Counter({"merged": 1}))
 
 
@@ -261,7 +263,13 @@ def split(
         raise click.UsageError("--every and --pages do not combine.")
 
     from jzr_tools.core import pdf_pages
-    from jzr_tools.core.pdfdoc import PdfError, output_name, parse_pages, range_text, write_pdf
+    from jzr_tools.core.pdfdoc import (
+        PdfError,
+        output_name,
+        parse_pages,
+        range_text,
+        write_pdf,
+    )
 
     sources, failures = _check_sources([file])
     if failures:
@@ -291,11 +299,11 @@ def split(
     _notes(sources, [file])
     for target in targets:
         if _same_file(target, [file]):
-            click.echo(f"fail {file}: {target} is the source", err=True)
+            echo_fail(file, f"{target} is the source")
             summarize("pdf", Counter({"failed": 1}))
             return
         if target.exists() and not overwrite:
-            click.echo(f"fail {file}: {target} exists (use --overwrite)", err=True)
+            echo_fail(file, f"{target} exists (use --overwrite)")
             summarize("pdf", Counter({"failed": 1}))
             return
 
@@ -316,11 +324,14 @@ def split(
 
     for target, group in zip(targets, groups):
         pages = _pages_text(group)
-        click.echo(f"{file} -> {target} ({pages if dry_run else with_written_size(pages, target)})")
+        if dry_run:
+            echo_planned(file, target, pages)
+        else:
+            echo_done(file, target, with_written_size(pages, target))
     written = {page for group in groups for page in group}
     left_out = [page for page in range(1, count + 1) if page not in written]
     if left_out:
-        click.echo(f"note: pages not written: {range_text(left_out)}", err=True)
+        echo_note(f"pages not written: {range_text(left_out)}")
     summarize("pdf", Counter({"planned" if dry_run else "written": len(groups)}))
 
 
@@ -389,11 +400,11 @@ def organize(
     details = _count(len(pages)) + (f"; {', '.join(parts)}" if parts else "")
 
     if _same_file(target, [file]):
-        click.echo(f"skip {target}: source is the target", err=True)
+        echo_skip(target, "source is the target")
         summarize("pdf", Counter({"skipped": 1}))
         return
     if target.exists() and not overwrite:
-        click.echo(f"skip {target}: target exists (use --overwrite)", err=True)
+        echo_skip(target, "target exists (use --overwrite)")
         summarize("pdf", Counter({"skipped": 1}))
         return
     if not dry_run:
@@ -405,7 +416,10 @@ def organize(
             reason = error.strerror if isinstance(error, OSError) and error.strerror else error
             _fail_build(file, reason)
             return
-    click.echo(f"{file} -> {target} ({details if dry_run else with_written_size(details, target)})")
+    if dry_run:
+        echo_planned(file, target, details)
+    else:
+        echo_done(file, target, with_written_size(details, target))
     summarize("pdf", Counter({"planned" if dry_run else "organized": 1}))
 
 
@@ -479,7 +493,7 @@ def compress(
         counts[result.status] += 1
         report(result)
         for note in notes:
-            click.echo(f"note: {note}", err=True)
+            echo_note(note)
 
     summarize("pdf", counts)
 
@@ -560,16 +574,16 @@ def images(
     try:
         for plan in plans:
             if plan.problem is not None:
-                click.echo(f"fail {file}: {plan.problem}", err=True)
+                echo_fail(file, plan.problem)
                 counts["failed"] += 1
                 continue
             if plan.target.exists() and not overwrite:
-                click.echo(f"skip {plan.target}: target exists (use --overwrite)", err=True)
+                echo_skip(plan.target, "target exists (use --overwrite)")
                 counts["skipped"] += 1
                 continue
-            line = f"{file} -> {plan.target} ({plan.width}x{plan.height})"
+            size = f"{plan.width}x{plan.height}"
             if dry_run:
-                click.echo(line)
+                echo_planned(file, plan.target, size)
                 counts["planned"] += 1
                 continue
             try:
@@ -583,14 +597,14 @@ def images(
 
                 write_bytes(plan.target, data)
             except OSError as error:
-                click.echo(f"fail {file}: {error.strerror or error}", err=True)
+                echo_fail(file, error.strerror or error)
                 counts["failed"] += 1
                 continue
             except Exception:  # pdfium raises its own errors for broken pages
-                click.echo(f"fail {file}: page {plan.number}: {pdf_render.NOT_RENDERED}", err=True)
+                echo_fail(file, f"page {plan.number}: {pdf_render.NOT_RENDERED}")
                 counts["failed"] += 1
                 continue
-            click.echo(line)
+            echo_done(file, plan.target, size)
             counts["written"] += 1
     finally:
         if document is not None:
@@ -654,11 +668,11 @@ def from_images(
         os.path.normcase(os.path.abspath(target)) == os.path.normcase(os.path.abspath(path))
         for path in paths
     ):
-        click.echo(f"skip {target}: source is the target", err=True)
+        echo_skip(target, "source is the target")
         summarize("pdf", Counter({"skipped": 1}))
         return
     if target.exists() and not overwrite:
-        click.echo(f"skip {target}: target exists (use --overwrite)", err=True)
+        echo_skip(target, "target exists (use --overwrite)")
         summarize("pdf", Counter({"skipped": 1}))
         return
 
@@ -673,11 +687,11 @@ def from_images(
             picture = pdf_build.read_image(path, smaller=smaller)
             pdf_build.check_page(picture, paper.lower())
         except pdf_build.ImageError as error:
-            click.echo(f"fail {path}: {error}", err=True)
+            echo_fail(path, error)
             failures += 1
             continue
         except OSError as error:
-            click.echo(f"fail {path}: {error.strerror or error}", err=True)
+            echo_fail(path, error.strerror or error)
             failures += 1
             continue
         embedded.append(picture)
@@ -687,7 +701,7 @@ def from_images(
 
     names = str(first) if len(paths) == 1 else f"{first} + {len(paths) - 1} more"
     if dry_run:
-        click.echo(f"{names} -> {target} ({_count(len(paths))})")
+        echo_planned(names, target, _count(len(paths)))
         summarize("pdf", Counter({"planned": 1}))
         return
     try:
@@ -701,10 +715,10 @@ def from_images(
         _fail_build(first, error)
         return
     except OSError as error:
-        click.echo(f"fail {target}: {error.strerror or error}", err=True)
+        echo_fail(target, error.strerror or error)
         summarize("pdf", Counter({"failed": 1}))
         return
-    click.echo(f"{names} -> {target} ({_count(len(paths))}, {format_size(len(data))})")
+    echo_done(names, target, f"{_count(len(paths))}, {format_size(len(data))}")
     summarize("pdf", Counter({"combined": 1}))
 
 
@@ -812,7 +826,7 @@ def text(
             fail(f"cannot write {output}: {error.strerror or error}")
         click.echo(f"wrote {output} ({_count(len(pages))}, {len(result):,} characters)", err=True)
     for note in notes:
-        click.echo(f"note: {note}", err=True)
+        echo_note(note)
 
 
 def _write_new(path: Path, data: bytes) -> None:

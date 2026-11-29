@@ -134,10 +134,12 @@ Behavior worth knowing:
 - `--live` redraws in place on a terminal and leaves the last reading on
   screen when you stop it. Piped to a file, readings are appended one after
   another.
+- The frame is drawn only on a terminal. Piped to a file, a script or an AI
+  agent, the report is plain lines: each section title on its own line, its
+  readings indented below it, a percentage where the frame has a bar.
 - Colour is used only on a terminal, and never when `NO_COLOR` is set.
-- The frame is drawn with box characters. Where the output cannot show them
-  (a redirected stream on Windows, an ASCII locale) it falls back to `+`, `-`,
-  `|` and `[####....]` bars.
+- Where the terminal cannot show box characters (an ASCII locale) the frame
+  falls back to `+`, `-`, `|` and `[####....]` bars.
 - On a terminal the report never exceeds the window: lines that do not fit
   are cut with `…`, and `--live` also stops at the window's height. Piped
   output is never cut.
@@ -282,9 +284,9 @@ Behavior worth knowing:
   count as free. `All` plus `Outside processes` gives `In use`, the same
   figures as the bars at the top. Both rows are left out when you filter with
   a pattern, because the sums then cover only what matched.
-- The report uses the same frame as `jzr host status`: plain `+ - |`
-  characters where the output cannot show boxes, and cut to the window's
-  width on a terminal. A protected row ends with the reason, such as
+- The report uses the same frame as `jzr host status` on a terminal (plain
+  `+ - |` characters where it cannot show boxes, cut to the window's width),
+  and the same plain lines when piped. A protected row ends with the reason, such as
   `(system)` or `(this terminal)`.
 - `--kill` ticks nothing for you. Processes are first asked to exit; after 5
   seconds it asks whether to force-kill what is left (`--force` skips that

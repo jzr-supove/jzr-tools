@@ -114,29 +114,32 @@ def check_output(
 
 def report(result: ConversionResult) -> None:
     """Print the line for one file: stdout for work done, stderr otherwise."""
+    from jzr_tools import terminal
+
     if result.status == "planned":
         if result.command:
+            # A command line stays raw on a terminal too: people copy it.
             click.echo(shlex.join(result.command))
         else:
-            click.echo(f"{result.source} -> {result.target}")
+            terminal.echo_planned(result.source, result.target)
         if result.detail:
-            click.echo(f"note: {result.detail}", err=True)
+            terminal.echo_note(result.detail)
     elif result.status in _DONE:
         from jzr_tools.core.media import with_written_size
 
         detail = with_written_size(result.detail or "", result.target)
-        note = f" ({detail})" if detail else ""
-        click.echo(f"{result.source} -> {result.target}{note}")
+        terminal.echo_done(result.source, result.target, detail)
     elif result.status == "skipped":
-        click.echo(f"skip {result.source}: {result.detail}", err=True)
+        terminal.echo_skip(result.source, result.detail)
     else:
-        click.echo(f"fail {result.source}: {result.detail}", err=True)
+        terminal.echo_fail(result.source, result.detail)
 
 
 def summarize(label: str, counts: Counter[str]) -> None:
     """Print ``label: 2 converted, 1 failed`` and exit 1 if anything failed."""
-    summary = ", ".join(f"{count} {status}" for status, count in sorted(counts.items()))
-    click.echo(f"{label}: {summary}")
+    from jzr_tools import terminal
+
+    terminal.echo_summary(label, counts)
     if counts["failed"]:
         raise click.exceptions.Exit(1)
 

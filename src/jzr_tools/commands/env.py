@@ -7,6 +7,8 @@ from typing import NoReturn
 
 import click
 
+from jzr_tools.terminal import Terminal, echo_cards, echo_status
+
 _STDIN = "<stdin>"
 
 
@@ -55,7 +57,7 @@ def example_command(file: str, output: Path | None, overwrite: bool, copy: bool)
             _fail(f"{output} exists; add --overwrite to replace it.")
         _write(output, text.encode("utf-8"))
         count = len(text.splitlines())
-        click.echo(f"Wrote {count} {'key' if count == 1 else 'keys'} to {output}")
+        echo_status("ok", f"Wrote {count} {'key' if count == 1 else 'keys'} to {output}")
     else:
         click.echo(text, nl=False)
     if copy:
@@ -120,6 +122,25 @@ def compare_command(a: str, b: str, values: bool, as_json: bool) -> None:
             else [{"key": key, "a": left, "b": right} for key, left, right in changes],
         }
         click.echo(json.dumps(document, indent=2, ensure_ascii=False))
+    elif Terminal.detect().styled:
+        groups = [
+            (f"Only in {label} ({len(keys)})", [(key, "") for key in keys])
+            for label, keys in ((label_a, result.only_a), (label_b, result.only_b))
+            if keys
+        ]
+        if changes:
+            groups.append(
+                (
+                    f"Different values ({len(changes)})",
+                    [(key, f"{_shown(left)} -> {_shown(right)}") for key, left, right in changes],
+                )
+            )
+        if groups:
+            echo_cards(groups)
+        else:
+            count = len(last_values(entries_a))
+            keys = "key" if count == 1 else "keys"
+            echo_status("ok", f"Same keys in {label_a} and {label_b} ({count} {keys}).")
     else:
         lines: list[str] = []
         for label, keys in ((label_a, result.only_a), (label_b, result.only_b)):

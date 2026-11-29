@@ -14,7 +14,16 @@ from click.testing import CliRunner
 from jzr_tools.cli import app
 from jzr_tools.commands.host import render_status
 
-from host_fixtures import GIB, MIB, bar_fill, find_bars, make_bare, make_full
+from host_fixtures import (
+    FRAME_ENV,
+    GIB,
+    MIB,
+    PIPE_ENV,
+    bar_fill,
+    find_bars,
+    make_bare,
+    make_full,
+)
 
 runner = CliRunner()
 
@@ -115,7 +124,7 @@ def fake_sampler(*readings: object):
 
 def run_status(status, *args: str):
     with fake_sampler(status) as cls:
-        result = runner.invoke(app, ["host", "status", *args])
+        result = runner.invoke(app, ["host", "status", *args], env=FRAME_ENV)
     return result, cls
 
 
@@ -413,7 +422,7 @@ class LiveTests(unittest.TestCase):
         first = make_full(hostname="first-host")
         second = make_full(hostname="second-host")
         with fake_sampler(first, second, KeyboardInterrupt()) as cls:
-            result = runner.invoke(app, ["host", "status", *args])
+            result = runner.invoke(app, ["host", "status", *args], env=FRAME_ENV)
         return result, cls, first, second
 
     def test_ctrl_c_ends_the_loop_cleanly_with_both_readings_printed(self) -> None:
@@ -591,9 +600,8 @@ class RenderStatusTests(unittest.TestCase):
 
 class NoColorOnPipeTests(unittest.TestCase):
     def test_command_output_is_plain_when_stdout_is_not_a_terminal(self) -> None:
-        with mock.patch.dict("os.environ", {}, clear=False) as env:
-            env.pop("NO_COLOR", None)
-            result, _ = run_status(make_full(), "--detail")
+        with fake_sampler(make_full()):
+            result = runner.invoke(app, ["host", "status", "--detail"], env=PIPE_ENV)
 
         self.assertNotIn("\x1b", result.stdout)
 

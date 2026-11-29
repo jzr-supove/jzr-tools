@@ -6,6 +6,8 @@ import json
 
 import click
 
+from jzr_tools.terminal import Terminal, echo_cards
+
 
 @click.command(
     "timestamp",
@@ -93,6 +95,9 @@ def timestamp_command(
         (label, f"{zoned} ({zone.name})"),
         ("Relative", ts.relative_text(micros, current)),
     )
+    if Terminal.detect().styled:
+        echo_cards([("Timestamp", rows)])
+        return
     for name, text in rows:
         click.echo(f"{name:<14}{text}")
 

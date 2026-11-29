@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 import click
 
 from jzr_tools import __version__
+from jzr_tools.terminal import echo_skip, echo_status
 
 if TYPE_CHECKING:
     from jzr_tools.core.skill import Outcome, Target
@@ -142,7 +143,7 @@ def install(
 
     outcomes = _run(agent, project, dry_run, run, overwrite)
     if not dry_run and any(outcome.status in ("installed", "updated", "removed") for outcome in outcomes):
-        click.echo("Restart the agent, or start a new session, to use it.")
+        echo_status("info", "Restart the agent, or start a new session, to use it.")
     registered = _register(dry_run, client) if with_mcp else True
     _exit(outcomes, registered)
 
@@ -183,7 +184,7 @@ def _run(agent: str | None, project: bool, dry_run: bool, run, overwrite: bool) 
         targets = core.targets(home, agent=agent, project=folder)
         old_targets = core.old_targets(home, agent=agent, project=folder)
     except core.SkillError as error:
-        click.echo(f"error: {error}", err=True)
+        echo_status("fail", str(error), err=True, prefix="error: ")
         raise SystemExit(1) from None
 
     outcomes = []
@@ -198,17 +199,19 @@ def _report(outcome: Outcome, dry_run: bool, *, old: bool = False) -> Outcome:
     """Print the line for one outcome; an old skill that is not there gets none."""
     path = outcome.target.path
     if outcome.status == "refused":
-        click.echo(f"skip {path}: {outcome.detail}", err=True)
+        echo_skip(path, outcome.detail)
     elif outcome.status == "failed":
-        click.echo(f"error: {path}: {outcome.detail}", err=True)
+        echo_status("fail", f"{path}: {outcome.detail}", err=True, prefix="error: ")
     elif outcome.status == "foreign":
-        click.echo(f"note: {path} was not installed by jzr; it is left as it is")
+        echo_status("warn", f"{path} was not installed by jzr; it is left as it is", prefix="note: ")
     elif old:
         if outcome.status == "removed":
             verb = "would remove" if dry_run else "removed"
-            click.echo(f"{verb} the old {outcome.target.name} skill -> {_where(outcome)}")
+            line = f"{verb} the old {outcome.target.name} skill -> {_where(outcome)}"
+            echo_status("info" if dry_run else "ok", line)
     else:
-        click.echo(_line(outcome, dry_run))
+        done = not dry_run and outcome.status not in ("current", "absent")
+        echo_status("ok" if done else "info", _line(outcome, dry_run))
     return outcome
 
 
@@ -243,7 +246,7 @@ def _exit(outcomes: list[Outcome], mcp_ok: bool) -> None:
 
 
 def _fail(message: str) -> None:
-    click.echo(f"error: {message}", err=True)
+    echo_status("fail", message, err=True, prefix="error: ")
     raise SystemExit(1)
 
 
@@ -303,17 +306,17 @@ def _register_claude(server: list[str], dry_run: bool) -> bool:
     claude = shutil.which("claude")
     if claude is None:
         command = _shown(mcp_setup.add_command("claude", server))
-        click.echo(f"Claude Code is not on PATH; to register there, run: {command}")
+        echo_status("warn", f"Claude Code is not on PATH; to register there, run: {command}")
     elif dry_run:
-        click.echo(f"would run: {_shown(mcp_setup.add_command(claude, server))}")
+        echo_status("info", f"would run: {_shown(mcp_setup.add_command(claude, server))}")
     else:
         result = mcp_setup.register(claude, server)
         if result.status == "added":
-            click.echo("registered the jzr MCP server with Claude Code")
+            echo_status("ok", "registered the jzr MCP server with Claude Code")
         elif result.status == "exists":
-            click.echo("the jzr MCP server is already registered with Claude Code")
+            echo_status("info", "the jzr MCP server is already registered with Claude Code")
         else:
-            click.echo(f"error: Claude Code: {result.detail}", err=True)
+            echo_status("fail", f"Claude Code: {result.detail}", err=True, prefix="error: ")
             return False
     return True
 
@@ -332,16 +335,16 @@ def _run_client(  # noqa: PLR0913
     found = shutil.which(program)
     if found is None:
         if asked:
-            click.echo(f"{label} is not on PATH; {purpose}, run: {_shown(command(program))}")
+            echo_status("warn", f"{label} is not on PATH; {purpose}, run: {_shown(command(program))}")
         return True
     if dry_run:
-        click.echo(f"would run: {_shown(command(found))}")
+        echo_status("info", f"would run: {_shown(command(found))}")
         return True
     result = action(found)
     if result.status in said:
-        click.echo(said[result.status])
+        echo_status("ok" if result.status in ("added", "removed") else "info", said[result.status])
         return True
-    click.echo(f"error: {label}: {result.detail}", err=True)
+    echo_status("fail", f"{label}: {result.detail}", err=True, prefix="error: ")
     return False
 
 
@@ -380,16 +383,16 @@ def _unregister_claude(dry_run: bool) -> bool:
     claude = shutil.which("claude")
     if claude is None:
         command = _shown(mcp_setup.remove_command("claude"))
-        click.echo(f"Claude Code is not on PATH; to remove it there, run: {command}")
+        echo_status("warn", f"Claude Code is not on PATH; to remove it there, run: {command}")
     elif dry_run:
-        click.echo(f"would run: {_shown(mcp_setup.remove_command(claude))}")
+        echo_status("info", f"would run: {_shown(mcp_setup.remove_command(claude))}")
     else:
         result = mcp_setup.unregister(claude)
         if result.status == "removed":
-            click.echo("removed the jzr MCP server from Claude Code")
+            echo_status("ok", "removed the jzr MCP server from Claude Code")
         elif result.status == "absent":
-            click.echo("the jzr MCP server is not registered with Claude Code")
+            echo_status("info", "the jzr MCP server is not registered with Claude Code")
         else:
-            click.echo(f"error: Claude Code: {result.detail}", err=True)
+            echo_status("fail", f"Claude Code: {result.detail}", err=True, prefix="error: ")
             return False
     return True

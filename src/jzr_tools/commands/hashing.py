@@ -7,6 +7,8 @@ from pathlib import Path
 
 import click
 
+from jzr_tools.terminal import echo_fail, echo_status
+
 _ALGORITHMS = ("md5", "sha1", "sha256", "sha384", "sha512", "sha3-256", "sha3-512", "blake2b")
 
 
@@ -90,17 +92,17 @@ def hash_command(
                 results.append(("-", hashing.hash_stream(click.get_binary_stream("stdin"), algorithm)))
                 continue
             if not path.exists():
-                click.echo(f"fail {name}: not found", err=True)
+                echo_fail(name, "not found")
                 failed = True
                 continue
             if path.is_dir():
-                click.echo(f"fail {name}: is a folder", err=True)
+                echo_fail(name, "is a folder")
                 failed = True
                 continue
             try:
                 results.append((name, hashing.hash_file(path, algorithm)))
             except OSError as error:
-                click.echo(f"fail {name}: {error.strerror or error}", err=True)
+                echo_fail(name, error.strerror or error)
                 failed = True
 
     if expected is not None:
@@ -122,7 +124,7 @@ def hash_command(
                 )
             )
         else:
-            click.echo("OK" if match else "MISMATCH")
+            echo_status("ok", "OK") if match else echo_status("fail", "MISMATCH")
         if not match:
             raise click.exceptions.Exit(1)
         return
@@ -192,10 +194,11 @@ def _check(sum_file: Path, algorithm: str | None, *, as_json: bool) -> None:
         )
     else:
         for result in results:
+            kind = "ok" if result.status == "OK" else "fail"
             if result.status == "unreadable":
-                click.echo(f"{result.name}: unreadable ({result.detail})")
+                echo_status(kind, f"{result.name}: unreadable ({result.detail})")
             else:
-                click.echo(f"{result.name}: {result.status}")
+                echo_status(kind, f"{result.name}: {result.status}")
     bad = sum(result.status != "OK" for result in results)
     if bad:
         if not as_json:

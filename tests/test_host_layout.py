@@ -19,6 +19,7 @@ from jzr_tools.commands.host import render_status
 from jzr_tools.core.host import BatteryInfo, GpuInfo
 
 from host_fixtures import (
+    FRAME_ENV,
     bar_fill,
     display_width,
     find_bars,
@@ -772,7 +773,7 @@ class CommandEncodingTests(unittest.TestCase):
         runner = CliRunner(charset=charset)
         with mock.patch("jzr_tools.commands.host.StatusSampler") as cls:
             cls.return_value.sample.side_effect = [status or make_full()]
-            return runner.invoke(app, ["host", "status", *args])
+            return runner.invoke(app, ["host", "status", *args], env=FRAME_ENV)
 
     def test_utf8_output_uses_the_unicode_frame(self) -> None:
         result = self.run_status("utf-8")

@@ -9,6 +9,7 @@ from jzr_tools.core.windows_network import (
     PortExclusion, check_port_bindings, get_port_exclusions, is_windows,
     restart_hns as restart_hns_service,
 )
+from jzr_tools.terminal import echo_status, echo_table
 
 _PORT = click.IntRange(1, 65535)
 
@@ -66,9 +67,9 @@ def _echo_table(owners: list[PortOwner]) -> None:
         name = names[(port, protocol, pid)]
         table.append((str(port), protocol.upper(), pid_text, name, ", ".join(row)))
     widths = [max(len(row[column]) for row in table) for column in range(4)]
-    for row in table:
-        cells = [cell.ljust(width) for cell, width in zip(row, widths)]
-        click.echo("  ".join([*cells, row[4]]))
+    plain = ["  ".join([*(c.ljust(w) for c, w in zip(row, widths)), row[4]]) for row in table]
+    title = f"Listening ports ({len(table) - 1})"
+    echo_table(title, table[0], table[1:], plain, numeric={0, 2})
 
 
 def _owner_line(owner: PortOwner) -> str:
@@ -77,6 +78,22 @@ def _owner_line(owner: PortOwner) -> str:
     if owner.status and owner.status != "NONE":
         line += f" {owner.status}"
     return line
+
+
+def _echo_port(port: int, owners: list[PortOwner]) -> None:
+    """Every socket bound to one port: a table on a terminal, else a line each."""
+    rows = [
+        [
+            "?" if owner.pid is None else str(owner.pid),
+            owner.name,
+            owner.protocol.upper(),
+            f"{_host(owner.address)}:{owner.port}",
+            "" if owner.status in ("", "NONE") else owner.status,
+        ]
+        for owner in owners
+    ]
+    header = ["PID", "NAME", "PROTO", "ADDRESS", "STATE"]
+    echo_table(f"Port {port}", header, rows, [_owner_line(owner) for owner in owners], numeric={0})
 
 
 @click.group()
@@ -115,14 +132,14 @@ def show(ports: tuple[int, ...], udp: bool, as_json: bool) -> None:
         if found[0]:
             _echo_table(found[0])
         else:
-            click.echo("No listening ports found.")
+            echo_status("info", "No listening ports found.")
         return
 
     for port, owners in found.items():
-        if not owners:
-            click.echo(f"No visible processes using local port {port}.")
-        for owner in owners:
-            click.echo(_owner_line(owner))
+        if owners:
+            _echo_port(port, owners)
+        else:
+            echo_status("info", f"No visible processes using local port {port}.")
 
 
 # Registered twice on purpose: `jzr port kill` is the canonical path and
@@ -150,14 +167,14 @@ def killport(ports: tuple[int, ...], restart_hns: bool) -> None:
     failed = False
     for port, result in results.items():
         for pid in result.killed:
-            click.echo(f"Killed PID {pid} using port {port}.")
+            echo_status("ok", f"Killed PID {pid} using port {port}.")
         for error in result.errors:
             click.echo(error, err=True)
         failed = failed or bool(result.errors)
         for description in _describe_exclusions(exclusions[port]):
             click.echo(f"Port {port} is excluded for {description}.", err=True)
         if not result.killed and not result.errors and not exclusions[port]:
-            click.echo(f"No visible processes using local port {port}.")
+            echo_status("info", f"No visible processes using local port {port}.")
 
     excluded = [port for port, found in exclusions.items() if found]
     if excluded:

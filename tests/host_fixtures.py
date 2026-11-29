@@ -176,3 +176,11 @@ def bar_fill(cells: str, ascii: bool = False) -> int | None:
     if set(rest) - {empty}:
         return None
     return len(cells) - len(rest)
+
+
+# Environment for tests that run a host command through CliRunner and expect
+# its frame: act as a terminal (FORCE_COLOR) without colour codes (NO_COLOR).
+FRAME_ENV = {"FORCE_COLOR": "1", "NO_COLOR": "1", "JZR_PLAIN": None}
+
+# Environment with none of the output overrides set, whatever the caller has.
+PIPE_ENV = {"FORCE_COLOR": None, "NO_COLOR": None, "JZR_PLAIN": None}

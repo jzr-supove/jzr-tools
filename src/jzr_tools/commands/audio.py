@@ -35,6 +35,7 @@ from jzr_tools.commands._media import (
 )
 from jzr_tools.commands._trim import trim_command
 from jzr_tools.core.media import AUDIO_EXTENSIONS, AUDIO_FORMATS
+from jzr_tools.terminal import echo_cards, echo_done, echo_fail, echo_note, echo_status
 
 _PAIR_PATTERN = re.compile(r"^([a-z0-9]+)2([a-z0-9]+)$")
 
@@ -157,7 +158,7 @@ def _convert(
     if bitrate is not None:
         caveat = media.bitrate_caveat(target_extension)
         if caveat is not None:
-            click.echo(f"note: {caveat}", err=True)
+            echo_note(caveat)
 
     options = media.AudioOptions(bitrate=bitrate)
 
@@ -413,7 +414,7 @@ def tags(
 
     def fail(path: Path, error: Exception) -> None:
         nonlocal failed
-        click.echo(f"fail {path}: {error}", err=True)
+        echo_fail(path, error)
         failed = True
 
     if export_cover is not None:
@@ -422,7 +423,7 @@ def tags(
         except core.TagError as error:
             fail(files[0], error)
         else:
-            click.echo(f"{files[0]} -> {export_cover}")
+            echo_done(files[0], export_cover)
     elif changes:
         edit = core.TagEdit(
             values=values,
@@ -438,7 +439,7 @@ def tags(
             except core.TagError as error:
                 fail(path, error)
             else:
-                click.echo(f"updated {path}")
+                echo_status("ok", f"updated {path}")
     else:
         _print_tags(files, as_json=as_json, fail=fail)
 
@@ -476,12 +477,7 @@ def _print_tags(files: tuple[Path, ...], *, as_json: bool, fail: Callable[[Path,
             count = len(found.lyrics.splitlines())
             rows.append(("lyrics", f"{count} line" if count == 1 else f"{count} lines"))
 
-        width = max(len(label) for label, _ in rows)
-        if printed:
-            click.echo()
-        click.echo(str(path))
-        for label, value in rows:
-            click.echo(f"  {label.ljust(width)}  {value}")
+        echo_cards([(path, rows)], paths=True, gap_before=printed)
         printed = True
 
     if as_json:

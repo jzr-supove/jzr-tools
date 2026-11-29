@@ -9,6 +9,14 @@ from typing import TYPE_CHECKING, Sequence
 import click
 
 from jzr_tools.commands._batch import compile_pattern
+from jzr_tools.terminal import (
+    Terminal,
+    echo_done,
+    echo_fail,
+    echo_planned,
+    echo_skip,
+    echo_status,
+)
 
 if TYPE_CHECKING:
     from jzr_tools.core.rename import RenameItem
@@ -192,7 +200,8 @@ def rename(
                 err=True,
             )
         else:
-            click.echo(_summary(counts, applied=apply))
+            kind = "fail" if counts["failed"] else "ok" if apply else "info"
+            echo_status(kind, _summary(counts, applied=apply))
 
     if interrupted:
         raise click.exceptions.Exit(130)
@@ -205,15 +214,20 @@ def _files(count: int) -> str:
 
 
 def _report(item: RenameItem, *, verbose: bool) -> None:
-    if item.status in ("rename", "renamed"):
-        note = f" ({item.detail})" if item.detail else ""
-        click.echo(f"{item.source} -> {item.target.name}{note}")
+    if item.status == "renamed":
+        echo_done(item.source, item.target.name, item.detail or "")
+    elif item.status == "rename":
+        echo_planned(item.source, item.target.name, item.detail or "")
     elif item.status == "skipped":
-        click.echo(f"skip {item.source}: {item.detail}", err=True)
+        echo_skip(item.source, item.detail)
     elif item.status == "failed":
-        click.echo(f"fail {item.source}: {item.detail}", err=True)
+        echo_fail(item.source, item.detail)
     elif verbose:
-        click.echo(f"same {item.source}")
+        term = Terminal.detect()
+        if term.styled:
+            echo_status("info", f"same {term.path(item.source)}")
+        else:
+            click.echo(f"same {item.source}")
 
 
 def _summary(counts: Counter[str], *, applied: bool) -> str:

@@ -111,25 +111,39 @@ def draw_frame(
     return "\n".join(out) + "\n"
 
 
-def _output_encoding() -> str:
-    return getattr(sys.stdout, "encoding", None) or "ascii"
+def draw_plain(sections: Sequence[tuple[str, Sequence[str]]]) -> str:
+    """Write titled sections as lines: each title, then its rows indented two spaces.
+
+    This is the form for output that is not a terminal, so it has no frame,
+    no colour and no cutting to a width.
+    """
+    out: list[str] = []
+    for title, rows in sections:
+        out.append(title)
+        out += [f"  {row}".rstrip() for row in rows]
+    return "\n".join(out) + "\n"
 
 
-def _can_write(text: str) -> bool:
+def _output_encoding(err: bool = False) -> str:
+    stream = sys.stderr if err else sys.stdout
+    return getattr(stream, "encoding", None) or "ascii"
+
+
+def _can_write(text: str, err: bool = False) -> bool:
     try:
-        text.encode(_output_encoding())
+        text.encode(_output_encoding(err))
     except (UnicodeEncodeError, LookupError):
         return False
     return True
 
 
-def writable(text: str) -> str:
+def writable(text: str, *, err: bool = False) -> str:
     """Replace what the output encoding cannot represent, so printing never fails.
 
     Each replacement takes the columns of what it replaces, so the frame
-    stays straight.
+    stays straight. ``err`` checks stderr's encoding instead of stdout's.
     """
-    if _can_write(text):
+    if _can_write(text, err):
         return text
 
     def stand_in(char: str) -> str:
@@ -137,7 +151,7 @@ def writable(text: str) -> str:
             return " "
         return "?" * display_width(char)
 
-    return "".join(char if _can_write(char) else stand_in(char) for char in text)
+    return "".join(char if _can_write(char, err) else stand_in(char) for char in text)
 
 
 def use_color() -> bool:

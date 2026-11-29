@@ -42,6 +42,7 @@ from jzr_tools.core.media import (
     VIDEO_QUALITIES,
     VIDEO_TARGETS,
 )
+from jzr_tools.terminal import echo_note
 
 _PAIR_PATTERN = re.compile(r"^([a-z0-9]+)2([a-z0-9]+)$")
 # What `convert --to` takes: containers, audio formats and gif.
@@ -228,7 +229,7 @@ def _convert(
         if bitrate is not None:
             caveat = media.bitrate_caveat(target_extension)
             if caveat is not None:
-                click.echo(f"note: {caveat}", err=True)
+                echo_note(caveat)
         audio_options = media.AudioOptions(bitrate=bitrate)
 
         def plan(info: media.MediaInfo) -> media.Plan:
@@ -489,7 +490,7 @@ def compress(
             for line in outcome.commands:
                 click.echo(shlex.join(line))
             if result.detail:
-                click.echo(f"note: {result.detail}", err=True)
+                echo_note(result.detail)
         else:
             report(result)
 
