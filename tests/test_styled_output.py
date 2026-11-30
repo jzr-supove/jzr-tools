@@ -476,12 +476,11 @@ class TimeAndTokenStyledTests(Styled):
                 piped = self.piped(args, env=env)
                 last = f"signature {word}\n"
                 self.assertTrue(piped.stdout.endswith(last))
-                self.expect(
-                    self.styled(args, env=env),
-                    piped.stdout[: -len(last)] + T.status(mark, f"signature {word}") + "\n",
-                    piped.stderr,
-                    code,
-                )
+                # The cards above the line are pinned in test_styled_gaps.
+                styled = self.styled(args, env=env)
+                self.assertTrue(styled.stdout.endswith(T.status(mark, f"signature {word}") + "\n"))
+                self.assertEqual(piped.stderr, styled.stderr)
+                self.assertEqual(code, styled.exit_code)
 
 
 class FfmpegStyledTests(Styled):

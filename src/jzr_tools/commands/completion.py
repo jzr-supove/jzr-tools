@@ -291,7 +291,7 @@ def _run(shell: str | None, dry_run: bool, *, installing: bool) -> None:
     for index, target in enumerate(targets):
         if index:
             click.echo()
-        click.echo(_shell_line(target))
+        echo_status("info", _shell_line(target))
         try:
             _one(core, target, home, dry_run, installing)
         except core.CompletionError as error:

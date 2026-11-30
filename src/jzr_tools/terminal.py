@@ -272,6 +272,27 @@ def echo_fail(subject: str | os.PathLike[str], detail: object) -> None:
         click.echo(f"fail {subject}: {detail}", err=True)
 
 
+def echo_result(
+    kind: str,
+    source: str | os.PathLike[str],
+    target: str | os.PathLike[str] | None = None,
+    detail: str = "",
+    *,
+    plain: str,
+    err: bool = True,
+) -> None:
+    """A result line (``ok``, ``skip`` or ``fail``) on a terminal, else ``plain`` as it is.
+
+    For commands whose plain line has its own long-standing form, such as
+    ``wrote FILE (...)`` or ``FILE: reason``.
+    """
+    term = Terminal.detect(err=err)
+    if term.styled:
+        _echo(term.result(kind, source, target, detail), term, err=err)
+    else:
+        click.echo(plain, err=err)
+
+
 def echo_note(text: object) -> None:
     """``note: text`` on stderr."""
     term = Terminal.detect(err=True)

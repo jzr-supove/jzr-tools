@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 import click
 
 from jzr_tools import __version__
-from jzr_tools.terminal import echo_skip, echo_status
+from jzr_tools.terminal import echo_skip, echo_status, echo_table
 
 if TYPE_CHECKING:
     from jzr_tools.core.skill import Outcome, Target
@@ -52,9 +52,12 @@ def skill(name: str | None, show_path: bool) -> None:
         if show_path:
             click.echo(str(core.skills_dir()))
             return
-        for each in core.SKILL_NAMES:
-            click.echo(f"{each}: {_description(core.files(core.source_dir(each))['SKILL.md'])}")
-        click.echo("Print one with: jzr agent skill NAME")
+        rows = [
+            [each, _description(core.files(core.source_dir(each))["SKILL.md"])]
+            for each in core.SKILL_NAMES
+        ]
+        echo_table("Skills", ["Name", "Description"], rows, [f"{n}: {d}" for n, d in rows])
+        echo_status("info", "Print one with: jzr agent skill NAME")
         return
     try:
         folder = core.source_dir(name)

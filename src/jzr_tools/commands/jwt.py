@@ -7,7 +7,7 @@ from pathlib import Path
 
 import click
 
-from jzr_tools.terminal import echo_status
+from jzr_tools.terminal import Terminal, echo_cards, echo_status
 
 _NOT_CHECKED = (
     "signature not checked (give --secret-env or --secret-file to check an HMAC signature)"
@@ -62,7 +62,7 @@ def jwt_command(
     try:
         decoded = jwtc.decode(_stdin_text() if token in (None, "-") else token)
     except jwtc.JwtError as error:
-        click.echo(str(error), err=True)
+        echo_status("fail", str(error), err=True)
         raise click.exceptions.Exit(1) from None
 
     claims = jwtc.time_claims(decoded.payload, timestamp.now())
@@ -82,6 +82,24 @@ def jwt_command(
             "signature": signature,
         }
         click.echo(json.dumps(document, indent=2, ensure_ascii=False))
+    elif Terminal.detect().styled:
+        echo_cards(
+            [
+                ("Header", _card_rows(decoded.header)),
+                ("Payload", _card_rows(decoded.payload)),
+                ("Times", [(claim.name, _claim_text(claim)) for claim in claims]),
+            ]
+        )
+        exp, _iat, nbf = claims
+        if exp.status == "expired":
+            echo_status("fail", "token expired")
+        if nbf.status == "not yet valid":
+            echo_status("warn", "not yet valid")
+        if signature != "not checked":
+            if signature == "valid":
+                echo_status("ok", "signature valid")
+            else:
+                echo_status("fail", "signature INVALID")
     else:
         click.echo("Header")
         click.echo(json.dumps(decoded.header, indent=2, ensure_ascii=False))
@@ -98,10 +116,10 @@ def jwt_command(
                 echo_status("fail", "signature INVALID")
 
     if secret is None:
-        click.echo(_NOT_CHECKED, err=True)
+        echo_status("warn", _NOT_CHECKED, err=True)
     failed = False
     if check_error is not None:
-        click.echo(check_error, err=True)
+        echo_status("fail", check_error, err=True)
         failed = True
     if signature == "invalid":
         failed = True
@@ -117,7 +135,7 @@ def jwt_command(
             if applies
         ]
         if reasons:
-            click.echo(f"not valid: {', '.join(reasons)}", err=True)
+            echo_status("fail", f"not valid: {', '.join(reasons)}", err=True)
             failed = True
     if failed:
         raise click.exceptions.Exit(1)
@@ -161,18 +179,36 @@ def _stdin_text() -> str:
     return stream.read().decode("utf-8", errors="replace")
 
 
+def _card_rows(claims: dict) -> list[tuple[str, str]]:
+    """One row per top-level key: strings as they are, anything else as compact JSON."""
+    import json
+
+    if not claims:
+        return [("(empty)", "")]
+    return [
+        (str(key), value if isinstance(value, str) else json.dumps(value, ensure_ascii=False))
+        for key, value in claims.items()
+    ]
+
+
 def _claim_line(claim) -> str:  # noqa: ANN001 - core.jwt.Claim
+    line = _claim_text(claim)
+    if claim.present and claim.problem != "not a number" and claim.status:
+        return f"{claim.name}  {line}   {claim.status}"
+    return f"{claim.name}  {line}"
+
+
+def _claim_text(claim) -> str:  # noqa: ANN001 - core.jwt.Claim
+    """What a time claim says, without its name or status."""
     import json
 
     if not claim.present:
-        return f"{claim.name}  not present"
+        return "not present"
     if claim.problem == "not a number":
-        return f"{claim.name}  {json.dumps(claim.value, ensure_ascii=False)} (not a number)"
+        return f"{json.dumps(claim.value, ensure_ascii=False)} (not a number)"
     if claim.problem == "out of range":
-        line = f"{claim.name}  {json.dumps(claim.value)} (out of range)"
-    else:
-        line = f"{claim.name}  {claim.utc} ({claim.relative})"
-    return f"{line}   {claim.status}" if claim.status else line
+        return f"{json.dumps(claim.value)} (out of range)"
+    return f"{claim.utc} ({claim.relative})"
 
 
 def _claim_json(claim) -> dict | None:  # noqa: ANN001 - core.jwt.Claim

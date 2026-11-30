@@ -343,7 +343,9 @@ def convert_command(
         if destination is not None:
             _write_new(Path(destination), result.data)
     except (_Failed, dataconv.ConvertError) as error:
-        click.echo(f"{label}: {error}", err=True)
+        from jzr_tools.terminal import echo_result
+
+        echo_result("fail", label, detail=str(error), plain=f"{label}: {error}")
         raise click.exceptions.Exit(1) from None
 
     if destination is None:
@@ -353,10 +355,16 @@ def convert_command(
     else:
         from jzr_tools.core.media import with_written_size
 
+        from jzr_tools.terminal import echo_result
+
         summary = with_written_size(result.summary or "", destination)
-        click.echo(f"wrote {destination}{f' ({summary})' if summary else ''}", err=True)
-    for note in result.notes:
-        click.echo(f"note: {note}", err=True)
+        plain = f"wrote {destination}{f' ({summary})' if summary else ''}"
+        echo_result("ok", label, destination, summary, plain=plain)
+    if result.notes:
+        from jzr_tools.terminal import echo_note
+
+        for note in result.notes:
+            echo_note(note)
 
 
 def _same_path(first: Path, second: Path) -> bool:

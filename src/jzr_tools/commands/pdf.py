@@ -770,7 +770,9 @@ def text(
     from jzr_tools.core.pdfdoc import PdfError, open_checked, parse_pages
 
     def fail(message: str) -> None:
-        click.echo(f"{file}: {message}", err=True)
+        from jzr_tools.terminal import echo_result
+
+        echo_result("fail", file, detail=message, plain=f"{file}: {message}")
         raise SystemExit(1)
 
     try:
