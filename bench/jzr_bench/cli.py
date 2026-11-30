@@ -11,7 +11,9 @@ from .tasks import HELD_OUT, TASKS
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="bench/run.py", description="Claude Code with and without jzr.")
+    parser = argparse.ArgumentParser(
+        prog="bench/run.py", description="Claude Code with and without jzr."
+    )
     sub = parser.add_subparsers(dest="command", required=True)
 
     run = sub.add_parser("run", help="run tasks in every arm and write a results folder")
@@ -20,20 +22,33 @@ def build_parser() -> argparse.ArgumentParser:
         default=",".join(name for name in TASKS if name not in HELD_OUT),
         help="comma-separated (default: %(default)s; held out: " + ",".join(sorted(HELD_OUT)) + ")",
     )
-    run.add_argument("--arms", default=",".join(ARMS), help="comma-separated (default: %(default)s)")
+    run.add_argument(
+        "--arms", default=",".join(ARMS), help="comma-separated (default: %(default)s)"
+    )
     run.add_argument(
         "--bare-arms",
         default="",
         help="arms to run also on the bare machine: no ffmpeg, ImageMagick and the like, stock Python (default: none)",
     )
-    run.add_argument("--runs", type=int, default=3, help="rounds: runs per task and arm (default: %(default)s)")
-    run.add_argument("--model", default="sonnet", help="passed to claude --model (default: %(default)s)")
+    run.add_argument(
+        "--runs", type=int, default=3, help="rounds: runs per task and arm (default: %(default)s)"
+    )
+    run.add_argument(
+        "--model", default="sonnet", help="passed to claude --model (default: %(default)s)"
+    )
     run.add_argument("--max-turns", type=int, default=30, help="default: %(default)s")
-    run.add_argument("--timeout", type=float, default=600, help="seconds per run (default: %(default)s)")
-    run.add_argument("--max-cost-usd", type=float, default=5.0, help="stop before the next run once reached")
+    run.add_argument(
+        "--timeout", type=float, default=600, help="seconds per run (default: %(default)s)"
+    )
+    run.add_argument(
+        "--max-cost-usd", type=float, default=5.0, help="stop before the next run once reached"
+    )
     run.add_argument("--seed", type=int, default=0, help="seeds the arm order of each round")
     run.add_argument("--out", help="results folder (default: bench/results/<UTC time>)")
-    run.add_argument("--sandbox-dir", help="where run sandboxes go (default: /var/tmp, else the system temp folder)")
+    run.add_argument(
+        "--sandbox-dir",
+        help="where run sandboxes go (default: /var/tmp, else the system temp folder)",
+    )
     run.add_argument(
         "--shared-tmp",
         action="store_true",
@@ -41,7 +56,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     run.add_argument("--claude", help="the claude executable (default: claude on PATH)")
     run.add_argument("--keep-sandboxes", action="store_true", help="keep each run's sandbox folder")
-    run.add_argument("--dry-run", action="store_true", help="show the plan and the first command, run nothing")
+    run.add_argument(
+        "--dry-run", action="store_true", help="show the plan and the first command, run nothing"
+    )
 
     report = sub.add_parser(
         "report",
@@ -65,11 +82,17 @@ def main(argv: list[str] | None = None) -> int:
         from .runner import combined_summary, write_summary
 
         folders = [Path(folder) for folder in args.folders]
-        missing = [folder / "runs.jsonl" for folder in folders if not (folder / "runs.jsonl").is_file()]
+        missing = [
+            folder / "runs.jsonl" for folder in folders if not (folder / "runs.jsonl").is_file()
+        ]
         if missing:
             print(f"error: {', '.join(str(path) for path in missing)} not found", file=sys.stderr)
             return 2
-        text = write_summary(folders[0]).read_text() if len(folders) == 1 else combined_summary(folders)
+        text = (
+            write_summary(folders[0]).read_text()
+            if len(folders) == 1
+            else combined_summary(folders)
+        )
         if args.out:
             Path(args.out).write_text(text)
         print(text)

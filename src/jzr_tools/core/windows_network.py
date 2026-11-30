@@ -28,8 +28,13 @@ def is_windows() -> bool:
 def _run(command: list[str], *, timeout: int = 10) -> str:
     try:
         result = subprocess.run(
-            command, capture_output=True, text=True, errors="replace",
-            check=True, timeout=timeout, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            command,
+            capture_output=True,
+            text=True,
+            errors="replace",
+            check=True,
+            timeout=timeout,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
     except subprocess.CalledProcessError as exc:
         detail = (exc.stderr or exc.stdout or "").strip()
@@ -50,10 +55,17 @@ def get_port_exclusions(port: int) -> list[PortExclusion]:
     matches = []
     for family in ("ipv4", "ipv6"):
         for protocol in ("tcp", "udp"):
-            output = _run([
-                "netsh", "interface", family, "show", "excludedportrange",
-                f"protocol={protocol}", "store=active",
-            ])
+            output = _run(
+                [
+                    "netsh",
+                    "interface",
+                    family,
+                    "show",
+                    "excludedportrange",
+                    f"protocol={protocol}",
+                    "store=active",
+                ]
+            )
             if not re.search(r"(?m)^\s*-{2,}\s+-{2,}\s*$", output):
                 raise RuntimeError(f"Cannot parse {family} {protocol} port exclusions from netsh.")
             for row in re.finditer(r"(?m)^\s*(\d+)\s+(\d+)[ \t]*(\*)?[ \t]*\r?$", output):
@@ -102,4 +114,6 @@ def check_port_bindings(port: int) -> None:
                     if kind == socket.SOCK_STREAM:
                         probe.listen(1)
             except OSError as exc:
-                raise RuntimeError(f"Port {port} still cannot bind on {address} ({protocol}): {exc}") from exc
+                raise RuntimeError(
+                    f"Port {port} still cannot bind on {address} ({protocol}): {exc}"
+                ) from exc

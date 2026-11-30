@@ -270,7 +270,9 @@ class SplitCommandTests(unittest.TestCase):
             ["git", "commit", "-m", "two words", "and more"],
         )
 
-    @unittest.skipUnless(POSIX, "single quotes are quotes only for POSIX shells; see test_bind_windows")
+    @unittest.skipUnless(
+        POSIX, "single quotes are quotes only for POSIX shells; see test_bind_windows"
+    )
     def test_quotes_group_words_in_a_single_part(self) -> None:
         self.assertEqual(
             _bindings().split_command(["git commit -m 'two words' \"and more\""]),
@@ -333,11 +335,7 @@ class RunTests(unittest.TestCase):
     def test_arguments_with_spaces_and_option_lookalikes_arrive_intact(self) -> None:
         awkward = ["two words", "--help", "-h", "--version", "-", "--", "a=b c", "$HOME", "*", ""]
         # Compare inside the child so no output capture is needed.
-        code = (
-            "import sys; "
-            f"expected = {awkward!r}; "
-            "sys.exit(0 if sys.argv[1:] == expected else 9)"
-        )
+        code = f"import sys; expected = {awkward!r}; sys.exit(0 if sys.argv[1:] == expected else 9)"
         self.assertEqual(_bindings().run(_py(code, *awkward)), 0)
 
     def test_child_output_is_inherited_by_the_parent(self) -> None:
@@ -345,7 +343,9 @@ class RunTests(unittest.TestCase):
             "import json, sys; from jzr_tools.core import bindings; "
             "sys.exit(bindings.run(json.loads(sys.argv[1])))"
         )
-        child = _py("import sys; print('hello from child'); print('oops', file=sys.stderr); sys.exit(5)")
+        child = _py(
+            "import sys; print('hello from child'); print('oops', file=sys.stderr); sys.exit(5)"
+        )
         env = os.environ.copy()
         env["PYTHONPATH"] = str(SRC_PATH)
         proc = subprocess.run(

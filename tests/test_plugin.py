@@ -77,26 +77,34 @@ def _json(files: dict[str, bytes], name: str) -> dict:
 
 
 class PluginFilesTests(unittest.TestCase):
-    def test_the_keys_are_the_marketplace_the_manifest_and_a_copy_of_every_file_of_every_skill(self) -> None:
+    def test_the_keys_are_the_marketplace_the_manifest_and_a_copy_of_every_file_of_every_skill(
+        self,
+    ) -> None:
         files = _plugin().plugin_files(SAMPLE_SKILL, "9.8.7")
 
         self.assertEqual(set(files), {MARKETPLACE, PLUGIN_JSON, *SAMPLE_SKILL_FILES})
         self.assertIn("plugins/jzr/skills/jzr-media/reference/video.md", files)
         self.assertIn("plugins/jzr/skills/jzr-system/SKILL.md", files)
 
-    def test_each_skill_has_its_own_folder_and_there_is_no_folder_for_the_old_single_skill(self) -> None:
+    def test_each_skill_has_its_own_folder_and_there_is_no_folder_for_the_old_single_skill(
+        self,
+    ) -> None:
         files = _plugin().plugin_files(SAMPLE_SKILL, "9.8.7")
 
         folders = {name.split("/")[3] for name in files if name.startswith(SKILLS_ROOT)}
         self.assertEqual(folders, set(SKILL_NAMES))
-        self.assertFalse([name for name in files if name.startswith(SKILLS_ROOT + "jzr/")], sorted(files))
+        self.assertFalse(
+            [name for name in files if name.startswith(SKILLS_ROOT + "jzr/")], sorted(files)
+        )
         self.assertNotIn(SKILLS_ROOT + "SKILL.md", files)
 
     def test_a_file_goes_to_the_folder_of_the_skill_it_belongs_to(self) -> None:
         files = _plugin().plugin_files(SAMPLE_SKILL, "9.8.7")
 
         self.assertEqual(files[skill_file("jzr-pdf", "reference/pdf.md")], b"# jzr pdf\n")
-        self.assertEqual(files[skill_file("jzr-data", "reference/tools.md")], b"# jzr top-level commands\n")
+        self.assertEqual(
+            files[skill_file("jzr-data", "reference/tools.md")], b"# jzr top-level commands\n"
+        )
         self.assertNotIn(skill_file("jzr-pdf", "reference/image.md"), files)
 
     def test_every_value_is_bytes_with_lf_endings_only(self) -> None:
@@ -122,8 +130,17 @@ class PluginFilesTests(unittest.TestCase):
 
         self.assertEqual(
             list(manifest),
-            ["name", "version", "description", "author", "homepage", "repository",
-             "license", "keywords", "mcpServers"],
+            [
+                "name",
+                "version",
+                "description",
+                "author",
+                "homepage",
+                "repository",
+                "license",
+                "keywords",
+                "mcpServers",
+            ],
         )
         self.assertEqual(manifest["name"], "jzr")
         self.assertEqual(manifest["version"], "9.8.7")
@@ -222,7 +239,8 @@ class PluginFollowsThePackageTests(unittest.TestCase):
             with self.subTest(skill=skill):
                 self.assertIn(skill_file(skill, "SKILL.md"), copied)
                 self.assertTrue(
-                    any(name.startswith(skill_file(skill, "reference/")) for name in copied), sorted(copied)
+                    any(name.startswith(skill_file(skill, "reference/")) for name in copied),
+                    sorted(copied),
                 )
 
     def test_nothing_is_copied_to_the_folder_of_the_old_single_skill(self) -> None:
@@ -268,13 +286,17 @@ class CommittedPluginTests(unittest.TestCase):
             if path.is_file() and "__pycache__" not in path.parts
         }
 
-        self.assertEqual(present, {name for name in expected if name.startswith("plugins/")}, REGENERATE)
+        self.assertEqual(
+            present, {name for name in expected if name.startswith("plugins/")}, REGENERATE
+        )
 
     def test_the_folder_of_the_old_single_skill_is_gone(self) -> None:
         self.assertFalse((PROJECT_ROOT / "plugins" / "jzr" / "skills" / "jzr").exists(), REGENERATE)
         for skill in SKILL_NAMES:
             with self.subTest(skill=skill):
-                self.assertTrue((PROJECT_ROOT / skill_file(skill, "SKILL.md")).is_file(), REGENERATE)
+                self.assertTrue(
+                    (PROJECT_ROOT / skill_file(skill, "SKILL.md")).is_file(), REGENERATE
+                )
 
 
 class PluginWriteTests(unittest.TestCase):
@@ -294,7 +316,9 @@ class PluginWriteTests(unittest.TestCase):
     def test_write_creates_every_file_under_the_given_root_and_lists_them(self) -> None:
         changed = _plugin().write(self.root, self.files)
 
-        self.assertEqual({Path(p).resolve() for p in changed}, {(self.root / n).resolve() for n in self.files})
+        self.assertEqual(
+            {Path(p).resolve() for p in changed}, {(self.root / n).resolve() for n in self.files}
+        )
         for name, content in self.files.items():
             with self.subTest(file=name):
                 self.assertEqual((self.root / name).read_bytes(), content)
@@ -303,7 +327,8 @@ class PluginWriteTests(unittest.TestCase):
         _plugin().write(self.root, self.files)
         before = {
             path.name: (path.read_bytes(), path.stat().st_mtime_ns)
-            for path in self.root.rglob("*") if path.is_file()
+            for path in self.root.rglob("*")
+            if path.is_file()
         }
 
         changed = _plugin().write(self.root, self.files)
@@ -311,7 +336,8 @@ class PluginWriteTests(unittest.TestCase):
         self.assertEqual(changed, [])
         after = {
             path.name: (path.read_bytes(), path.stat().st_mtime_ns)
-            for path in self.root.rglob("*") if path.is_file()
+            for path in self.root.rglob("*")
+            if path.is_file()
         }
         self.assertEqual(after, before)
 
@@ -356,7 +382,9 @@ class PluginWriteTests(unittest.TestCase):
     def test_a_skill_that_is_no_longer_built_loses_all_its_files(self) -> None:
         _plugin().write(self.root, self.files)
         fewer = {
-            name: content for name, content in self.files.items() if not name.startswith(SKILLS_ROOT + "jzr-pdf/")
+            name: content
+            for name, content in self.files.items()
+            if not name.startswith(SKILLS_ROOT + "jzr-pdf/")
         }
         self.assertLess(len(fewer), len(self.files))
 
@@ -457,7 +485,11 @@ class GeneratorScriptTests(unittest.TestCase):
         done = self.run_script()
 
         self.assertEqual(done.returncode, 0, done.stderr)
-        names = [MARKETPLACE, PLUGIN_JSON, *(skill_file(skill, "SKILL.md") for skill in SKILL_NAMES)]
+        names = [
+            MARKETPLACE,
+            PLUGIN_JSON,
+            *(skill_file(skill, "SKILL.md") for skill in SKILL_NAMES),
+        ]
         for name in names:
             with self.subTest(file=name):
                 self.assertTrue((self.repo / name).is_file(), done.stdout + done.stderr)
@@ -477,7 +509,9 @@ class GeneratorScriptTests(unittest.TestCase):
             with self.subTest(file=name):
                 self.assertEqual((self.repo / name).read_bytes(), content)
 
-    def test_it_deletes_the_old_single_skill_and_stale_files_from_the_plugin_and_the_packaged_skills(self) -> None:
+    def test_it_deletes_the_old_single_skill_and_stale_files_from_the_plugin_and_the_packaged_skills(
+        self,
+    ) -> None:
         (self.repo / "pyproject.toml").write_text('[project]\nname = "x"\n', encoding="utf-8")
         skills = self.repo / "src" / "jzr_tools" / "data" / "skill"
         stale = [

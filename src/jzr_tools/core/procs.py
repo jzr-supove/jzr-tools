@@ -224,9 +224,7 @@ def snapshot() -> list[Proc]:
     return found
 
 
-def _windows_protection(
-    pid: int, name: str, exe: str, user: str, me: str, root: bool
-) -> str:
+def _windows_protection(pid: int, name: str, exe: str, user: str, me: str, root: bool) -> str:
     """Decide protection on Windows.
 
     A process whose owner cannot be read belongs to the system or a service,

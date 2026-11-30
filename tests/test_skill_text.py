@@ -70,9 +70,16 @@ _needs_known_click = unittest.skipUnless(
 
 # Commands that take files or other sources: the examples must show more than one way to call them.
 SOURCE_COMMANDS = {
-    "image convert", "image compress", "image resize",
-    "video convert", "video compress", "video trim", "video gif",
-    "audio convert", "audio trim", "audio tags",
+    "image convert",
+    "image compress",
+    "image resize",
+    "video convert",
+    "video compress",
+    "video trim",
+    "video gif",
+    "audio convert",
+    "audio trim",
+    "audio tags",
     "file rename",
 }
 
@@ -121,7 +128,16 @@ def _stem(names: tuple[str, ...]) -> str:
 
 # The Rules section of SKILL.md explains these for every batch command, so the list leaves them out.
 SHARED_OPTIONS = frozenset(
-    {"--dir", "--pattern", "--recursive", "--output", "--outdir", "--overwrite", "--dry-run", "--help"}
+    {
+        "--dir",
+        "--pattern",
+        "--recursive",
+        "--output",
+        "--outdir",
+        "--overwrite",
+        "--dry-run",
+        "--help",
+    }
 )
 # Click's own words for numbers; the list shortens each of them to N.
 NUMERIC_METAVARS = frozenset({"INTEGER", "INTEGER RANGE", "FLOAT", "FLOAT RANGE"})
@@ -142,7 +158,9 @@ def _own_items(command: click.Command, ctx: click.Context) -> list[str]:
         record = param.get_help_record(ctx)
         if param.hidden or record is None:
             continue
-        longest = max((n for n in (*param.opts, *param.secondary_opts) if n.startswith("--")), key=len)
+        longest = max(
+            (n for n in (*param.opts, *param.secondary_opts) if n.startswith("--")), key=len
+        )
         if longest in SHARED_OPTIONS:
             continue
         # The record reads "-s, --size SIZE": the metavar follows the last name.
@@ -208,8 +226,20 @@ class EntriesTests(SkillTextCase):
 
     def test_the_real_tree_has_the_commands_the_skill_must_cover(self) -> None:
         paths = {" ".join(entry.names) for entry in _text().entries()}
-        for path in ("image compress", "video gif", "audio tags", "file rename", "uuid", "hash", "jwt",
-                     "random int", "host status", "port kill", "bind add", "completion install"):
+        for path in (
+            "image compress",
+            "video gif",
+            "audio tags",
+            "file rename",
+            "uuid",
+            "hash",
+            "jwt",
+            "random int",
+            "host status",
+            "port kill",
+            "bind add",
+            "completion install",
+        ):
             self.assertIn(path, paths)
 
     def test_hidden_commands_and_the_left_out_names_never_appear(self) -> None:
@@ -228,7 +258,9 @@ class EntriesTests(SkillTextCase):
         self.assertTrue((Path(self.config.name) / "bindings.json").is_file())
 
         self.assertFalse(any(entry.names[0] == "mybinding" for entry in module.entries()))
-        self.assertNotIn("mybinding", module.command_map(sorted({e.group for e in module.entries()})))
+        self.assertNotIn(
+            "mybinding", module.command_map(sorted({e.group for e in module.entries()}))
+        )
 
     def test_path_property_joins_the_names_and_group_is_the_reference_stem(self) -> None:
         for entry in _text().entries():
@@ -277,7 +309,9 @@ class HelpTextTests(SkillTextCase):
                 widest = max(widest, len(line))
                 self.assertLessEqual(len(line), 88, line)
         if widest <= 80:
-            self.skipTest("no command help is wider than 80 columns, so the width cannot be told apart")
+            self.skipTest(
+                "no command help is wider than 80 columns, so the width cannot be told apart"
+            )
 
     def test_the_text_does_not_depend_on_the_terminal_colour_or_locale(self) -> None:
         entries = _text().entries()
@@ -295,9 +329,10 @@ class HelpTextTests(SkillTextCase):
                     self.assertEqual(_text().help_text(entry), reference[entry.path], entry.path)
 
 
-
 class OwnOptionsTests(SkillTextCase):
-    def test_it_is_the_arguments_then_the_options_as_help_lists_them_without_the_shared_ones(self) -> None:
+    def test_it_is_the_arguments_then_the_options_as_help_lists_them_without_the_shared_ones(
+        self,
+    ) -> None:
         commands = {" ".join(names): (command, ctx) for names, command, ctx in _walk()}
 
         for entry in _text().entries():
@@ -337,7 +372,9 @@ def _expected_blocks(groups: Iterable[str]) -> list[tuple[str, list[str]]]:
     wanted = set(groups)
     by_stem: dict[str, list[str]] = {}
     for names, command, ctx in _walk():
-        line = f"- `{_span(' '.join(names), command, ctx)}` - {command.get_short_help_str(limit=300)}"
+        line = (
+            f"- `{_span(' '.join(names), command, ctx)}` - {command.get_short_help_str(limit=300)}"
+        )
         by_stem.setdefault(_stem(names), []).append(line)
     return [(f"### {stem}", by_stem[stem]) for stem in _help_order() if stem in wanted]
 
@@ -423,7 +460,9 @@ class SkillsTests(SkillTextCase):
 
 
 class CommandMapTests(SkillTextCase):
-    def test_one_plain_heading_per_requested_group_in_help_order_whatever_the_order_asked_for(self) -> None:
+    def test_one_plain_heading_per_requested_group_in_help_order_whatever_the_order_asked_for(
+        self,
+    ) -> None:
         request = ["completion", "pdf", "image", "tools"]
         in_help_order = [group for group in _help_order() if group in request]
         self.assertNotEqual(request, in_help_order)
@@ -475,7 +514,9 @@ class CommandMapTests(SkillTextCase):
                 expected = [e.path for e in _text().entries() if e.group == group]
                 self.assertEqual([_path_of(line) for line in lines], expected)
 
-    def test_each_line_is_one_code_span_with_the_command_and_its_own_options_then_the_short_help(self) -> None:
+    def test_each_line_is_one_code_span_with_the_command_and_its_own_options_then_the_short_help(
+        self,
+    ) -> None:
         shown = 0
         for name, groups in GROUPS.items():
             with self.subTest(skill=name):
@@ -491,7 +532,9 @@ class CommandMapTests(SkillTextCase):
         lines = _all_lines(_text().command_map(_help_order()))
 
         # One heading per group, so the commands of a group that is spread over the help come together.
-        expected = [e.path for group in _help_order() for e in _text().entries() if e.group == group]
+        expected = [
+            e.path for group in _help_order() for e in _text().entries() if e.group == group
+        ]
         self.assertEqual(list(lines), expected)
         self.assertEqual(sorted(lines), sorted(" ".join(names) for names, _c, _x in _walk()))
 
@@ -534,7 +577,8 @@ class CommandMapTests(SkillTextCase):
             "Reorder, rotate or remove the pages of a PDF.",
         )
         self.assertEqual(
-            lines["pdf merge"], "- `jzr pdf merge [FILES]...` - Join PDF files into one, in the order given."
+            lines["pdf merge"],
+            "- `jzr pdf merge [FILES]...` - Join PDF files into one, in the order given.",
         )
 
     def test_a_command_with_nothing_of_its_own_to_list_has_only_its_path_in_the_span(self) -> None:
@@ -550,7 +594,9 @@ class CommandMapTests(SkillTextCase):
                 self.assertIn(line, lines)
 
     def test_the_shared_batch_options_and_help_are_never_listed(self) -> None:
-        tokens = [token for span in _spans(_text().command_map(_help_order())) for token in span.split()]
+        tokens = [
+            token for span in _spans(_text().command_map(_help_order())) for token in span.split()
+        ]
 
         self.assertGreater(len([t for t in tokens if t.startswith("--")]), 150)
         for token in tokens:
@@ -585,7 +631,8 @@ class CommandMapTests(SkillTextCase):
 
     def test_each_command_stays_on_one_line_and_there_is_one_span_per_line(self) -> None:
         lines = [
-            line for line in _text().command_map(_help_order()).splitlines()
+            line
+            for line in _text().command_map(_help_order()).splitlines()
             if line.strip() and not line.startswith("### ")
         ]
 
@@ -650,7 +697,9 @@ class TemplateTests(SkillTextCase):
                 self.assertEqual(headings, [f"### {g}" for g in _help_order() if g in groups])
                 self.assertEqual(text.strip(), _text().command_map(groups).strip())
 
-    def test_a_tagged_line_is_kept_without_its_tag_and_its_space_only_in_the_skills_named(self) -> None:
+    def test_a_tagged_line_is_kept_without_its_tag_and_its_space_only_in_the_skills_named(
+        self,
+    ) -> None:
         for name, kept in TAGGED_EXPECTED.items():
             with self.subTest(skill=name):
                 text = _text().skill_text(name, template=TAGGED)
@@ -662,7 +711,11 @@ class TemplateTests(SkillTextCase):
 
     def test_the_tags_may_name_one_two_three_or_all_four_skills(self) -> None:
         counts = {
-            tag: [n for n in SKILL_NAMES if tag_line in _text().skill_text(n, template=TAGGED).splitlines()]
+            tag: [
+                n
+                for n in SKILL_NAMES
+                if tag_line in _text().skill_text(n, template=TAGGED).splitlines()
+            ]
             for tag, tag_line in (
                 ("one", "only media"),
                 ("two", "media and pdf"),
@@ -672,7 +725,8 @@ class TemplateTests(SkillTextCase):
         }
 
         self.assertEqual(
-            {tag: len(names) for tag, names in counts.items()}, {"one": 1, "two": 2, "three": 3, "four": 4}
+            {tag: len(names) for tag, names in counts.items()},
+            {"one": 1, "two": 2, "three": 3, "four": 4},
         )
 
     def test_a_line_without_a_tag_goes_into_all_four_unchanged_blank_lines_included(self) -> None:
@@ -689,7 +743,9 @@ class TemplateTests(SkillTextCase):
                 self.assertTrue(text.endswith("tail\n"))
                 self.assertNotIn("\r", text)
 
-    def test_an_unknown_name_in_a_tag_is_an_error_even_when_other_names_in_it_are_known(self) -> None:
+    def test_an_unknown_name_in_a_tag_is_an_error_even_when_other_names_in_it_are_known(
+        self,
+    ) -> None:
         for tagged in ("[nope] x\n", "[media nope] x\n", "[nope pdf] x\n", "[media pdf datum] x\n"):
             for name in SKILL_NAMES:
                 with self.subTest(template=tagged, skill=name), self.assertRaises(ValueError):
@@ -720,7 +776,8 @@ class TemplateTests(SkillTextCase):
         for name in SKILL_NAMES:
             with self.subTest(skill=name):
                 self.assertEqual(
-                    _text().skill_text(name), _text().skill_text(name, template=template.replace("\r\n", "\n"))
+                    _text().skill_text(name),
+                    _text().skill_text(name, template=template.replace("\r\n", "\n")),
                 )
 
     def test_a_different_template_changes_the_text_so_the_default_is_not_hard_coded(self) -> None:
@@ -737,7 +794,9 @@ class TemplateTests(SkillTextCase):
         self.assertEqual(lines.count("{commands}"), 1)
         self.assertIn("name: {name}", lines)
         self.assertTrue(any(line.startswith("description: {description}") for line in lines))
-        self.assertEqual(set(re.findall(r"\{(\w+)\}", template)), {"name", "description", "commands"})
+        self.assertEqual(
+            set(re.findall(r"\{(\w+)\}", template)), {"name", "description", "commands"}
+        )
         used: set[str] = set()
         for line in lines:
             match = re.match(r"\[([^\]]*)\] ", line)
@@ -748,7 +807,10 @@ class TemplateTests(SkillTextCase):
 
 def _sections(text: str) -> list[tuple[str, str]]:
     parts = re.split(r"(?m)^## ", text)
-    return [(part.split("\n", 1)[0], part.split("\n", 1)[1] if "\n" in part else "") for part in parts[1:]]
+    return [
+        (part.split("\n", 1)[0], part.split("\n", 1)[1] if "\n" in part else "")
+        for part in parts[1:]
+    ]
 
 
 class ReferenceTests(SkillTextCase):
@@ -783,7 +845,9 @@ class ReferenceTests(SkillTextCase):
                     self.assertIn(block, body)
                     after = body.split(block, 1)[1]
                     self.assertIn("Examples:", after)
-                    listed = [line for line in after.split("Examples:", 1)[1].splitlines() if line.strip()]
+                    listed = [
+                        line for line in after.split("Examples:", 1)[1].splitlines() if line.strip()
+                    ]
                     expected = [f"- `{line}` - {what}" for line, what in examples[entry.path]]
                     self.assertEqual(listed, expected)
 
@@ -794,7 +858,6 @@ class ReferenceTests(SkillTextCase):
                 self.assertNotIn("\r", text)
                 self.assertTrue(text.endswith("\n"))
                 self.assertFalse(text.endswith("\n\n"))
-
 
 
 class BuiltCase(SkillTextCase):
@@ -817,7 +880,7 @@ def _expected_names(name: str) -> set[str]:
 
 
 def _rules(text: str) -> str:
-    return text[text.index("## Rules"):]
+    return text[text.index("## Rules") :]
 
 
 def _bullets(text: str, needle: str) -> list[str]:
@@ -844,14 +907,19 @@ class BuildTests(BuiltCase):
                     self.assertIsInstance(path, str)
                     self.assertIsInstance(text, str)
 
-    def test_each_skill_has_skill_md_and_one_reference_file_for_each_of_its_own_groups_only(self) -> None:
+    def test_each_skill_has_skill_md_and_one_reference_file_for_each_of_its_own_groups_only(
+        self,
+    ) -> None:
         for name in SKILL_NAMES:
             with self.subTest(skill=name):
                 self.assertEqual(set(self.built()[name]), _expected_names(name))
 
     def test_the_skills_share_no_reference_file_and_together_have_one_for_every_group(self) -> None:
         references = [
-            path for files in self.built().values() for path in files if path.startswith("reference/")
+            path
+            for files in self.built().values()
+            for path in files
+            if path.startswith("reference/")
         ]
 
         self.assertEqual(sorted(references), sorted(f"reference/{g}.md" for g in _help_order()))
@@ -861,7 +929,9 @@ class BuildTests(BuiltCase):
         for name, groups in GROUPS.items():
             for group in groups:
                 with self.subTest(skill=name, group=group):
-                    self.assertEqual(self.built()[name][f"reference/{group}.md"], _text().reference(group))
+                    self.assertEqual(
+                        self.built()[name][f"reference/{group}.md"], _text().reference(group)
+                    )
 
     def test_skill_md_is_what_skill_text_returns(self) -> None:
         for name in SKILL_NAMES:
@@ -895,15 +965,19 @@ class SkillMdTests(BuiltCase):
         end = lines.index("---", 1)
         found: dict[str, str] = {}
         for line in lines[1:end]:
-            self.assertRegex(line, r"^[a-z-]+: \S", f"front matter line is not one 'key: value' line: {line!r}")
+            self.assertRegex(
+                line, r"^[a-z-]+: \S", f"front matter line is not one 'key: value' line: {line!r}"
+            )
             key, _, value = line.partition(": ")
             found[key] = value
         return found
 
     def _commands_section(self, text: str) -> str:
-        return text[text.index("## Commands"):text.index("## Rules")]
+        return text[text.index("## Commands") : text.index("## Rules")]
 
-    def test_front_matter_has_the_name_and_the_description_of_the_skill_and_nothing_else(self) -> None:
+    def test_front_matter_has_the_name_and_the_description_of_the_skill_and_nothing_else(
+        self,
+    ) -> None:
         for name in SKILL_NAMES:
             with self.subTest(skill=name):
                 meta = self._front_matter(self.skill_md(name))
@@ -966,7 +1040,7 @@ class SkillMdTests(BuiltCase):
         for name, groups in GROUPS.items():
             with self.subTest(skill=name):
                 section = self._commands_section(self.skill_md(name))
-                listed = section[section.index("### "):]
+                listed = section[section.index("### ") :]
 
                 self.assertEqual(_parse_blocks(listed), _expected_blocks(groups))
                 self.assertIn(_text().command_map(groups).strip(), section)
@@ -978,11 +1052,13 @@ class SkillMdTests(BuiltCase):
             with self.subTest(skill=name):
                 self.assertNotIn("](reference/", self.skill_md(name))
 
-    def test_the_intro_of_the_commands_section_names_the_help_command_and_the_reference_files(self) -> None:
+    def test_the_intro_of_the_commands_section_names_the_help_command_and_the_reference_files(
+        self,
+    ) -> None:
         for name in SKILL_NAMES:
             with self.subTest(skill=name):
                 section = self._commands_section(self.skill_md(name))
-                intro = section[:section.index("### ")]
+                intro = section[: section.index("### ")]
 
                 self.assertIn("`jzr <command> -h`", intro)
                 self.assertIn("`reference/<group>.md`", intro)
@@ -993,7 +1069,12 @@ class SkillMdTests(BuiltCase):
 
     def test_the_commands_of_a_skill_are_not_listed_in_another_skill(self) -> None:
         for name, groups in GROUPS.items():
-            others = [heading for other in SKILL_NAMES if other != name for heading in self._headings(other)]
+            others = [
+                heading
+                for other in SKILL_NAMES
+                if other != name
+                for heading in self._headings(other)
+            ]
             with self.subTest(skill=name):
                 self.assertEqual(
                     self._headings(name), [f"### {g}" for g in _help_order() if g in groups]
@@ -1007,44 +1088,142 @@ class SkillMdTests(BuiltCase):
 # What the Rules section of each skill must say, and what must appear nowhere in it.
 MUST = {
     "jzr-media": [
-        "Sources stay as they are", "`--overwrite`", "`--outdir DIR`", "`-o FILE`", "source -> target",
-        "`--dir`", "`-r`", "-p REGEX", "--dry-run", "jzr audio tags", "jzr ffmpeg status",
-        "jzr ffmpeg install", "jzr ffmpeg remove", "crop",
+        "Sources stay as they are",
+        "`--overwrite`",
+        "`--outdir DIR`",
+        "`-o FILE`",
+        "source -> target",
+        "`--dir`",
+        "`-r`",
+        "-p REGEX",
+        "--dry-run",
+        "jzr audio tags",
+        "jzr ffmpeg status",
+        "jzr ffmpeg install",
+        "jzr ffmpeg remove",
+        "crop",
     ],
     "jzr-pdf": [
-        "Sources stay as they are", "`--overwrite`", "`--outdir DIR`", "`-o FILE`", "source -> target",
-        "`--dir`", "`-r`", "-p REGEX", "--dry-run", "PAGES", "jzr pdf split --pages",
+        "Sources stay as they are",
+        "`--overwrite`",
+        "`--outdir DIR`",
+        "`-o FILE`",
+        "source -> target",
+        "`--dir`",
+        "`-r`",
+        "-p REGEX",
+        "--dry-run",
+        "PAGES",
+        "jzr pdf split --pages",
         "does not change what is on a page",
     ],
     "jzr-data": [
-        "`--dir`", "`-r`", "-p REGEX", "--types", "jzr data convert", "jzr file rename", "`-y`",
-        "jzr data json -w", "jzr text diff", "jzr env compare", "jzr jwt", "--secret-env", "--secret-file",
-        "Quote", "does not edit spreadsheets", "`-o FILE`", "stdout", "never redirect", "`wrote ...`",
+        "`--dir`",
+        "`-r`",
+        "-p REGEX",
+        "--types",
+        "jzr data convert",
+        "jzr file rename",
+        "`-y`",
+        "jzr data json -w",
+        "jzr text diff",
+        "jzr env compare",
+        "jzr jwt",
+        "--secret-env",
+        "--secret-file",
+        "Quote",
+        "does not edit spreadsheets",
+        "`-o FILE`",
+        "stdout",
+        "never redirect",
+        "`wrote ...`",
     ],
     "jzr-system": [
-        "jzr port kill", "jzr port show PORT", "jzr host clean", "jzr host clean --dry-run",
-        "jzr host procs --kill", "jzr bind add", "jzr bind remove", "jzr completion install",
+        "jzr port kill",
+        "jzr port show PORT",
+        "jzr host clean",
+        "jzr host clean --dry-run",
+        "jzr host procs --kill",
+        "jzr bind add",
+        "jzr bind remove",
+        "jzr completion install",
         "jzr completion remove",
     ],
 }
 MUST_NOT = {
     "jzr-media": [
-        "PAGES", "--types", "jzr port", "jzr host", "jzr bind", "jzr completion", "jzr jwt",
-        "jzr file rename", "jzr data", "jzr text", "jzr env", "jzr pdf", "Quote", "spreadsheets",
+        "PAGES",
+        "--types",
+        "jzr port",
+        "jzr host",
+        "jzr bind",
+        "jzr completion",
+        "jzr jwt",
+        "jzr file rename",
+        "jzr data",
+        "jzr text",
+        "jzr env",
+        "jzr pdf",
+        "Quote",
+        "spreadsheets",
     ],
     "jzr-pdf": [
-        "ffmpeg", "--types", "jzr port", "jzr host", "jzr bind", "jzr completion", "jzr jwt",
-        "jzr file rename", "jzr data", "jzr audio", "jzr image", "jzr video", "crop", "Quote", "spreadsheets",
+        "ffmpeg",
+        "--types",
+        "jzr port",
+        "jzr host",
+        "jzr bind",
+        "jzr completion",
+        "jzr jwt",
+        "jzr file rename",
+        "jzr data",
+        "jzr audio",
+        "jzr image",
+        "jzr video",
+        "crop",
+        "Quote",
+        "spreadsheets",
     ],
     "jzr-data": [
-        "--overwrite", "--outdir", "--dry-run", "PAGES", "ffmpeg", "jzr port", "jzr host",
-        "jzr bind", "jzr completion", "Sources stay as they are", "source -> target", "jzr audio",
-        "jzr image", "jzr video", "jzr pdf", "crop",
+        "--overwrite",
+        "--outdir",
+        "--dry-run",
+        "PAGES",
+        "ffmpeg",
+        "jzr port",
+        "jzr host",
+        "jzr bind",
+        "jzr completion",
+        "Sources stay as they are",
+        "source -> target",
+        "jzr audio",
+        "jzr image",
+        "jzr video",
+        "jzr pdf",
+        "crop",
     ],
     "jzr-system": [
-        "--overwrite", "--outdir", "`-o FILE`", "--dir", "PAGES", "--types", "ffmpeg", "jzr jwt",
-        "jzr file rename", "Sources stay as they are", "source -> target", "Quote", "spreadsheets", "crop",
-        "jzr image", "jzr video", "jzr audio", "jzr pdf", "jzr data", "jzr text", "jzr env",
+        "--overwrite",
+        "--outdir",
+        "`-o FILE`",
+        "--dir",
+        "PAGES",
+        "--types",
+        "ffmpeg",
+        "jzr jwt",
+        "jzr file rename",
+        "Sources stay as they are",
+        "source -> target",
+        "Quote",
+        "spreadsheets",
+        "crop",
+        "jzr image",
+        "jzr video",
+        "jzr audio",
+        "jzr pdf",
+        "jzr data",
+        "jzr text",
+        "jzr env",
     ],
 }
 
@@ -1057,7 +1236,9 @@ class RulesTests(BuiltCase):
                 with self.subTest(skill=name, phrase=phrase):
                     self.assertIn(phrase, rules)
 
-    def test_each_skill_says_nothing_about_the_jobs_of_the_others_anywhere_in_the_file(self) -> None:
+    def test_each_skill_says_nothing_about_the_jobs_of_the_others_anywhere_in_the_file(
+        self,
+    ) -> None:
         for name, phrases in MUST_NOT.items():
             text = self.skill_md(name)
             for phrase in phrases:
@@ -1076,7 +1257,11 @@ class RulesTests(BuiltCase):
                 text = self.skill_md(name)
 
                 self.assertEqual(len(_bullets(text, "`--json`")), 1)
-                exit_lines = [line for line in _rules(text).splitlines() if re.search(r"exit code", line, re.I)]
+                exit_lines = [
+                    line
+                    for line in _rules(text).splitlines()
+                    if re.search(r"exit code", line, re.I)
+                ]
                 self.assertTrue(exit_lines, "no line about exit codes")
                 for code in ("0", "1", "2"):
                     self.assertRegex(" ".join(exit_lines), rf"(?<!\d){code}(?!\d)")
@@ -1100,7 +1285,9 @@ class RulesTests(BuiltCase):
             with self.subTest(word=word):
                 self.assertNotIn(word, text)
 
-    def test_every_rule_is_one_bullet_and_there_are_no_blank_lines_or_other_text_in_the_section(self) -> None:
+    def test_every_rule_is_one_bullet_and_there_are_no_blank_lines_or_other_text_in_the_section(
+        self,
+    ) -> None:
         for name in SKILL_NAMES:
             with self.subTest(skill=name):
                 lines = _rules(self.skill_md(name)).splitlines()[1:]
@@ -1110,7 +1297,9 @@ class RulesTests(BuiltCase):
                 for line in body:
                     self.assertTrue(line.startswith("- "), line)
 
-    def test_the_media_and_pdf_skills_tell_to_read_the_result_line_instead_of_checking_the_file(self) -> None:
+    def test_the_media_and_pdf_skills_tell_to_read_the_result_line_instead_of_checking_the_file(
+        self,
+    ) -> None:
         for name in ("jzr-media", "jzr-pdf"):
             with self.subTest(skill=name):
                 (rule,) = _bullets(self.skill_md(name), "source -> target")
@@ -1122,7 +1311,9 @@ class RulesTests(BuiltCase):
             with self.subTest(skill=name):
                 self.assertNotIn("read that line", self.skill_md(name))
 
-    def test_only_the_media_skill_says_how_to_get_ffmpeg_and_not_to_run_install_or_remove_itself(self) -> None:
+    def test_only_the_media_skill_says_how_to_get_ffmpeg_and_not_to_run_install_or_remove_itself(
+        self,
+    ) -> None:
         (rule,) = _bullets(self.skill_md("jzr-media"), "jzr ffmpeg install")
         self.assertIn("jzr ffmpeg status", rule)
         self.assertIn("jzr ffmpeg remove", rule)
@@ -1165,7 +1356,9 @@ class RulesTests(BuiltCase):
         self.assertRegex(rule, r"exit 1")
         self.assertRegex(rule, r"\b2\b")
 
-    def test_only_the_system_skill_makes_the_user_decide_about_ending_and_changing_things(self) -> None:
+    def test_only_the_system_skill_makes_the_user_decide_about_ending_and_changing_things(
+        self,
+    ) -> None:
         text = self.skill_md("jzr-system")
         (kill,) = _bullets(text, "jzr port kill")
         self.assertIn("without asking", kill)
@@ -1188,7 +1381,8 @@ class RulesTests(BuiltCase):
             for word in words:
                 with self.subTest(skill=name, word=word):
                     self.assertTrue(
-                        [b for b in _bullets(self.skill_md(name), word) if "jzr does not" in b], word
+                        [b for b in _bullets(self.skill_md(name), word) if "jzr does not" in b],
+                        word,
                     )
         self.assertEqual(_bullets(self.skill_md("jzr-system"), "jzr does not"), [])
 
@@ -1241,10 +1435,14 @@ class ScanRuleTests(BuiltCase):
             with self.subTest(skill=name):
                 found = [s for s in self._sentences(name) if re.search(no_dry_run, s)]
 
-                self.assertTrue(found, f"no sentence says a dry run is not needed: {self._dry_run_rule(name)!r}")
+                self.assertTrue(
+                    found, f"no sentence says a dry run is not needed: {self._dry_run_rule(name)!r}"
+                )
                 self.assertTrue([s for s in found if re.search(named, s)], found)
 
-    def test_media_and_pdf_keep_dry_run_for_previewing_a_scan_that_may_catch_unwanted_files(self) -> None:
+    def test_media_and_pdf_keep_dry_run_for_previewing_a_scan_that_may_catch_unwanted_files(
+        self,
+    ) -> None:
         for name in ("jzr-media", "jzr-pdf"):
             with self.subTest(skill=name):
                 for sentence in self._sentences(name):
@@ -1255,7 +1453,9 @@ class ScanRuleTests(BuiltCase):
                     ):
                         break
                 else:
-                    self.fail(f"no sentence offers --dry-run for a scan that may catch unwanted files: {name}")
+                    self.fail(
+                        f"no sentence offers --dry-run for a scan that may catch unwanted files: {name}"
+                    )
 
     def test_the_data_skill_has_the_scan_rule_but_no_dry_run_anywhere(self) -> None:
         self.assertNotIn("dry-run", self.skill_md("jzr-data"))
@@ -1311,12 +1511,16 @@ class CommittedFilesTests(BuiltCase):
         self.assertFalse(OLD_SKILL.exists(), f"{OLD_SKILL} must be deleted")
         for name in SKILL_NAMES:
             with self.subTest(skill=name):
-                self.assertTrue((SKILLS_DIR / name).is_dir(), f"{SKILLS_DIR / name} is missing; {REGENERATE}")
+                self.assertTrue(
+                    (SKILLS_DIR / name).is_dir(), f"{SKILLS_DIR / name} is missing; {REGENERATE}"
+                )
 
     def test_each_packaged_skill_folder_holds_exactly_the_built_files(self) -> None:
         for name in SKILL_NAMES:
             with self.subTest(skill=name):
-                self.assertEqual(set(_files_under(SKILLS_DIR / name)), set(self.built()[name]), REGENERATE)
+                self.assertEqual(
+                    set(_files_under(SKILLS_DIR / name)), set(self.built()[name]), REGENERATE
+                )
 
     @_needs_known_click
     def test_the_packaged_files_equal_what_build_produces(self) -> None:
@@ -1329,7 +1533,9 @@ class CommittedFilesTests(BuiltCase):
                     self.assertEqual(committed, text, f"{name}/{path} is out of date; {REGENERATE}")
 
     @_needs_known_click
-    def test_write_into_a_copy_of_the_packaged_folder_reports_nothing_when_it_is_current(self) -> None:
+    def test_write_into_a_copy_of_the_packaged_folder_reports_nothing_when_it_is_current(
+        self,
+    ) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             copy = Path(tmp) / "skill"
             shutil.copytree(SKILLS_DIR, copy, ignore=shutil.ignore_patterns("__pycache__"))
@@ -1342,7 +1548,9 @@ class CommittedFilesTests(BuiltCase):
 class WriteTests(BuiltCase):
     def _paths(self, folder: Path) -> set[Path]:
         return {
-            (folder / name / path).resolve() for name, files in self.built().items() for path in files
+            (folder / name / path).resolve()
+            for name, files in self.built().items()
+            for path in files
         }
 
     def _folder(self) -> Path:
@@ -1352,7 +1560,9 @@ class WriteTests(BuiltCase):
         folder.mkdir()
         return folder
 
-    def test_write_into_an_empty_folder_creates_the_four_skills_in_lf_and_lists_every_file(self) -> None:
+    def test_write_into_an_empty_folder_creates_the_four_skills_in_lf_and_lists_every_file(
+        self,
+    ) -> None:
         folder = self._folder()
 
         changed = _text().write(folder)
@@ -1377,7 +1587,8 @@ class WriteTests(BuiltCase):
         _text().write(folder)
         before = {
             path.relative_to(folder).as_posix(): (path.read_bytes(), path.stat().st_mtime_ns)
-            for path in folder.rglob("*") if path.is_file()
+            for path in folder.rglob("*")
+            if path.is_file()
         }
         self.assertGreater(len(before), 4)
 
@@ -1386,7 +1597,8 @@ class WriteTests(BuiltCase):
         self.assertEqual(changed, [])
         after = {
             path.relative_to(folder).as_posix(): (path.read_bytes(), path.stat().st_mtime_ns)
-            for path in folder.rglob("*") if path.is_file()
+            for path in folder.rglob("*")
+            if path.is_file()
         }
         self.assertEqual(after, before)
 
@@ -1400,11 +1612,17 @@ class WriteTests(BuiltCase):
 
         changed = _text().write(folder)
 
-        self.assertEqual({Path(p).resolve() for p in changed}, {damaged.resolve(), missing.resolve()})
-        self.assertEqual(damaged.read_bytes(), self.built()["jzr-media"]["reference/image.md"].encode("utf-8"))
+        self.assertEqual(
+            {Path(p).resolve() for p in changed}, {damaged.resolve(), missing.resolve()}
+        )
+        self.assertEqual(
+            damaged.read_bytes(), self.built()["jzr-media"]["reference/image.md"].encode("utf-8")
+        )
         self.assertEqual(missing.read_bytes(), self.built()["jzr-pdf"]["SKILL.md"].encode("utf-8"))
 
-    def test_write_deletes_files_inside_the_four_skill_folders_that_the_build_no_longer_has(self) -> None:
+    def test_write_deletes_files_inside_the_four_skill_folders_that_the_build_no_longer_has(
+        self,
+    ) -> None:
         folder = self._folder()
         _text().write(folder)
         stale = [
@@ -1503,7 +1721,7 @@ class ExamplesTests(SkillTextCase):
                 with self.subTest(line=line):
                     words = shlex.split(line)
                     self.assertEqual(words[0], "jzr")
-                    self.assertEqual(words[1:1 + len(path.split())], path.split())
+                    self.assertEqual(words[1 : 1 + len(path.split())], path.split())
                     self.assertNotIn("\\", line)
                     self.assertNotIn("\n", line)
 
@@ -1527,7 +1745,7 @@ class ExamplesTests(SkillTextCase):
             command, ctx = self._command(path)
             for line, _what in items:
                 with self.subTest(line=line):
-                    arguments = shlex.split(line)[1 + len(path.split()):]
+                    arguments = shlex.split(line)[1 + len(path.split()) :]
                     self._check(command, ctx, arguments)
 
     def _check(self, command: click.Command, ctx: click.Context, arguments: list[str]) -> None:
@@ -1568,4 +1786,3 @@ def _holds_path(value: object) -> bool:
 
 if __name__ == "__main__":
     unittest.main()
-

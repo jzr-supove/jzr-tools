@@ -93,8 +93,16 @@ class AudioTagsCliTests(unittest.TestCase):
         result = runner.invoke(app, ["audio", "tags", "-h"])
         self.assertEqual(result.exit_code, 0, describe(result))
         for option in (
-            "--json", "--set", "-s", "--unset", "-u", "--clear", "--cover",
-            "--no-cover", "--lyrics", "--export-cover",
+            "--json",
+            "--set",
+            "-s",
+            "--unset",
+            "-u",
+            "--clear",
+            "--cover",
+            "--no-cover",
+            "--lyrics",
+            "--export-cover",
         ):
             self.assertIn(option, result.stdout)
 
@@ -104,8 +112,11 @@ class AudioTagsCliTests(unittest.TestCase):
             path,
             TagEdit(
                 values={
-                    "composer": "Someone", "title": CYRILLIC, "year": "2020",
-                    "track": "3/12", "artist": "Band",
+                    "composer": "Someone",
+                    "title": CYRILLIC,
+                    "year": "2020",
+                    "track": "3/12",
+                    "artist": "Band",
                 },
                 cover=Cover("image/jpeg", self.jpeg),
                 lyrics=LYRICS,
@@ -119,7 +130,8 @@ class AudioTagsCliTests(unittest.TestCase):
             self.assertTrue(line.startswith("  ") and not line.startswith("   "), repr(line))
         rows = rows_of(body)
         self.assertEqual(
-            list(rows), ["format", "title", "artist", "year", "track", "composer", "cover", "lyrics"]
+            list(rows),
+            ["format", "title", "artist", "year", "track", "composer", "cover", "lyrics"],
         )
         self.assertEqual(rows["format"], "mp3")
         self.assertEqual(rows["title"], CYRILLIC)
@@ -178,7 +190,11 @@ class AudioTagsCliTests(unittest.TestCase):
         second = self.stage("ogg", "two.ogg")
         tags.apply_edit(
             first,
-            TagEdit(values={"title": CYRILLIC, "track": "2/9"}, cover=Cover("image/png", self.png), lyrics=LYRICS),
+            TagEdit(
+                values={"title": CYRILLIC, "track": "2/9"},
+                cover=Cover("image/png", self.png),
+                lyrics=LYRICS,
+            ),
         )
         result = self.ok("--json", first, second)
         documents = json.loads(result.stdout)
@@ -231,9 +247,7 @@ class AudioTagsCliTests(unittest.TestCase):
     def test_one_edit_applies_to_every_listed_file(self) -> None:
         paths = [self.stage(fmt) for fmt in FORMATS]
         result = self.ok(*paths, "--set", "artist=Band")
-        self.assertEqual(
-            result.stdout.strip().split("\n"), [f"updated {p}" for p in paths]
-        )
+        self.assertEqual(result.stdout.strip().split("\n"), [f"updated {p}" for p in paths])
         for path in paths:
             self.assertEqual(tags.read_tags(path).values, {"artist": "Band"})
 
@@ -447,7 +461,9 @@ class AudioTagsCliTests(unittest.TestCase):
                 self.ok(path, "--set", "title=Before")
                 before = self.snapshot()
                 with mock.patch(SAVE_TARGETS[fmt], damage_then_fail):
-                    result = self.tags(path, "--set", "title=After", "--cover", self.audio.path("cover.png"))
+                    result = self.tags(
+                        path, "--set", "title=After", "--cover", self.audio.path("cover.png")
+                    )
                 self.assertEqual(result.exit_code, 1, describe(result))
                 self.assertIn(f"fail {path}:", err(result))
                 self.assertNotIn("updated", result.stdout)

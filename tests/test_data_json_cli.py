@@ -161,9 +161,7 @@ class JsonStyleOptionTests(JsonCliCase):
     def test_sort_keys(self) -> None:
         result = self.run_json("--sort-keys", input='{"b":{"y":1,"x":2},"a":0}')
         self.assert_exit(result, 0)
-        self.assertEqual(
-            result.stdout, '{\n  "a": 0,\n  "b": {\n    "x": 2,\n    "y": 1\n  }\n}\n'
-        )
+        self.assertEqual(result.stdout, '{\n  "a": 0,\n  "b": {\n    "x": 2,\n    "y": 1\n  }\n}\n')
 
     def test_sort_keys_orders_by_the_decoded_key_and_keeps_duplicates(self) -> None:
         result = self.run_json("--sort-keys", "--minify", input=r'{"b":1,"b":2,"a":3,"a":4}')
@@ -237,7 +235,8 @@ class JsonErrorTests(JsonCliCase):
         self.assert_exit(result, 1)
         self.assertEqual(result.stdout, "")
         self.assertEqual(
-            result.stderr.splitlines(), ["bad.json: invalid JSON at line 2 column 7: expected a value"]
+            result.stderr.splitlines(),
+            ["bad.json: invalid JSON at line 2 column 7: expected a value"],
         )
 
     def test_the_name_is_printed_as_given(self) -> None:
@@ -245,7 +244,8 @@ class JsonErrorTests(JsonCliCase):
         result = self.run_json("sub/bad.json")
         self.assert_exit(result, 1)
         self.assertEqual(
-            result.stderr.splitlines(), ["sub/bad.json: invalid JSON at line 1 column 4: trailing comma"]
+            result.stderr.splitlines(),
+            ["sub/bad.json: invalid JSON at line 1 column 4: trailing comma"],
         )
 
     def test_other_files_are_still_printed_and_the_exit_is_1(self) -> None:
@@ -272,14 +272,16 @@ class JsonErrorTests(JsonCliCase):
         result = self.run_json(input="")
         self.assert_exit(result, 1)
         self.assertEqual(
-            result.stderr.splitlines(), ["<stdin>: invalid JSON at line 1 column 1: the input is empty"]
+            result.stderr.splitlines(),
+            ["<stdin>: invalid JSON at line 1 column 1: the input is empty"],
         )
 
     def test_a_dash_is_named_stdin(self) -> None:
         result = self.run_json("-", input="[,]")
         self.assert_exit(result, 1)
         self.assertEqual(
-            result.stderr.splitlines(), ["<stdin>: invalid JSON at line 1 column 2: expected a value"]
+            result.stderr.splitlines(),
+            ["<stdin>: invalid JSON at line 1 column 2: expected a value"],
         )
 
     def test_a_missing_file_fails_alone(self) -> None:
@@ -338,7 +340,8 @@ class JsonCheckTests(JsonCliCase):
         self.assert_exit(result, 1)
         self.assertEqual(result.stdout, "")
         self.assertEqual(
-            result.stderr.splitlines(), ["bad.json: invalid JSON at line 1 column 6: expected a value"]
+            result.stderr.splitlines(),
+            ["bad.json: invalid JSON at line 1 column 6: expected a value"],
         )
 
     def test_stdin_errors_are_named_stdin(self) -> None:
@@ -541,9 +544,7 @@ class JsonPythonTests(JsonCliCase):
         self.write("p.txt", "{'a': False, 'b': [1, 2.5]}\n")
         result = self.run_json("--python", "p.txt")
         self.assert_exit(result, 0)
-        self.assertEqual(
-            result.stdout, '{\n  "a": false,\n  "b": [\n    1,\n    2.5\n  ]\n}\n'
-        )
+        self.assertEqual(result.stdout, '{\n  "a": false,\n  "b": [\n    1,\n    2.5\n  ]\n}\n')
 
     def test_style_options_apply(self) -> None:
         result = self.run_json("--python", "--minify", "--sort-keys", input="{'b': 1, 'a': (2,)}")
@@ -622,9 +623,7 @@ class JsonLineEndingTests(unittest.TestCase):
             completed = self.run_program(folder, "a.json", "b.json")
         self.assertEqual(completed.returncode, 0, completed.stderr)
         self.assertNotIn(b"\r", completed.stdout)
-        self.assertEqual(
-            completed.stdout, b'{\n  "a": [\n    1,\n    2\n  ]\n}\n[\n  true\n]\n'
-        )
+        self.assertEqual(completed.stdout, b'{\n  "a": [\n    1,\n    2\n  ]\n}\n[\n  true\n]\n')
 
     def test_piped_input_with_crlf_gives_lf_output(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

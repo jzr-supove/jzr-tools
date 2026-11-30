@@ -150,9 +150,7 @@ def diff_rows(
     rows: list[Row] = []
     for group in matcher.get_grouped_opcodes(context):
         first, last = group[0], group[-1]
-        rows.append(
-            Row("hunk", f"@@ -{_range(first[1], last[2])} +{_range(first[3], last[4])} @@")
-        )
+        rows.append(Row("hunk", f"@@ -{_range(first[1], last[2])} +{_range(first[3], last[4])} @@"))
         for tag, i1, i2, j1, j2 in group:
             if tag == "equal":
                 for line in old[i1:i2]:

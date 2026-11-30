@@ -57,7 +57,21 @@ _EXIF_ENTRIES = 512
 
 _PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 _PNG_KEPT = frozenset(
-    {"IHDR", "PLTE", "IDAT", "IEND", "tRNS", "cHRM", "gAMA", "sRGB", "sBIT", "bKGD", "cICP", "mDCV", "cLLI"}
+    {
+        "IHDR",
+        "PLTE",
+        "IDAT",
+        "IEND",
+        "tRNS",
+        "cHRM",
+        "gAMA",
+        "sRGB",
+        "sBIT",
+        "bKGD",
+        "cICP",
+        "mDCV",
+        "cLLI",
+    }
 )
 _PNG_FIXED = {"cHRM": 32, "gAMA": 4, "sRGB": 1, "cICP": 4, "mDCV": 24, "cLLI": 8}
 _PNG_DEPTHS = {0: (1, 2, 4, 8, 16), 2: (8, 16), 3: (1, 2, 4, 8), 4: (8, 16), 6: (8, 16)}
@@ -90,7 +104,9 @@ class ExifFields:
 
 def orientation_exif(value: int) -> bytes:
     """A little-endian TIFF block whose only entry is Orientation = ``value``."""
-    return bytes([73, 73, 42, 0, 8, 0, 0, 0, 1, 0, 18, 1, 3, 0, 1, 0, 0, 0, value, 0, 0, 0, 0, 0, 0, 0])
+    return bytes(
+        [73, 73, 42, 0, 8, 0, 0, 0, 1, 0, 18, 1, 3, 0, 1, 0, 0, 0, value, 0, 0, 0, 0, 0, 0, 0]
+    )
 
 
 def read_exif(data: bytes) -> ExifFields:
@@ -159,7 +175,9 @@ def _read_tiff(block: bytes, fields: ExifFields) -> None:
         return u32(entry[2]) if entry is not None and entry[0] == 4 and entry[1] == 1 else 0
 
     root = ifd(u32(4))
-    fields.camera = " ".join(part for part in (text(root.get(0x010F)), text(root.get(0x0110))) if part) or None
+    fields.camera = (
+        " ".join(part for part in (text(root.get(0x010F)), text(root.get(0x0110))) if part) or None
+    )
     fields.date = text(root.get(0x0132))
     fields.software = text(root.get(0x0131))
     orientation = root.get(0x0112)
@@ -236,7 +254,11 @@ class _Walk:
             self.gps = True
         self.exif_seen = True
         tiff = block[6:] if block[:6] == b"Exif\0\0" else block
-        minimal = orientation_exif(found.orientation) if found.orientation and found.orientation != 1 else None
+        minimal = (
+            orientation_exif(found.orientation)
+            if found.orientation and found.orientation != 1
+            else None
+        )
         if tiff != minimal:
             self.removed.add("EXIF")
 
@@ -277,7 +299,12 @@ def strip_bytes(data: bytes, *, keep_color_profile: bool = True) -> Stripped:
     if walk.orientation and walk.orientation != 1:
         block = orientation_exif(walk.orientation)
         if kind == "png":
-            chunk = struct.pack(">I", len(block)) + b"eXIf" + block + struct.pack(">I", zlib.crc32(b"eXIf" + block))
+            chunk = (
+                struct.pack(">I", len(block))
+                + b"eXIf"
+                + block
+                + struct.pack(">I", zlib.crc32(b"eXIf" + block))
+            )
         elif kind == "webp":
             chunk = b"EXIF" + struct.pack("<I", len(block)) + block
         else:
@@ -294,7 +321,9 @@ def strip_bytes(data: bytes, *, keep_color_profile: bool = True) -> Stripped:
         walk.removed.add("GPS")
     if walk.trailing is not None:
         # An MP4 after the image is a phone's motion photo.
-        walk.removed.add("video after the image" if b"ftyp" in walk.trailing[:4096] else "data after the image")
+        walk.removed.add(
+            "video after the image" if b"ftyp" in walk.trailing[:4096] else "data after the image"
+        )
 
     output = b"".join(parts)
     if kind == "webp":
@@ -426,7 +455,8 @@ def _walk_png(walk: _Walk) -> None:
         if (
             following > size
             or not _PNG_CHUNK_TYPE.fullmatch(raw_type)
-            or zlib.crc32(data[at + 4 : following - 4]) != struct.unpack_from(">I", data, following - 4)[0]
+            or zlib.crc32(data[at + 4 : following - 4])
+            != struct.unpack_from(">I", data, following - 4)[0]
         ):
             raise StripError(DAMAGED)
         kind = raw_type.decode("ascii")
@@ -562,9 +592,7 @@ def clean_name(source: Path) -> str:
     return f"{source.stem}{CLEAN_STEM}{source.suffix}"
 
 
-def clean_targets(
-    sources: Sequence[Path], *, outdir: Path | None, root: Path | None
-) -> list[Path]:
+def clean_targets(sources: Sequence[Path], *, outdir: Path | None, root: Path | None) -> list[Path]:
     """One distinct output path per source, in order, as compress names them."""
     claimed: set[str] = set()
     targets: list[Path] = []

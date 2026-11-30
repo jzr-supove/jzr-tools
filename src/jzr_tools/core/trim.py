@@ -80,9 +80,7 @@ class TrimPlan:
     copy_cover: bool = False
 
 
-def make_range(
-    start: float | None, end: float | None, duration: float | None
-) -> TrimRange:
+def make_range(start: float | None, end: float | None, duration: float | None) -> TrimRange:
     """Combine ``--start``, ``--end`` and ``--duration`` into a range.
 
     Raises ``ValueError`` for what no file could satisfy.
@@ -328,8 +326,7 @@ def plan_audio_trim(
     else:
         if codec not in _EXACT_AUDIO:
             raise MediaError(
-                f"--exact cannot re-encode {codec or 'this audio'}; "
-                "leave it out to cut by copying"
+                f"--exact cannot re-encode {codec or 'this audio'}; leave it out to cut by copying"
             )
         encoder, fallback = _EXACT_AUDIO[codec]
         rate = _exact_bitrate(codec, stream.bitrate)
@@ -396,9 +393,7 @@ def trim_file(
     if _same_file(source, target):
         return ConversionResult(source, target, (), "skipped", "source is the target")
     if target.exists() and not overwrite:
-        return ConversionResult(
-            source, target, (), "skipped", "target exists (use --overwrite)"
-        )
+        return ConversionResult(source, target, (), "skipped", "target exists (use --overwrite)")
 
     try:
         info = ffmpeg.probe(source, tools.ffprobe)

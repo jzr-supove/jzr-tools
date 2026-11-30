@@ -79,9 +79,7 @@ def _plural(count: int, word: str) -> str:
 )
 @click.option("--separator", default=None, help="Between passphrase words.  [default: -]")
 @click.option("-n", "--count", type=int, default=1, show_default=True, help="How many to make.")
-@click.option(
-    "-c", "--copy", is_flag=True, help="Copy to the clipboard instead of printing."
-)
+@click.option("-c", "--copy", is_flag=True, help="Copy to the clipboard instead of printing.")
 def password_command(
     length: int | None,
     no_upper: bool,

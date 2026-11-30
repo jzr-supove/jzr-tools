@@ -25,7 +25,16 @@ WHICH = "jzr_tools.core.ffmpeg.shutil.which"
 POPEN = "jzr_tools.core.ffmpeg.subprocess.Popen"
 RUN = "jzr_tools.core.ffmpeg.subprocess.run"
 
-COMMON_FLAGS = ["-hide_banner", "-nostdin", "-loglevel", "error", "-nostats", "-progress", "pipe:1", "-y"]
+COMMON_FLAGS = [
+    "-hide_banner",
+    "-nostdin",
+    "-loglevel",
+    "error",
+    "-nostats",
+    "-progress",
+    "pipe:1",
+    "-y",
+]
 
 
 def fake_which(found: dict[str, str]):  # noqa: ANN201
@@ -59,8 +68,14 @@ class LocateTests(unittest.TestCase):
         return path
 
     def test_environment_wins_over_path(self) -> None:
-        environ = {**self.base, "JZR_FFMPEG": str(self.ffmpeg_file), "JZR_FFPROBE": str(self.ffprobe_file)}
-        with mock.patch(WHICH, side_effect=fake_which({"ffmpeg": "P/ffmpeg", "ffprobe": "P/ffprobe"})):
+        environ = {
+            **self.base,
+            "JZR_FFMPEG": str(self.ffmpeg_file),
+            "JZR_FFPROBE": str(self.ffprobe_file),
+        }
+        with mock.patch(
+            WHICH, side_effect=fake_which({"ffmpeg": "P/ffmpeg", "ffprobe": "P/ffprobe"})
+        ):
             tools = ffmpeg.locate(environ)
         self.assertEqual(tools.ffmpeg, Tool(str(self.ffmpeg_file), "environment"))
         self.assertEqual(tools.ffprobe, Tool(str(self.ffprobe_file), "environment"))
@@ -81,10 +96,14 @@ class LocateTests(unittest.TestCase):
 
     def test_environment_pointing_at_no_file_is_an_error_not_a_fallback(self) -> None:
         missing = str(self.folder / "nope.exe")
-        with mock.patch(WHICH, side_effect=fake_which({"ffmpeg": "P/ffmpeg", "ffprobe": "P/ffprobe"})):
+        with mock.patch(
+            WHICH, side_effect=fake_which({"ffmpeg": "P/ffmpeg", "ffprobe": "P/ffprobe"})
+        ):
             with self.assertRaises(MissingToolError) as caught:
                 ffmpeg.locate({**self.base, "JZR_FFMPEG": missing})
-        self.assertEqual(str(caught.exception), f"JZR_FFMPEG is set to {missing}, which is not a file")
+        self.assertEqual(
+            str(caught.exception), f"JZR_FFMPEG is set to {missing}, which is not a file"
+        )
         self.assertNotIsInstance(caught.exception, tool_not_found_error())
 
     def test_environment_pointing_at_a_folder_is_an_error(self) -> None:
@@ -124,7 +143,9 @@ class LocateTests(unittest.TestCase):
 
     def test_jzr_copy_is_used_before_path(self) -> None:
         copies = {name: self.jzr_copy(name) for name in ("ffmpeg", "ffprobe")}
-        with mock.patch(WHICH, side_effect=fake_which({"ffmpeg": "P/ffmpeg", "ffprobe": "P/ffprobe"})):
+        with mock.patch(
+            WHICH, side_effect=fake_which({"ffmpeg": "P/ffmpeg", "ffprobe": "P/ffprobe"})
+        ):
             tools = ffmpeg.locate(self.base)
         self.assertEqual(tools.ffmpeg, Tool(str(copies["ffmpeg"]), "jzr"))
         self.assertEqual(tools.ffprobe, Tool(str(copies["ffprobe"]), "jzr"))
@@ -146,7 +167,9 @@ class LocateTests(unittest.TestCase):
 
         # A folder where the program should be, so it is not a usable copy.
         ffmpeg_install.tool_path("ffmpeg", self.base).mkdir(parents=True)
-        with mock.patch(WHICH, side_effect=fake_which({"ffmpeg": "P/ffmpeg", "ffprobe": "P/ffprobe"})):
+        with mock.patch(
+            WHICH, side_effect=fake_which({"ffmpeg": "P/ffmpeg", "ffprobe": "P/ffprobe"})
+        ):
             tools = ffmpeg.locate(self.base)
         self.assertEqual(tools.ffmpeg, Tool("P/ffmpeg", "PATH"))
         self.assertEqual(tools.ffprobe, Tool("P/ffprobe", "PATH"))
@@ -236,7 +259,9 @@ class Fixture(unittest.TestCase):
         path = make_fake_tool(self.bin, "ffmpeg", **spec)
         return Tools(Tool(path, "environment"), Tool("unused-ffprobe", "environment"))
 
-    def job(self, *steps: tuple[str, ...], name: str = "result.mp4", duration: float | None = None) -> Job:
+    def job(
+        self, *steps: tuple[str, ...], name: str = "result.mp4", duration: float | None = None
+    ) -> Job:
         if not steps:
             steps = (("-i", "input.mp4", "-c", "copy", OUTPUT),)
         return Job(steps=tuple(steps), target=self.out / name, duration=duration)
@@ -282,7 +307,7 @@ class RunSuccessTests(Fixture):
 
         (call,) = recorded_calls(tools.ffmpeg.path)
         self.assertEqual(call[: len(COMMON_FLAGS)], COMMON_FLAGS)
-        self.assertEqual(call[len(COMMON_FLAGS):][:4], ["-i", "input.mp4", "-c", "copy"])
+        self.assertEqual(call[len(COMMON_FLAGS) :][:4], ["-i", "input.mp4", "-c", "copy"])
         temp = Path(call[-1])
         self.assertTrue(temp.is_absolute(), call[-1])
         self.assertEqual(temp.parent, self.out)
@@ -375,7 +400,9 @@ class RunFailureTests(Fixture):
     def failure(self, stderr: str, code: int = 1, **job_args: object) -> str:
         (self.out / "result.mp4").write_bytes(b"keep me")
         with self.assertRaises(MediaError) as caught:
-            ffmpeg.run(self.job(**job_args), self.tools(code=code, stderr=stderr, output_bytes="partial"))
+            ffmpeg.run(
+                self.job(**job_args), self.tools(code=code, stderr=stderr, output_bytes="partial")
+            )
         self.assertEqual(self.listing(), ["result.mp4"], "a temporary file was left behind")
         self.assertEqual((self.out / "result.mp4").read_bytes(), b"keep me")
         return str(caught.exception)

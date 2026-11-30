@@ -25,21 +25,25 @@ from jzr_tools.core.windows_network import PortExclusion, get_port_exclusions
 
 def connection(port: int, pid: int | None = 101, **kwargs: object) -> SimpleNamespace:
     return SimpleNamespace(
-        laddr=SimpleNamespace(port=port), pid=pid,
-        status=kwargs.pop("status", psutil.CONN_LISTEN), **kwargs,
+        laddr=SimpleNamespace(port=port),
+        pid=pid,
+        status=kwargs.pop("status", psutil.CONN_LISTEN),
+        **kwargs,
     )
 
 
 class KillPortTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.connections = self.enterContext(mock.patch(
-            "jzr_tools.core.network.psutil.net_connections", return_value=[]
-        ))
+        self.connections = self.enterContext(
+            mock.patch("jzr_tools.core.network.psutil.net_connections", return_value=[])
+        )
         self.process = self.enterContext(mock.patch("jzr_tools.core.network.psutil.Process"))
-        self.wait = self.enterContext(mock.patch(
-            "jzr_tools.core.network.psutil.wait_procs",
-            side_effect=lambda processes, timeout: (processes, []),
-        ))
+        self.wait = self.enterContext(
+            mock.patch(
+                "jzr_tools.core.network.psutil.wait_procs",
+                side_effect=lambda processes, timeout: (processes, []),
+            )
+        )
 
     def fake_process(self, pid: int, port: int = 3000) -> mock.Mock:
         process = mock.Mock(pid=pid)
@@ -129,7 +133,9 @@ class KillPortTests(unittest.TestCase):
 
 class KillPortCliTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.enterContext(mock.patch("jzr_tools.commands.network.get_port_exclusions", return_value=[]))
+        self.enterContext(
+            mock.patch("jzr_tools.commands.network.get_port_exclusions", return_value=[])
+        )
 
     def test_help_and_argument_validation(self) -> None:
         runner = CliRunner()
@@ -141,7 +147,9 @@ class KillPortCliTests(unittest.TestCase):
             kill.assert_not_called()
 
     def test_empty_port_is_successful(self) -> None:
-        with mock.patch("jzr_tools.commands.network.kill_ports", return_value={3000: KillPortResult()}) as kill:
+        with mock.patch(
+            "jzr_tools.commands.network.kill_ports", return_value={3000: KillPortResult()}
+        ) as kill:
             result = CliRunner().invoke(app, ["killport", "3000"])
         kill.assert_called_once()
         self.assertEqual(list(kill.call_args.args[0]), [3000])
@@ -149,16 +157,21 @@ class KillPortCliTests(unittest.TestCase):
         self.assertIn("No visible processes", result.stdout)
 
     def test_partial_failure_reports_killed_pid_and_returns_error(self) -> None:
-        with mock.patch("jzr_tools.commands.network.kill_ports", return_value={3000: KillPortResult(
-            killed=[101], errors=["Access denied for PID 102."]
-        )}):
+        with mock.patch(
+            "jzr_tools.commands.network.kill_ports",
+            return_value={
+                3000: KillPortResult(killed=[101], errors=["Access denied for PID 102."])
+            },
+        ):
             result = CliRunner().invoke(app, ["killport", "3000"])
         self.assertEqual(result.exit_code, 1)
         self.assertIn("Killed PID 101", result.stdout)
         self.assertIn("Access denied for PID 102", result.stderr)
 
     def test_inspection_failure_returns_clean_error(self) -> None:
-        with mock.patch("jzr_tools.commands.network.kill_ports", side_effect=RuntimeError("Cannot inspect")):
+        with mock.patch(
+            "jzr_tools.commands.network.kill_ports", side_effect=RuntimeError("Cannot inspect")
+        ):
             result = CliRunner().invoke(app, ["killport", "3000"])
         self.assertEqual(result.exit_code, 1)
         self.assertIn("Cannot inspect", result.stderr)
@@ -168,11 +181,14 @@ class KillPortViaPortGroupTests(unittest.TestCase):
     """`jzr port kill` is the same command as `jzr killport`."""
 
     def setUp(self) -> None:
-        self.enterContext(mock.patch("jzr_tools.commands.network.get_port_exclusions", return_value=[]))
+        self.enterContext(
+            mock.patch("jzr_tools.commands.network.get_port_exclusions", return_value=[])
+        )
 
     def test_port_kill_reports_killed_pids(self) -> None:
         with mock.patch(
-            "jzr_tools.commands.network.kill_ports", return_value={3000: KillPortResult(killed=[101, 102])}
+            "jzr_tools.commands.network.kill_ports",
+            return_value={3000: KillPortResult(killed=[101, 102])},
         ) as kill:
             result = CliRunner().invoke(app, ["port", "kill", "3000"])
         kill.assert_called_once()
@@ -182,22 +198,29 @@ class KillPortViaPortGroupTests(unittest.TestCase):
         self.assertIn("Killed PID 102 using port 3000.", result.stdout)
 
     def test_port_kill_with_nothing_found_is_successful(self) -> None:
-        with mock.patch("jzr_tools.commands.network.kill_ports", return_value={3000: KillPortResult()}):
+        with mock.patch(
+            "jzr_tools.commands.network.kill_ports", return_value={3000: KillPortResult()}
+        ):
             result = CliRunner().invoke(app, ["port", "kill", "3000"])
         self.assertEqual(result.exit_code, 0)
         self.assertIn("No visible processes using local port 3000.", result.stdout)
 
     def test_port_kill_partial_failure_exits_one(self) -> None:
-        with mock.patch("jzr_tools.commands.network.kill_ports", return_value={3000: KillPortResult(
-            killed=[101], errors=["Access denied for PID 102."]
-        )}):
+        with mock.patch(
+            "jzr_tools.commands.network.kill_ports",
+            return_value={
+                3000: KillPortResult(killed=[101], errors=["Access denied for PID 102."])
+            },
+        ):
             result = CliRunner().invoke(app, ["port", "kill", "3000"])
         self.assertEqual(result.exit_code, 1)
         self.assertIn("Killed PID 101", result.stdout)
         self.assertIn("Access denied for PID 102", result.stderr)
 
     def test_port_kill_inspection_failure_exits_one(self) -> None:
-        with mock.patch("jzr_tools.commands.network.kill_ports", side_effect=RuntimeError("Cannot inspect")):
+        with mock.patch(
+            "jzr_tools.commands.network.kill_ports", side_effect=RuntimeError("Cannot inspect")
+        ):
             result = CliRunner().invoke(app, ["port", "kill", "3000"])
         self.assertEqual(result.exit_code, 1)
         self.assertIn("Cannot inspect", result.stderr)
@@ -235,27 +258,37 @@ def owner_connection(
     status: str = psutil.CONN_LISTEN,
 ) -> SimpleNamespace:
     return SimpleNamespace(
-        laddr=SimpleNamespace(ip=ip, port=port), pid=pid, type=type_, status=status,
+        laddr=SimpleNamespace(ip=ip, port=port),
+        pid=pid,
+        type=type_,
+        status=status,
     )
 
 
 class ListPortOwnersTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.connections = self.enterContext(mock.patch(
-            "jzr_tools.core.network.psutil.net_connections", return_value=[]
-        ))
+        self.connections = self.enterContext(
+            mock.patch("jzr_tools.core.network.psutil.net_connections", return_value=[])
+        )
         self.process = self.enterContext(mock.patch("jzr_tools.core.network.psutil.Process"))
         self.names = {4321: "node.exe", 77: "dns"}
-        self.process.side_effect = lambda pid: mock.Mock(
-            **{"name.return_value": self.names[pid]}
-        )
+        self.process.side_effect = lambda pid: mock.Mock(**{"name.return_value": self.names[pid]})
 
     def test_reports_fields_of_a_listening_tcp_owner(self) -> None:
         self.connections.return_value = [owner_connection(3000)]
 
         self.assertEqual(
             core_network.list_port_owners(3000),
-            [core_network.PortOwner(pid=4321, name="node.exe", protocol="tcp", address="0.0.0.0", port=3000, status=psutil.CONN_LISTEN)],
+            [
+                core_network.PortOwner(
+                    pid=4321,
+                    name="node.exe",
+                    protocol="tcp",
+                    address="0.0.0.0",
+                    port=3000,
+                    status=psutil.CONN_LISTEN,
+                )
+            ],
         )
         self.connections.assert_called_once_with(kind="inet")
 
@@ -277,9 +310,11 @@ class ListPortOwnersTests(unittest.TestCase):
             owner_connection(3000, 77, status=psutil.CONN_TIME_WAIT),
             SimpleNamespace(laddr=(), pid=77, type=socket.SOCK_STREAM, status=psutil.CONN_LISTEN),
             SimpleNamespace(
-                laddr=SimpleNamespace(ip="127.0.0.1", port=50000), pid=77,
+                laddr=SimpleNamespace(ip="127.0.0.1", port=50000),
+                pid=77,
                 raddr=SimpleNamespace(ip="127.0.0.1", port=3000),
-                type=socket.SOCK_STREAM, status=psutil.CONN_ESTABLISHED,
+                type=socket.SOCK_STREAM,
+                status=psutil.CONN_ESTABLISHED,
             ),
         ]
 
@@ -317,7 +352,9 @@ class ListPortOwnersTests(unittest.TestCase):
     def test_results_are_sorted_by_pid_protocol_then_address(self) -> None:
         self.connections.return_value = [
             owner_connection(53, 4321, ip="::"),
-            owner_connection(53, 4321, ip="0.0.0.0", type_=socket.SOCK_DGRAM, status=psutil.CONN_NONE),
+            owner_connection(
+                53, 4321, ip="0.0.0.0", type_=socket.SOCK_DGRAM, status=psutil.CONN_NONE
+            ),
             owner_connection(53, 77, ip="127.0.0.1"),
             owner_connection(53, None, ip="10.0.0.1"),
             owner_connection(53, 4321, ip="0.0.0.0"),
@@ -380,7 +417,9 @@ class ListPortOwnersTests(unittest.TestCase):
 
 class PortShowCliTests(unittest.TestCase):
     def invoke(self, owners: list[core_network.PortOwner] | Exception, *args: str):  # noqa: ANN202
-        kwargs = {"side_effect": owners} if isinstance(owners, Exception) else {"return_value": owners}
+        kwargs = (
+            {"side_effect": owners} if isinstance(owners, Exception) else {"return_value": owners}
+        )
         with (
             mock.patch("jzr_tools.commands.network.list_port_owners", **kwargs) as listing,
             mock.patch("jzr_tools.commands.network.kill_ports") as kill,
@@ -403,13 +442,17 @@ class PortShowCliTests(unittest.TestCase):
         self.assertNotIn("tcp", lines[0])
 
     def test_ipv6_address_is_bracketed(self) -> None:
-        result, _ = self.invoke([core_network.PortOwner(4321, "node.exe", "tcp", "::", 3000, "LISTEN")], "3000")
+        result, _ = self.invoke(
+            [core_network.PortOwner(4321, "node.exe", "tcp", "::", 3000, "LISTEN")], "3000"
+        )
 
         self.assertEqual(result.exit_code, 0)
         self.assertIn("[::]:3000", result.stdout)
 
     def test_udp_owner_omits_none_status(self) -> None:
-        result, _ = self.invoke([core_network.PortOwner(77, "dns", "udp", "0.0.0.0", 53, "NONE")], "53")
+        result, _ = self.invoke(
+            [core_network.PortOwner(77, "dns", "udp", "0.0.0.0", 53, "NONE")], "53"
+        )
 
         self.assertEqual(result.exit_code, 0)
         self.assertIn("UDP", result.stdout)
@@ -431,7 +474,9 @@ class PortShowCliTests(unittest.TestCase):
         self.assertIn("node.exe", lines[1])
 
     def test_unknown_pid_does_not_crash(self) -> None:
-        result, _ = self.invoke([core_network.PortOwner(None, "?", "tcp", "0.0.0.0", 3000, "LISTEN")], "3000")
+        result, _ = self.invoke(
+            [core_network.PortOwner(None, "?", "tcp", "0.0.0.0", 3000, "LISTEN")], "3000"
+        )
 
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn("0.0.0.0:3000", result.stdout)
@@ -524,9 +569,13 @@ time.sleep(60)
                     exclusions = get_port_exclusions(port)
                     result = subprocess.run(
                         [sys.executable, "-m", "jzr_tools", "killport", str(port)],
-                        capture_output=True, text=True, timeout=15,
+                        capture_output=True,
+                        text=True,
+                        timeout=15,
                     )
-                    self.assertEqual(result.returncode, 1 if exclusions else 0, result.stdout + result.stderr)
+                    self.assertEqual(
+                        result.returncode, 1 if exclusions else 0, result.stdout + result.stderr
+                    )
                     if exclusions:
                         self.assertIn(f"Port {port} is excluded for", result.stderr)
                     # Windows virtualenv launchers can create a second process.
@@ -542,9 +591,9 @@ time.sleep(60)
 
 class ListListeningTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.connections = self.enterContext(mock.patch(
-            "jzr_tools.core.network.psutil.net_connections", return_value=[]
-        ))
+        self.connections = self.enterContext(
+            mock.patch("jzr_tools.core.network.psutil.net_connections", return_value=[])
+        )
         self.process = self.enterContext(mock.patch("jzr_tools.core.network.psutil.Process"))
         self.names = {4321: "node.exe", 77: "dns", 500: "svc"}
         self.process.side_effect = lambda pid: mock.Mock(**{"name.return_value": self.names[pid]})
@@ -588,7 +637,9 @@ class ListListeningTests(unittest.TestCase):
         self.connections.return_value = [
             owner_connection(8080, 4321),
             owner_connection(53, 4321, ip="::"),
-            owner_connection(53, 4321, ip="0.0.0.0", type_=socket.SOCK_DGRAM, status=psutil.CONN_NONE),
+            owner_connection(
+                53, 4321, ip="0.0.0.0", type_=socket.SOCK_DGRAM, status=psutil.CONN_NONE
+            ),
             owner_connection(53, 77, ip="127.0.0.1"),
             owner_connection(53, None, ip="10.0.0.1"),
             owner_connection(53, 4321, ip="0.0.0.0"),
@@ -661,14 +712,16 @@ class ListListeningTests(unittest.TestCase):
 
 class KillPortsTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.connections = self.enterContext(mock.patch(
-            "jzr_tools.core.network.psutil.net_connections", return_value=[]
-        ))
+        self.connections = self.enterContext(
+            mock.patch("jzr_tools.core.network.psutil.net_connections", return_value=[])
+        )
         self.process = self.enterContext(mock.patch("jzr_tools.core.network.psutil.Process"))
-        self.wait = self.enterContext(mock.patch(
-            "jzr_tools.core.network.psutil.wait_procs",
-            side_effect=lambda processes, timeout: (processes, []),
-        ))
+        self.wait = self.enterContext(
+            mock.patch(
+                "jzr_tools.core.network.psutil.wait_procs",
+                side_effect=lambda processes, timeout: (processes, []),
+            )
+        )
 
     def fake_process(self, pid: int, *ports: int) -> mock.Mock:
         process = mock.Mock(pid=pid)
@@ -697,7 +750,9 @@ class KillPortsTests(unittest.TestCase):
 
     def test_pid_holding_several_ports_is_killed_once_and_reported_for_each(self) -> None:
         self.connections.return_value = [
-            connection(3000, 101), connection(8080, 101), connection(9000, 101),
+            connection(3000, 101),
+            connection(8080, 101),
+            connection(9000, 101),
         ]
         shared = self.fake_process(101, 3000, 8080, 9000)
         self.process.side_effect = lambda pid: shared
@@ -742,7 +797,9 @@ class KillPortsTests(unittest.TestCase):
 
     def test_access_denied_is_attached_to_every_port_the_pid_held(self) -> None:
         self.connections.return_value = [
-            connection(3000, 101), connection(8080, 101), connection(5173, 102),
+            connection(3000, 101),
+            connection(8080, 101),
+            connection(5173, 102),
         ]
         denied = self.fake_process(101, 3000, 8080)
         denied.kill.side_effect = psutil.AccessDenied(101)
@@ -822,7 +879,9 @@ class PortShowAllCliTests(unittest.TestCase):
     ]
 
     def invoke(self, owners, *args: str):  # noqa: ANN001, ANN202
-        kwargs = {"side_effect": owners} if isinstance(owners, Exception) else {"return_value": owners}
+        kwargs = (
+            {"side_effect": owners} if isinstance(owners, Exception) else {"return_value": owners}
+        )
         with (
             mock.patch("jzr_tools.commands.network.list_listening", **kwargs) as listing,
             mock.patch("jzr_tools.commands.network.list_port_owners") as by_port,
@@ -892,11 +951,46 @@ class PortShowAllCliTests(unittest.TestCase):
         self.assertEqual(
             json.loads(result.stdout),
             [
-                {"port": 53, "protocol": "tcp", "address": "127.0.0.1", "pid": 77, "name": "dns", "status": "LISTEN"},
-                {"port": 53, "protocol": "udp", "address": "0.0.0.0", "pid": 77, "name": "dns", "status": None},
-                {"port": 3000, "protocol": "tcp", "address": "0.0.0.0", "pid": 4321, "name": "node.exe", "status": "LISTEN"},
-                {"port": 3000, "protocol": "tcp", "address": "::", "pid": 4321, "name": "node.exe", "status": "LISTEN"},
-                {"port": 8080, "protocol": "tcp", "address": "10.0.0.1", "pid": None, "name": "?", "status": "LISTEN"},
+                {
+                    "port": 53,
+                    "protocol": "tcp",
+                    "address": "127.0.0.1",
+                    "pid": 77,
+                    "name": "dns",
+                    "status": "LISTEN",
+                },
+                {
+                    "port": 53,
+                    "protocol": "udp",
+                    "address": "0.0.0.0",
+                    "pid": 77,
+                    "name": "dns",
+                    "status": None,
+                },
+                {
+                    "port": 3000,
+                    "protocol": "tcp",
+                    "address": "0.0.0.0",
+                    "pid": 4321,
+                    "name": "node.exe",
+                    "status": "LISTEN",
+                },
+                {
+                    "port": 3000,
+                    "protocol": "tcp",
+                    "address": "::",
+                    "pid": 4321,
+                    "name": "node.exe",
+                    "status": "LISTEN",
+                },
+                {
+                    "port": 8080,
+                    "protocol": "tcp",
+                    "address": "10.0.0.1",
+                    "pid": None,
+                    "name": "?",
+                    "status": "LISTEN",
+                },
             ],
         )
 
@@ -967,8 +1061,22 @@ class PortShowSeveralPortsCliTests(unittest.TestCase):
         self.assertEqual(
             json.loads(result.stdout),
             [
-                {"port": 3000, "protocol": "tcp", "address": "0.0.0.0", "pid": 4321, "name": "node.exe", "status": "LISTEN"},
-                {"port": 53, "protocol": "udp", "address": "::", "pid": 77, "name": "dns", "status": None},
+                {
+                    "port": 3000,
+                    "protocol": "tcp",
+                    "address": "0.0.0.0",
+                    "pid": 4321,
+                    "name": "node.exe",
+                    "status": "LISTEN",
+                },
+                {
+                    "port": 53,
+                    "protocol": "udp",
+                    "address": "::",
+                    "pid": 77,
+                    "name": "dns",
+                    "status": None,
+                },
             ],
         )
 
@@ -995,10 +1103,16 @@ class PortShowSeveralPortsCliTests(unittest.TestCase):
 
 class KillSeveralPortsCliTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.enterContext(mock.patch("jzr_tools.commands.network.get_port_exclusions", return_value=[]))
+        self.enterContext(
+            mock.patch("jzr_tools.commands.network.get_port_exclusions", return_value=[])
+        )
 
     def invoke(self, results, *args: str, command: tuple[str, ...] = ("killport",)):  # noqa: ANN001, ANN202
-        kwargs = {"side_effect": results} if isinstance(results, Exception) else {"return_value": results}
+        kwargs = (
+            {"side_effect": results}
+            if isinstance(results, Exception)
+            else {"return_value": results}
+        )
         with mock.patch("jzr_tools.commands.network.kill_ports", **kwargs) as kill:
             result = CliRunner().invoke(app, [*command, *args])
         return result, kill
@@ -1008,7 +1122,10 @@ class KillSeveralPortsCliTests(unittest.TestCase):
             with self.subTest(command=command):
                 result, kill = self.invoke(
                     {3000: KillPortResult(), 8080: KillPortResult(), 5173: KillPortResult()},
-                    "3000", "8080", "5173", command=command,
+                    "3000",
+                    "8080",
+                    "5173",
+                    command=command,
                 )
                 kill.assert_called_once()
                 self.assertEqual(list(kill.call_args.args[0]), [3000, 8080, 5173])
@@ -1059,7 +1176,9 @@ class KillSeveralPortsCliTests(unittest.TestCase):
                 8080: KillPortResult(killed=[102]),
                 5173: KillPortResult(),
             },
-            "3000", "8080", "5173",
+            "3000",
+            "8080",
+            "5173",
         )
 
         self.assertEqual(result.exit_code, 1)
@@ -1107,13 +1226,15 @@ class KillSeveralPortsExclusionTests(unittest.TestCase):
             self.restarted = True
 
         self.enterContext(mock.patch("jzr_tools.commands.network.is_windows", return_value=True))
-        self.get_exclusions = self.enterContext(mock.patch(
-            "jzr_tools.commands.network.get_port_exclusions", side_effect=exclusions
-        ))
-        self.restart = self.enterContext(mock.patch(
-            "jzr_tools.commands.network.restart_hns_service", side_effect=restart
-        ))
-        self.bind_check = self.enterContext(mock.patch("jzr_tools.commands.network.check_port_bindings"))
+        self.get_exclusions = self.enterContext(
+            mock.patch("jzr_tools.commands.network.get_port_exclusions", side_effect=exclusions)
+        )
+        self.restart = self.enterContext(
+            mock.patch("jzr_tools.commands.network.restart_hns_service", side_effect=restart)
+        )
+        self.bind_check = self.enterContext(
+            mock.patch("jzr_tools.commands.network.check_port_bindings")
+        )
 
     def invoke(self, results: dict[int, KillPortResult], *args: str):  # noqa: ANN202
         with mock.patch("jzr_tools.commands.network.kill_ports", return_value=results):
@@ -1124,7 +1245,9 @@ class KillSeveralPortsExclusionTests(unittest.TestCase):
 
         result = self.invoke(
             {3000: KillPortResult(), 8080: KillPortResult(killed=[102]), 5173: KillPortResult()},
-            "3000", "8080", "5173",
+            "3000",
+            "8080",
+            "5173",
         )
 
         self.assertEqual(result.exit_code, 1)
@@ -1149,7 +1272,10 @@ class KillSeveralPortsExclusionTests(unittest.TestCase):
 
         result = self.invoke(
             {3000: KillPortResult(), 8080: KillPortResult(), 5173: KillPortResult()},
-            "3000", "8080", "5173", "--restart-hns",
+            "3000",
+            "8080",
+            "5173",
+            "--restart-hns",
         )
 
         self.assertEqual(result.exit_code, 0, result.output + result.stderr)
@@ -1186,7 +1312,10 @@ class KillSeveralPortsExclusionTests(unittest.TestCase):
 
     def test_restart_option_without_any_exclusion_leaves_hns_alone(self) -> None:
         result = self.invoke(
-            {3000: KillPortResult(killed=[101]), 8080: KillPortResult()}, "3000", "8080", "--restart-hns"
+            {3000: KillPortResult(killed=[101]), 8080: KillPortResult()},
+            "3000",
+            "8080",
+            "--restart-hns",
         )
 
         self.assertEqual(result.exit_code, 0, result.output)
@@ -1243,7 +1372,9 @@ time.sleep(60)
 
             result = subprocess.run(
                 [sys.executable, "-m", "jzr_tools", "killport", str(port1), str(port2)],
-                capture_output=True, text=True, timeout=30,
+                capture_output=True,
+                text=True,
+                timeout=30,
             )
 
             self.assertEqual(result.returncode, 1 if excluded else 0, result.stdout + result.stderr)

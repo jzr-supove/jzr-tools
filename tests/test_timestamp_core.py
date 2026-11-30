@@ -30,9 +30,7 @@ class ZoneByNameTests(unittest.TestCase):
                 self.assertIsNotNone(zone.tzinfo)
 
     def test_the_zone_has_the_right_offset(self) -> None:
-        summer = ts.zone_by_name("Europe/Berlin").tzinfo.utcoffset(
-            datetime(2026, 7, 1)
-        )
+        summer = ts.zone_by_name("Europe/Berlin").tzinfo.utcoffset(datetime(2026, 7, 1))
         self.assertEqual(summer, timedelta(hours=2))
 
     def test_unknown_name_is_refused_with_the_name_in_the_message(self) -> None:
@@ -179,9 +177,7 @@ class ParseDateTests(unittest.TestCase):
 
     def test_the_first_and_last_representable_instants(self) -> None:
         self.assertEqual(self.parse("0001-01-01T00:00:00Z"), -62_135_596_800 * 1_000_000)
-        self.assertEqual(
-            self.parse("9999-12-31T23:59:59Z"), 253_402_300_799 * 1_000_000
-        )
+        self.assertEqual(self.parse("9999-12-31T23:59:59Z"), 253_402_300_799 * 1_000_000)
 
     def test_a_date_that_is_before_year_1_in_utc_is_refused(self) -> None:
         for text, zone in (("0001-01-01", TASHKENT), ("0001-01-01T00:00:00+05:00", UTC)):
@@ -218,17 +214,11 @@ class ParseDateTests(unittest.TestCase):
         self.assertEqual(second - first, 3_600 * 1_000_000)
 
     def test_times_next_to_the_changes_are_fine(self) -> None:
-        self.assertEqual(
-            self.parse("2026-03-29T01:59", BERLIN), 1_774_745_940 * 1_000_000
-        )
-        self.assertEqual(
-            self.parse("2026-03-29T03:00", BERLIN), 1_774_746_000 * 1_000_000
-        )
+        self.assertEqual(self.parse("2026-03-29T01:59", BERLIN), 1_774_745_940 * 1_000_000)
+        self.assertEqual(self.parse("2026-03-29T03:00", BERLIN), 1_774_746_000 * 1_000_000)
 
     def test_a_skipped_time_is_fine_in_a_zone_without_the_change(self) -> None:
-        self.assertEqual(
-            self.parse("2026-03-29T02:30", UTC), self.parse("2026-03-29T02:30Z", UTC)
-        )
+        self.assertEqual(self.parse("2026-03-29T02:30", UTC), self.parse("2026-03-29T02:30Z", UTC))
 
 
 class ParseGarbageTests(unittest.TestCase):
@@ -336,14 +326,10 @@ class DateTextTests(unittest.TestCase):
         self.assertEqual(
             ts.zoned_text(STAMP_US + 125_000, TASHKENT), "2026-11-21T09:40:00.125+05:00"
         )
-        self.assertEqual(
-            ts.zoned_text(STAMP_US + 500_000, TASHKENT), "2026-11-21T09:40:00.5+05:00"
-        )
+        self.assertEqual(ts.zoned_text(STAMP_US + 500_000, TASHKENT), "2026-11-21T09:40:00.5+05:00")
 
     def test_zoned_text_before_1970_in_a_named_zone(self) -> None:
-        self.assertEqual(
-            ts.zoned_text(-86_400_000_000, TASHKENT), "1969-12-31T06:00:00+06:00"
-        )
+        self.assertEqual(ts.zoned_text(-86_400_000_000, TASHKENT), "1969-12-31T06:00:00+06:00")
 
     def test_zoned_text_changes_the_date_when_the_offset_crosses_midnight(self) -> None:
         late = 1_795_219_200 * 1_000_000 - 1_000_000  # 2026-11-20T23:59:59Z
@@ -418,12 +404,8 @@ class RelativeTextTests(unittest.TestCase):
 
 class StrftimeTextTests(unittest.TestCase):
     def test_pattern_is_applied_in_the_zone(self) -> None:
-        self.assertEqual(
-            ts.strftime_text(STAMP_US, TASHKENT, "%Y-%m-%d %H:%M"), "2026-11-21 09:40"
-        )
-        self.assertEqual(
-            ts.strftime_text(STAMP_US, UTC, "%Y-%m-%d %H:%M"), "2026-11-21 04:40"
-        )
+        self.assertEqual(ts.strftime_text(STAMP_US, TASHKENT, "%Y-%m-%d %H:%M"), "2026-11-21 09:40")
+        self.assertEqual(ts.strftime_text(STAMP_US, UTC, "%Y-%m-%d %H:%M"), "2026-11-21 04:40")
 
     def test_literal_text_and_several_fields(self) -> None:
         self.assertEqual(

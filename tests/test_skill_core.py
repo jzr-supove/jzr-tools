@@ -227,7 +227,9 @@ class SourceDirTests(unittest.TestCase):
 
 class ImportTests(unittest.TestCase):
     def test_importing_the_module_does_not_import_click(self):
-        code = "import sys; import jzr_tools.core.skill; sys.exit(1 if 'click' in sys.modules else 0)"
+        code = (
+            "import sys; import jzr_tools.core.skill; sys.exit(1 if 'click' in sys.modules else 0)"
+        )
         run = subprocess.run(
             [sys.executable, "-c", code],
             capture_output=True,

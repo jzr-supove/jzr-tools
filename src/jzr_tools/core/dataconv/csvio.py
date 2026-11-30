@@ -122,9 +122,7 @@ def read_csv(raw: bytes, options: Any, notes: Notes, target: str) -> Any:
 
 
 def _field(text: str, delimiter: str, *, quote_empty: bool) -> str:
-    if (text == "" and quote_empty) or any(
-        mark in text for mark in (delimiter, '"', "\r", "\n")
-    ):
+    if (text == "" and quote_empty) or any(mark in text for mark in (delimiter, '"', "\r", "\n")):
         return '"' + text.replace('"', '""') + '"'
     return text
 
@@ -165,7 +163,9 @@ def write_csv(value: Any, options: Any, notes: Notes) -> tuple[bytes, str]:
             for name in row:
                 columns.setdefault(name, None)
         if columns:
-            lines.append(delimiter.join(_field(name, delimiter, quote_empty=True) for name in columns))
+            lines.append(
+                delimiter.join(_field(name, delimiter, quote_empty=True) for name in columns)
+            )
         for row in flat:
             lines.append(
                 delimiter.join(

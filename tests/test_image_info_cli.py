@@ -18,10 +18,26 @@ from jzr_tools.core.media import format_size
 runner = CliRunner()
 
 DICT_KEYS = [
-    "file", "format", "width", "height", "orientation", "upright_width",
-    "upright_height", "mode", "file_size", "frames", "loop", "duration_ms",
-    "transparency", "color_profile", "dpi", "camera", "taken", "software",
-    "gps", "metadata",
+    "file",
+    "format",
+    "width",
+    "height",
+    "orientation",
+    "upright_width",
+    "upright_height",
+    "mode",
+    "file_size",
+    "frames",
+    "loop",
+    "duration_ms",
+    "transparency",
+    "color_profile",
+    "dpi",
+    "camera",
+    "taken",
+    "software",
+    "gps",
+    "metadata",
 ]
 
 
@@ -130,7 +146,9 @@ class InfoCliTests(unittest.TestCase):
     def test_animated_gif_frames_row(self) -> None:
         path = self.root / "a.gif"
         frames = [Image.new("RGB", (4, 4), (i * 80, 0, 0)) for i in range(3)]
-        frames[0].save(path, "GIF", save_all=True, append_images=frames[1:], duration=[100, 100, 200], loop=0)
+        frames[0].save(
+            path, "GIF", save_all=True, append_images=frames[1:], duration=[100, 100, 200], loop=0
+        )
         result = info_cli(path)
         self.assertRegex(result.stdout, r"(?m)^  frames\s+3 \(loops forever, 0\.4 s\)$")
 
@@ -203,7 +221,7 @@ class InfoCliTests(unittest.TestCase):
 
     def test_json_output_is_indented_by_two(self) -> None:
         result = info_cli("--json", self.plain_png())
-        self.assertTrue(result.stdout.startswith("[\n  {\n    \"file\""))
+        self.assertTrue(result.stdout.startswith('[\n  {\n    "file"'))
 
     def test_json_has_one_array_for_several_files(self) -> None:
         first, second = self.plain_png("a.png"), self.photo("b.jpg")
@@ -212,8 +230,17 @@ class InfoCliTests(unittest.TestCase):
 
     def test_json_missing_values_are_null(self) -> None:
         entry = json.loads(info_cli("--json", self.plain_png()).stdout)[0]
-        for key in ("orientation", "loop", "duration_ms", "color_profile", "dpi",
-                    "camera", "taken", "software", "gps"):
+        for key in (
+            "orientation",
+            "loop",
+            "duration_ms",
+            "color_profile",
+            "dpi",
+            "camera",
+            "taken",
+            "software",
+            "gps",
+        ):
             self.assertIsNone(entry[key], key)
         self.assertEqual(entry["metadata"], [])
 

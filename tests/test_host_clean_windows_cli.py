@@ -32,7 +32,12 @@ TEMP_DIRECTORY = Path("scratch") / "Temp"
 
 def temp_item(size: int = round(17.2 * GIB)) -> cleanup.Item:
     return cleanup.Item(
-        "temp", "Temp files", "review", size, "Programs create these again.", paths=(TEMP_DIRECTORY,)
+        "temp",
+        "Temp files",
+        "review",
+        size,
+        "Programs create these again.",
+        paths=(TEMP_DIRECTORY,),
     )
 
 
@@ -63,7 +68,9 @@ class WindowsCleanCase(unittest.TestCase):
             return [e.value for e in entries if isinstance(e, prompts.Choice) and e.checked]
 
         with ExitStack() as stack:
-            self.scan = stack.enter_context(mock.patch.object(cleanup, "scan", return_value=scan_items))
+            self.scan = stack.enter_context(
+                mock.patch.object(cleanup, "scan", return_value=scan_items)
+            )
             self.clean = stack.enter_context(mock.patch.object(cleanup, "clean", side_effect=clean))
             stack.enter_context(mock.patch.object(prompts, "choose", side_effect=choose))
             stack.enter_context(mock.patch.object(prompts, "confirm", return_value=True))
@@ -82,7 +89,9 @@ class FilesInUseReportTests(WindowsCleanCase):
         self.outcome(31)
         result = self.invoke("--yes", "--only", "temp")
         self.assertEqual(result.exit_code, 0, result.output)
-        self.assertIn("Temp files: removed 17.2 GiB; 31 files in use were kept", result.stdout.splitlines())
+        self.assertIn(
+            "Temp files: removed 17.2 GiB; 31 files in use were kept", result.stdout.splitlines()
+        )
 
     def test_the_item_counts_as_cleaned_so_the_run_succeeds(self) -> None:
         self.outcome(31)
@@ -94,7 +103,9 @@ class FilesInUseReportTests(WindowsCleanCase):
 
     def test_the_title_comes_from_the_item(self) -> None:
         self.items = [
-            cleanup.Item("crash-dumps", "Crash dumps", "review", 3 * GIB, "n", paths=(Path("dumps"),))
+            cleanup.Item(
+                "crash-dumps", "Crash dumps", "review", 3 * GIB, "n", paths=(Path("dumps"),)
+            )
         ]
         self.outcomes["crash-dumps"] = cleanup.Outcome(self.items[0], True, 3 * GIB, in_use=4)
         result = self.invoke("--yes", "--only", "crash-dumps")
@@ -160,7 +171,14 @@ class CommandQuotingTests(WindowsCleanCase):
     def setUp(self) -> None:
         super().setUp()
         self.items = [
-            cleanup.Item("npm", "npm cache", "safe", 512 * MIB, "n", command=(NPM, "cache", "clean", "--force"))
+            cleanup.Item(
+                "npm",
+                "npm cache",
+                "safe",
+                512 * MIB,
+                "n",
+                command=(NPM, "cache", "clean", "--force"),
+            )
         ]
 
     def test_dry_run_quotes_the_would_run_line_the_windows_way(self) -> None:

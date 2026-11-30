@@ -159,9 +159,7 @@ class VerifyTests(unittest.TestCase):
                 self.assertIs(jwtc.verify(token, SECRET), True)
 
     def test_hmac_names_map_to_hash_names(self) -> None:
-        self.assertEqual(
-            dict(jwtc.HMAC), {"HS256": "sha256", "HS384": "sha384", "HS512": "sha512"}
-        )
+        self.assertEqual(dict(jwtc.HMAC), {"HS256": "sha256", "HS384": "sha384", "HS512": "sha512"})
 
     def test_a_wrong_secret_is_invalid(self) -> None:
         for alg in DIGESTS:
@@ -227,9 +225,7 @@ class VerifyTests(unittest.TestCase):
         token = jwtc.decode(make_token(header=header))
         with self.assertRaises(jwtc.JwtError) as caught:
             jwtc.verify(token, SECRET)
-        self.assertEqual(
-            str(caught.exception), "cannot check a token with crit header parameters"
-        )
+        self.assertEqual(str(caught.exception), "cannot check a token with crit header parameters")
 
     def test_errors_never_contain_the_secret(self) -> None:
         token = jwtc.decode(make_token(alg="none"))

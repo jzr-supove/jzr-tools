@@ -144,12 +144,8 @@ class MakeRangeTests(unittest.TestCase):
         self.assertEqual(self.error(None, None, None), "give --start, --end or --duration")
 
     def test_end_and_duration_together_are_refused(self) -> None:
-        self.assertEqual(
-            self.error(None, 10, 5), "--end and --duration cannot be used together"
-        )
-        self.assertEqual(
-            self.error(2, 10, 5), "--end and --duration cannot be used together"
-        )
+        self.assertEqual(self.error(None, 10, 5), "--end and --duration cannot be used together")
+        self.assertEqual(self.error(2, 10, 5), "--end and --duration cannot be used together")
 
     def test_a_duration_of_zero_or_less_is_refused(self) -> None:
         for duration in (0, 0.0, -3):
@@ -314,7 +310,14 @@ class IsTrimOutputTests(unittest.TestCase):
                 self.assertTrue(is_trim_output(Path("/p") / name))
 
     def test_other_files_are_not(self) -> None:
-        for name in ("a.mp4", "a_trimmed.mp4", "trim.mp4", "a_trim.final.mp4", "a_trim_x.mp4", "a_trim-x.mp4"):
+        for name in (
+            "a.mp4",
+            "a_trimmed.mp4",
+            "trim.mp4",
+            "a_trim.final.mp4",
+            "a_trim_x.mp4",
+            "a_trim-x.mp4",
+        ):
             with self.subTest(name=name):
                 self.assertFalse(is_trim_output(Path("/p") / name))
 
@@ -333,9 +336,19 @@ class VideoExactTests(unittest.TestCase):
             TrimPlan(
                 input_args=("-ss", "7"),
                 args=(
-                    *MAPS, "-t", "5",
-                    "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p",
-                    "-c:a", "copy", "-copypriorss:a", "0",
+                    *MAPS,
+                    "-t",
+                    "5",
+                    "-c:v",
+                    "libx264",
+                    "-crf",
+                    "18",
+                    "-pix_fmt",
+                    "yuv420p",
+                    "-c:a",
+                    "copy",
+                    "-copypriorss:a",
+                    "0",
                     *FASTSTART,
                 ),
                 duration=5.0,
@@ -350,10 +363,21 @@ class VideoExactTests(unittest.TestCase):
         self.assertEqual(
             plan.args,
             (
-                *MAPS, "-t", "5",
-                "-c:v", "libx265", "-crf", "22", "-pix_fmt", "yuv420p",
-                "-x265-params", "log-level=error", "-tag:v", "hvc1",
-                "-c:a", "copy",
+                *MAPS,
+                "-t",
+                "5",
+                "-c:v",
+                "libx265",
+                "-crf",
+                "22",
+                "-pix_fmt",
+                "yuv420p",
+                "-x265-params",
+                "log-level=error",
+                "-tag:v",
+                "hvc1",
+                "-c:a",
+                "copy",
                 *FASTSTART,
             ),
         )
@@ -364,10 +388,19 @@ class VideoExactTests(unittest.TestCase):
         self.assertEqual(
             plan.args,
             (
-                *MAPS, "-t", "5",
-                "-c:v", "libx265", "-crf", "22", "-pix_fmt", "yuv420p",
-                "-x265-params", "log-level=error",
-                "-c:a", "copy",
+                *MAPS,
+                "-t",
+                "5",
+                "-c:v",
+                "libx265",
+                "-crf",
+                "22",
+                "-pix_fmt",
+                "yuv420p",
+                "-x265-params",
+                "log-level=error",
+                "-c:a",
+                "copy",
             ),
         )
 
@@ -378,10 +411,25 @@ class VideoExactTests(unittest.TestCase):
         self.assertEqual(
             plan.args,
             (
-                *MAPS, "-t", "5",
-                "-c:v", "libvpx-vp9", "-crf", "24", "-b:v", "0", "-pix_fmt", "yuv420p",
-                "-row-mt", "1", "-cpu-used", "4",
-                "-c:a", "copy", "-copypriorss:a", "0",
+                *MAPS,
+                "-t",
+                "5",
+                "-c:v",
+                "libvpx-vp9",
+                "-crf",
+                "24",
+                "-b:v",
+                "0",
+                "-pix_fmt",
+                "yuv420p",
+                "-row-mt",
+                "1",
+                "-cpu-used",
+                "4",
+                "-c:a",
+                "copy",
+                "-copypriorss:a",
+                "0",
             ),
         )
         self.assertEqual(plan.note, "video encoded to vp9, audio copied")
@@ -391,15 +439,23 @@ class VideoExactTests(unittest.TestCase):
         self.assertEqual(
             plan.args,
             (
-                *MAPS, "-t", "5",
-                "-c:v", "libsvtav1", "-crf", "24", "-pix_fmt", "yuv420p",
-                "-c:a", "copy",
+                *MAPS,
+                "-t",
+                "5",
+                "-c:v",
+                "libsvtav1",
+                "-crf",
+                "24",
+                "-pix_fmt",
+                "yuv420p",
+                "-c:a",
+                "copy",
             ),
         )
 
     def test_a_codec_without_an_encoder_becomes_h264(self) -> None:
         cases = {("mpeg4", "mp4"): "mp4", ("prores", "mov"): "mov", ("vp8", "mkv"): "mkv"}
-        for (codec, ext) in cases:
+        for codec, ext in cases:
             with self.subTest(codec=codec, ext=ext):
                 plan = plan_video_trim(video_info(picture(codec)), ext, TrimRange(0, 5))
                 self.assertEqual(plan.note, "video encoded to h264, audio copied")
@@ -444,10 +500,19 @@ class VideoExactTests(unittest.TestCase):
         self.assertEqual(
             plan.args,
             (
-                *MAPS, "-t", "5",
-                "-vf", "scale=1920:1080",
-                "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p",
-                "-c:a", "copy",
+                *MAPS,
+                "-t",
+                "5",
+                "-vf",
+                "scale=1920:1080",
+                "-c:v",
+                "libx264",
+                "-crf",
+                "18",
+                "-pix_fmt",
+                "yuv420p",
+                "-c:a",
+                "copy",
                 *FASTSTART,
             ),
         )
@@ -466,8 +531,16 @@ class VideoExactTests(unittest.TestCase):
         self.assertEqual(
             plan.args,
             (
-                "-map", "0:0", "-t", "5",
-                "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p",
+                "-map",
+                "0:0",
+                "-t",
+                "5",
+                "-c:v",
+                "libx264",
+                "-crf",
+                "18",
+                "-pix_fmt",
+                "yuv420p",
                 *FASTSTART,
             ),
         )
@@ -493,9 +566,7 @@ class VideoExactTests(unittest.TestCase):
         plan = plan_video_trim(video_info(duration=20), "mp4", TrimRange(6, 30))
         self.assertNotIn("-t", plan.args)
         self.assertEqual(plan.duration, 14.0)
-        self.assertEqual(
-            plan.note, "video encoded to h264, audio copied; the file ends at 0:20.00"
-        )
+        self.assertEqual(plan.note, "video encoded to h264, audio copied; the file ends at 0:20.00")
 
     def test_a_start_past_the_end_fails_naming_the_duration(self) -> None:
         with self.assertRaises(MediaError) as caught:
@@ -543,8 +614,12 @@ class VideoExactTests(unittest.TestCase):
 
     def test_faststart_only_for_mp4_m4v_and_mov(self) -> None:
         for ext, expected in (
-            ("mp4", True), ("m4v", True), ("mov", True),
-            ("mkv", False), ("webm", False), ("avi", False),
+            ("mp4", True),
+            ("m4v", True),
+            ("mov", True),
+            ("mkv", False),
+            ("webm", False),
+            ("avi", False),
         ):
             with self.subTest(ext=ext):
                 plan = plan_video_trim(video_info(picture("vp9")), ext, TrimRange(0, 5))
@@ -565,9 +640,15 @@ class VideoFastTests(unittest.TestCase):
             TrimPlan(
                 input_args=("-ss", "7"),
                 args=(
-                    *MAPS, "-t", "5",
-                    "-c:v", "copy", "-c:a", "copy",
-                    "-avoid_negative_ts", "make_zero",
+                    *MAPS,
+                    "-t",
+                    "5",
+                    "-c:v",
+                    "copy",
+                    "-c:a",
+                    "copy",
+                    "-avoid_negative_ts",
+                    "make_zero",
                 ),
                 duration=5.0,
                 note="video copied, audio copied",
@@ -599,9 +680,7 @@ class VideoFastTests(unittest.TestCase):
         self.assertEqual(plan.duration, 13.0)
 
     def test_a_keyframe_before_the_start_is_noted_and_the_pre_roll_counted(self) -> None:
-        plan = plan_video_trim(
-            video_info(), "mkv", TrimRange(7, 12), fast=True, keyframe=5.0
-        )
+        plan = plan_video_trim(video_info(), "mkv", TrimRange(7, 12), fast=True, keyframe=5.0)
         self.assertEqual(
             plan.note,
             "video copied, audio copied; starts at 0:05.000, the keyframe before 0:07.000",
@@ -619,9 +698,7 @@ class VideoFastTests(unittest.TestCase):
                 self.assertEqual(plan.note, "video copied, audio copied")
 
     def test_a_keyframe_just_over_half_a_millisecond_away_is_mentioned(self) -> None:
-        plan = plan_video_trim(
-            video_info(), "mkv", TrimRange(7, 12), fast=True, keyframe=6.9994
-        )
+        plan = plan_video_trim(video_info(), "mkv", TrimRange(7, 12), fast=True, keyframe=6.9994)
         self.assertEqual(
             plan.note,
             "video copied, audio copied; starts at 0:06.999, the keyframe before 0:07.000",
@@ -640,9 +717,7 @@ class VideoFastTests(unittest.TestCase):
 
     def test_note_parts_come_in_order(self) -> None:
         info = video_info(audio=(sound("aac", 1, 2), sound("aac", 2, 1)))
-        plan = plan_video_trim(
-            info, "mkv", TrimRange(7, 30), fast=True, keyframe=5.0
-        )
+        plan = plan_video_trim(info, "mkv", TrimRange(7, 30), fast=True, keyframe=5.0)
         self.assertEqual(
             plan.note,
             "video copied, audio copied; the file ends at 0:20.00; "
@@ -695,8 +770,18 @@ class AudioLosslessTests(unittest.TestCase):
                 self.assertEqual(
                     plan.args,
                     (
-                        "-map", "0:a:0", "-map_metadata", "0", "-t", "2",
-                        "-c:a", "flac", "-sample_fmt", fmt, "-compression_level", "5",
+                        "-map",
+                        "0:a:0",
+                        "-map_metadata",
+                        "0",
+                        "-t",
+                        "2",
+                        "-c:a",
+                        "flac",
+                        "-sample_fmt",
+                        fmt,
+                        "-compression_level",
+                        "5",
                     ),
                 )
                 self.assertEqual(plan.note, "cut to the sample")
@@ -707,8 +792,19 @@ class AudioLosslessTests(unittest.TestCase):
         self.assertEqual(
             plan.args,
             (
-                "-map", "0:a:0", *COVER_ARGS, "-map_metadata", "0", "-t", "2",
-                "-c:a", "flac", "-sample_fmt", "s16", "-compression_level", "5",
+                "-map",
+                "0:a:0",
+                *COVER_ARGS,
+                "-map_metadata",
+                "0",
+                "-t",
+                "2",
+                "-c:a",
+                "flac",
+                "-sample_fmt",
+                "s16",
+                "-compression_level",
+                "5",
             ),
         )
         self.assertFalse(plan.copy_cover)
@@ -726,7 +822,8 @@ class AudioLosslessTests(unittest.TestCase):
         info = audio_info(sound("flac", 0, bits=16), container="flac")
         plan = plan_audio_trim(info, "flac", TrimRange(0, 2), exact=True)
         self.assertEqual(
-            plan.note, "cut to the sample; --exact changes nothing: .flac is always cut to the sample"
+            plan.note,
+            "cut to the sample; --exact changes nothing: .flac is always cut to the sample",
         )
         self.assertEqual(
             plan.args[-6:],
@@ -737,7 +834,8 @@ class AudioLosslessTests(unittest.TestCase):
         info = audio_info(sound("pcm_s16le", 0, bits=16), container="wav")
         plan = plan_audio_trim(info, "wav", TrimRange(0, 2), exact=True)
         self.assertEqual(
-            plan.note, "cut to the sample; --exact changes nothing: .wav is always cut to the sample"
+            plan.note,
+            "cut to the sample; --exact changes nothing: .wav is always cut to the sample",
         )
 
 
@@ -749,9 +847,18 @@ class AudioCopyTests(unittest.TestCase):
             TrimPlan(
                 input_args=("-ss", "2.976"),
                 args=(
-                    "-map", "0:a:0", "-map_metadata", "0", "-t", "5.024",
-                    "-c:a", "copy", "-copypriorss:a", "0",
-                    "-id3v2_version", "3",
+                    "-map",
+                    "0:a:0",
+                    "-map_metadata",
+                    "0",
+                    "-t",
+                    "5.024",
+                    "-c:a",
+                    "copy",
+                    "-copypriorss:a",
+                    "0",
+                    "-id3v2_version",
+                    "3",
                 ),
                 duration=5.024,
                 note="audio copied",
@@ -853,7 +960,18 @@ class AudioCopyTests(unittest.TestCase):
         self.assertEqual(plan.input_args, ())
         self.assertEqual(
             plan.args,
-            ("-map", "0:a:0", "-map_metadata", "0", "-t", "5", "-c:a", "copy", "-id3v2_version", "3"),
+            (
+                "-map",
+                "0:a:0",
+                "-map_metadata",
+                "0",
+                "-t",
+                "5",
+                "-c:a",
+                "copy",
+                "-id3v2_version",
+                "3",
+            ),
         )
 
     def test_mp3_cover_art_is_mapped_and_not_copied_by_hand(self) -> None:
@@ -861,8 +979,17 @@ class AudioCopyTests(unittest.TestCase):
         self.assertEqual(
             plan.args,
             (
-                "-map", "0:a:0", *COVER_ARGS, "-map_metadata", "0", "-t", "5",
-                "-c:a", "copy", "-id3v2_version", "3",
+                "-map",
+                "0:a:0",
+                *COVER_ARGS,
+                "-map_metadata",
+                "0",
+                "-t",
+                "5",
+                "-c:a",
+                "copy",
+                "-id3v2_version",
+                "3",
             ),
         )
         self.assertFalse(plan.copy_cover)
@@ -873,8 +1000,16 @@ class AudioCopyTests(unittest.TestCase):
         self.assertEqual(
             plan.args,
             (
-                "-map", "0:a:0", "-map_metadata", "0", "-t", "5",
-                "-c:a", "copy", "-copypriorss:a", "0",
+                "-map",
+                "0:a:0",
+                "-map_metadata",
+                "0",
+                "-t",
+                "5",
+                "-c:a",
+                "copy",
+                "-copypriorss:a",
+                "0",
             ),
         )
         self.assertEqual(plan.note, "audio copied")
@@ -891,8 +1026,16 @@ class AudioCopyTests(unittest.TestCase):
         self.assertEqual(
             plan.args,
             (
-                "-map", "0:a:0", "-map_metadata", "0:s:a:0", "-t", "5.021333",
-                "-c:a", "copy", "-copypriorss:a", "0",
+                "-map",
+                "0:a:0",
+                "-map_metadata",
+                "0:s:a:0",
+                "-t",
+                "5.021333",
+                "-c:a",
+                "copy",
+                "-copypriorss:a",
+                "0",
             ),
         )
         self.assertFalse(plan.copy_cover)
@@ -959,9 +1102,18 @@ class AudioExactTests(unittest.TestCase):
         self.assertEqual(
             plan.args,
             (
-                "-map", "0:a:0", "-map_metadata", "0", "-t", "5",
-                "-c:a", "libmp3lame", "-b:a", "128k",
-                "-id3v2_version", "3",
+                "-map",
+                "0:a:0",
+                "-map_metadata",
+                "0",
+                "-t",
+                "5",
+                "-c:a",
+                "libmp3lame",
+                "-b:a",
+                "128k",
+                "-id3v2_version",
+                "3",
             ),
         )
         self.assertEqual(plan.input_args, ("-ss", "3"))
@@ -985,8 +1137,16 @@ class AudioExactTests(unittest.TestCase):
         self.assertEqual(
             plan.args,
             (
-                "-map", "0:a:0", "-map_metadata", "0", "-t", "5",
-                "-c:a", "aac", "-b:a", "192k",
+                "-map",
+                "0:a:0",
+                "-map_metadata",
+                "0",
+                "-t",
+                "5",
+                "-c:a",
+                "aac",
+                "-b:a",
+                "192k",
             ),
         )
         self.assertEqual(plan.note, "audio encoded to aac at 192 kb/s")
@@ -996,8 +1156,16 @@ class AudioExactTests(unittest.TestCase):
         self.assertEqual(
             opus.args,
             (
-                "-map", "0:a:0", "-map_metadata", "0:s:a:0", "-t", "5",
-                "-c:a", "libopus", "-b:a", "96k",
+                "-map",
+                "0:a:0",
+                "-map_metadata",
+                "0:s:a:0",
+                "-t",
+                "5",
+                "-c:a",
+                "libopus",
+                "-b:a",
+                "96k",
             ),
         )
         self.assertEqual(opus.note, "audio encoded to opus at 96 kb/s")
@@ -1005,8 +1173,16 @@ class AudioExactTests(unittest.TestCase):
         self.assertEqual(
             vorbis.args,
             (
-                "-map", "0:a:0", "-map_metadata", "0:s:a:0", "-t", "5",
-                "-c:a", "libvorbis", "-b:a", "160k",
+                "-map",
+                "0:a:0",
+                "-map_metadata",
+                "0:s:a:0",
+                "-t",
+                "5",
+                "-c:a",
+                "libvorbis",
+                "-b:a",
+                "160k",
             ),
         )
         self.assertEqual(vorbis.note, "audio encoded to vorbis at 160 kb/s")
@@ -1112,7 +1288,11 @@ class TrimFileTests(unittest.TestCase):
     def go(self, plan=None, **kwargs: object):  # noqa: ANN001, ANN201
         planner = plan if plan is not None else mock.Mock(return_value=PLAN)
         return trim_file(
-            self.source, self.target, tools=TOOLS, plan=planner, **kwargs  # type: ignore[arg-type]
+            self.source,
+            self.target,
+            tools=TOOLS,
+            plan=planner,
+            **kwargs,  # type: ignore[arg-type]
         ), planner
 
     def test_the_same_file_is_skipped_before_anything_runs(self) -> None:
@@ -1122,7 +1302,9 @@ class TrimFileTests(unittest.TestCase):
                 result = trim_file(
                     self.source, self.source, tools=TOOLS, plan=mock.Mock(), overwrite=overwrite
                 )
-                self.assertEqual((result.status, result.detail), ("skipped", "source is the target"))
+                self.assertEqual(
+                    (result.status, result.detail), ("skipped", "source is the target")
+                )
         mocks["probe"].assert_not_called()
         mocks["run"].assert_not_called()
 
@@ -1162,8 +1344,17 @@ class TrimFileTests(unittest.TestCase):
         (job,), kwargs = mocks["run"].call_args.args[:1], mocks["run"].call_args.kwargs
         self.assertEqual(mocks["run"].call_args.args[1], TOOLS)
         expected_step = (
-            "-ss", "7", "-i", os.path.abspath(self.source),
-            "-map", "0:0", "-t", "5", "-c:v", "copy", OUTPUT,
+            "-ss",
+            "7",
+            "-i",
+            os.path.abspath(self.source),
+            "-map",
+            "0:0",
+            "-t",
+            "5",
+            "-c:v",
+            "copy",
+            OUTPUT,
         )
         self.assertEqual(job, Job(steps=(expected_step,), target=self.target, duration=5.0))
         self.assertEqual(result.command[0], TOOLS.ffmpeg.path)
@@ -1176,7 +1367,9 @@ class TrimFileTests(unittest.TestCase):
         plan = TrimPlan((), ("-map", "0:a:0"), None, "audio copied")
         self.go(plan=mock.Mock(return_value=plan))
         job = mocks["run"].call_args.args[0]
-        self.assertEqual(job.steps, (("-i", os.path.abspath(self.source), "-map", "0:a:0", OUTPUT),))
+        self.assertEqual(
+            job.steps, (("-i", os.path.abspath(self.source), "-map", "0:a:0", OUTPUT),)
+        )
         self.assertIsNone(job.duration)
 
     def test_progress_is_passed_to_the_run(self) -> None:
@@ -1219,9 +1412,7 @@ class TrimFileTests(unittest.TestCase):
         )
         result, _ = self.go(plan=planner)
         self.assertEqual(result.status, "failed")
-        self.assertEqual(
-            result.detail, "--start 0:30.000 is past the end of the file (0:20.00)"
-        )
+        self.assertEqual(result.detail, "--start 0:30.000 is past the end of the file (0:20.00)")
         self.assertEqual(result.command, ())
         mocks["run"].assert_not_called()
 
@@ -1300,9 +1491,12 @@ class TrimFileCoverTests(unittest.TestCase):
             self.calls.append("read")
             return self.TagSet("ogg", {}, self.cover, None)
 
-        with mock.patch(READ_TAGS, side_effect=read) as read_tags, mock.patch(
-            APPLY_EDIT, side_effect=lambda *a, **k: self.calls.append("apply")
-        ) as apply_edit:
+        with (
+            mock.patch(READ_TAGS, side_effect=read) as read_tags,
+            mock.patch(
+                APPLY_EDIT, side_effect=lambda *a, **k: self.calls.append("apply")
+            ) as apply_edit,
+        ):
             result = self.trim()
         read_tags.assert_called_once_with(self.source)
         apply_edit.assert_called_once_with(self.target, self.TagEdit(cover=self.cover))
@@ -1326,18 +1520,20 @@ class TrimFileCoverTests(unittest.TestCase):
         apply_edit.assert_not_called()
 
     def test_a_tag_error_while_reading_keeps_the_result_and_says_why(self) -> None:
-        with mock.patch(READ_TAGS, side_effect=self.TagError("cannot read the cover")), mock.patch(
-            APPLY_EDIT
-        ) as apply_edit:
+        with (
+            mock.patch(READ_TAGS, side_effect=self.TagError("cannot read the cover")),
+            mock.patch(APPLY_EDIT) as apply_edit,
+        ):
             result = self.trim()
         apply_edit.assert_not_called()
         self.assertEqual(result.status, "converted")
         self.assertEqual(result.detail, "audio copied; cover art not kept: cannot read the cover")
 
     def test_a_tag_error_while_writing_keeps_the_result_and_says_why(self) -> None:
-        with mock.patch(
-            READ_TAGS, return_value=self.TagSet("ogg", {}, self.cover, None)
-        ), mock.patch(APPLY_EDIT, side_effect=self.TagError("file is read-only")):
+        with (
+            mock.patch(READ_TAGS, return_value=self.TagSet("ogg", {}, self.cover, None)),
+            mock.patch(APPLY_EDIT, side_effect=self.TagError("file is read-only")),
+        ):
             result = self.trim()
         self.assertEqual(result.status, "converted")
         self.assertEqual(result.detail, "audio copied; cover art not kept: file is read-only")
@@ -1374,12 +1570,19 @@ class KeyframeBeforeTests(unittest.TestCase):
         self.assertEqual(
             run.call_args.args[0],
             [
-                "ffprobe-bin", "-v", "error",
-                "-select_streams", "0",
-                "-show_entries", "packet=pts_time,flags:format=start_time",
-                "-of", "json",
-                "-read_intervals", "+7%+#1",
-                "-i", os.path.abspath(self.PATH),
+                "ffprobe-bin",
+                "-v",
+                "error",
+                "-select_streams",
+                "0",
+                "-show_entries",
+                "packet=pts_time,flags:format=start_time",
+                "-of",
+                "json",
+                "-read_intervals",
+                "+7%+#1",
+                "-i",
+                os.path.abspath(self.PATH),
             ],
         )
         self.assertEqual(found, 7.0)

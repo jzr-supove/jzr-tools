@@ -147,9 +147,9 @@ def _image_size(cover: Cover) -> tuple[int, int]:
         if data[index] != 0xFF:
             break
         marker = data[index + 1]
-        length = struct.unpack(">H", data[index + 2:index + 4])[0]
+        length = struct.unpack(">H", data[index + 2 : index + 4])[0]
         if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
-            height, width = struct.unpack(">HH", data[index + 5:index + 9])
+            height, width = struct.unpack(">HH", data[index + 5 : index + 9])
             return width, height
         index += 2 + length
     return 0, 0
@@ -474,7 +474,9 @@ def _edit_mp4(audio: Any, edit: TagEdit) -> None:
     if edit.remove_cover:
         tags.pop("covr", None)
     if edit.cover is not None:
-        image_format = MP4Cover.FORMAT_PNG if edit.cover.mime == "image/png" else MP4Cover.FORMAT_JPEG
+        image_format = (
+            MP4Cover.FORMAT_PNG if edit.cover.mime == "image/png" else MP4Cover.FORMAT_JPEG
+        )
         tags["covr"] = [MP4Cover(edit.cover.data, imageformat=image_format)]
     if edit.lyrics is not None:
         tags["\xa9lyr"] = [edit.lyrics]

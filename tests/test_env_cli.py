@@ -319,9 +319,7 @@ class ExampleErrorTests(EnvCliCase):
 
     def test_nul_character_is_a_parse_error(self) -> None:
         self.write(".env", b"A=1\nB=x\x00y\n")
-        self.assert_error_line(
-            self.example(), 1, ".env:2: Remove null characters from the file."
-        )
+        self.assert_error_line(self.example(), 1, ".env:2: Remove null characters from the file.")
 
 
 # ------------------------------------------------------------------ compare
@@ -494,13 +492,11 @@ class CompareValuesTests(EnvCliCase):
         self.write("b.env", "A=changed\nM=same\nZ=2\n")
         result = self.compare("a.env", "b.env", "--values")
         self.assert_exit(result, 0)
-        self.assertEqual(
-            result.stdout, "Different values (2):\n  Z: 1 -> 2\n  A: new -> changed\n"
-        )
+        self.assertEqual(result.stdout, "Different values (2):\n  Z: 1 -> 2\n  A: new -> changed\n")
 
     def test_values_are_shown_as_written_with_quotes_kept(self) -> None:
-        self.write("a.env", 'A="left"\nB=\'q\'\nC=x # note\n')
-        self.write("b.env", "A=right # note\nB=\"q2\"\nC=y\n")
+        self.write("a.env", "A=\"left\"\nB='q'\nC=x # note\n")
+        self.write("b.env", 'A=right # note\nB="q2"\nC=y\n')
         result = self.compare("a.env", "b.env", "--values")
         self.assertEqual(
             result.stdout,
@@ -519,12 +515,14 @@ class CompareValuesTests(EnvCliCase):
         self.write("a.env", 'MULTI="one\ntwo"\n')
         self.write("b.env", 'MULTI="one\nthree"\n')
         result = self.compare("a.env", "b.env", "--values")
-        self.assertEqual(result.stdout, 'Different values (1):\n  MULTI: "one\\ntwo" -> "one\\nthree"\n')
+        self.assertEqual(
+            result.stdout, 'Different values (1):\n  MULTI: "one\\ntwo" -> "one\\nthree"\n'
+        )
         self.assertEqual(len(result.stdout.splitlines()), 2)
 
     def test_one_pair_of_quotes_is_not_a_difference(self) -> None:
-        self.write("a.env", 'A="x"\nB=\'y\'\nC=z\n')
-        self.write("b.env", "A=x\nB=y\nC=\"z\"\n")
+        self.write("a.env", "A=\"x\"\nB='y'\nC=z\n")
+        self.write("b.env", 'A=x\nB=y\nC="z"\n')
         result = self.compare("a.env", "b.env", "--values")
         self.assert_exit(result, 0)
         self.assertNotIn("Different values", result.stdout)
@@ -691,12 +689,8 @@ class CompareErrorTests(EnvCliCase):
 
     def test_stdin_errors_name_stdin(self) -> None:
         self.write(".env", "A=1\n")
-        self.assert_error_line(
-            self.compare("-", input="1BAD=x\n"), 2, f"<stdin>:1: {KEY_RULE}"
-        )
-        self.assert_error_line(
-            self.compare("-", input=b"\xff\n"), 2, "<stdin>: not UTF-8 text"
-        )
+        self.assert_error_line(self.compare("-", input="1BAD=x\n"), 2, f"<stdin>:1: {KEY_RULE}")
+        self.assert_error_line(self.compare("-", input=b"\xff\n"), 2, "<stdin>: not UTF-8 text")
 
 
 if __name__ == "__main__":

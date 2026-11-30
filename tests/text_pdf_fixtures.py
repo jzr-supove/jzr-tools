@@ -69,12 +69,17 @@ def _escape(text: str) -> bytes:
 def _show(line: Line) -> bytes:
     font = b"/F2" if line.bold else b"/F1"
     return (
-        b"BT " + font + (" %g Tf %g %g Td (" % (line.size, line.x, HEIGHT - line.top)).encode()
-        + _escape(line.text) + b") Tj ET\n"
+        b"BT "
+        + font
+        + (" %g Tf %g %g Td (" % (line.size, line.x, HEIGHT - line.top)).encode()
+        + _escape(line.text)
+        + b") Tj ET\n"
     )
 
 
-def _add_page(writer: PdfWriter, fonts: DictionaryObject, content: bytes, links: list[Link]) -> None:
+def _add_page(
+    writer: PdfWriter, fonts: DictionaryObject, content: bytes, links: list[Link]
+) -> None:
     page = writer.add_blank_page(width=WIDTH, height=HEIGHT)
     stream = DecodedStreamObject()
     stream.set_data(content)
@@ -111,9 +116,7 @@ def _dump(writer: PdfWriter) -> bytes:
     return buffer.getvalue()
 
 
-def build(
-    pages: list[list[Line]], links: dict[int, list[Link]] | None = None
-) -> bytes:
+def build(pages: list[list[Line]], links: dict[int, list[Link]] | None = None) -> bytes:
     """One page per list of lines; ``links`` maps a 0-based page index to its links."""
     writer = PdfWriter()
     fonts = DictionaryObject(

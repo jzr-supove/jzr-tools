@@ -151,7 +151,11 @@ def jfif(
     pixels = bytes(range(1, 1 + 3 * width * height)) if width and height else b""
     return segment(
         0xE0,
-        b"JFIF\0\x01\x02" + bytes([units]) + struct.pack(">HH", *density) + bytes([width, height]) + pixels,
+        b"JFIF\0\x01\x02"
+        + bytes([units])
+        + struct.pack(">HH", *density)
+        + bytes([width, height])
+        + pixels,
     )
 
 
@@ -171,7 +175,7 @@ def xmp_packet(orientation: str | None = None) -> bytes:
         b'<rdf:Description xmlns:tiff="http://ns.adobe.com/tiff/1.0/"'
         + description.encode()
         + b' xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:creator>Someone</dc:creator>'
-        b"</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end=\"w\"?>"
+        b'</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>'
     )
 
 
@@ -216,9 +220,7 @@ def jpeg_parts(data: bytes) -> tuple[list[tuple[int, bytes]], bytes]:
 def jpeg_body(data: bytes) -> bytes:
     """Everything after SOI except the APPn and COM segments (tables, frame, scan, EOI)."""
     found, scan = jpeg_parts(data)
-    kept = b"".join(
-        raw for marker, raw in found if not (0xE0 <= marker <= 0xEF or marker == 0xFE)
-    )
+    kept = b"".join(raw for marker, raw in found if not (0xE0 <= marker <= 0xEF or marker == 0xFE))
     return kept + scan
 
 
@@ -300,7 +302,11 @@ def riff(*chunks: bytes) -> bytes:
 
 
 def vp8x(flags: int, width: int, height: int) -> bytes:
-    payload = bytes([flags, 0, 0, 0]) + (width - 1).to_bytes(3, "little") + (height - 1).to_bytes(3, "little")
+    payload = (
+        bytes([flags, 0, 0, 0])
+        + (width - 1).to_bytes(3, "little")
+        + (height - 1).to_bytes(3, "little")
+    )
     return webp_chunk(b"VP8X", payload)
 
 

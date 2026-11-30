@@ -436,10 +436,20 @@ class QualityPlanTests(unittest.TestCase):
             result.passes,
             (
                 (
-                    "-map", "0:0", "-map", "0:1",
-                    *H264, "-crf", "23", *PIX,
-                    "-c:a", "aac", "-b:a", "128k",
-                    *FASTSTART, OUTPUT,
+                    "-map",
+                    "0:0",
+                    "-map",
+                    "0:1",
+                    *H264,
+                    "-crf",
+                    "23",
+                    *PIX,
+                    "-c:a",
+                    "aac",
+                    "-b:a",
+                    "128k",
+                    *FASTSTART,
+                    OUTPUT,
                 ),
             ),
         )
@@ -461,10 +471,18 @@ class QualityPlanTests(unittest.TestCase):
                 self.assertEqual(
                     result.passes[0],
                     (
-                        "-map", "0:0", "-map", "0:1",
-                        *H264, "-crf", "23", *PIX,
-                        "-c:a", "copy",
-                        *FASTSTART, OUTPUT,
+                        "-map",
+                        "0:0",
+                        "-map",
+                        "0:1",
+                        *H264,
+                        "-crf",
+                        "23",
+                        *PIX,
+                        "-c:a",
+                        "copy",
+                        *FASTSTART,
+                        OUTPUT,
                     ),
                 )
                 self.assertIn("audio copied", result.note)
@@ -486,10 +504,22 @@ class QualityPlanTests(unittest.TestCase):
         self.assertEqual(
             self.plan(info).passes[0],
             (
-                "-map", "0:0", "-map", "0:1",
-                *H264, "-crf", "23", *PIX,
-                "-c:a", "aac", "-b:a", "128k", "-ac", "2",
-                *FASTSTART, OUTPUT,
+                "-map",
+                "0:0",
+                "-map",
+                "0:1",
+                *H264,
+                "-crf",
+                "23",
+                *PIX,
+                "-c:a",
+                "aac",
+                "-b:a",
+                "128k",
+                "-ac",
+                "2",
+                *FASTSTART,
+                OUTPUT,
             ),
         )
 
@@ -507,7 +537,9 @@ class QualityPlanTests(unittest.TestCase):
 
     def test_the_first_audio_stream_wins_a_tie(self) -> None:
         audio = (sound("aac", 1, 2), sound("aac", 2, 2))
-        self.assertEqual(self.plan(make_info(audio=audio)).passes[0][:4], ("-map", "0:0", "-map", "0:1"))
+        self.assertEqual(
+            self.plan(make_info(audio=audio)).passes[0][:4], ("-map", "0:0", "-map", "0:1")
+        )
 
     def test_unused_audio_streams_are_named_in_the_note(self) -> None:
         audio = (sound("aac", 1, 2, language="eng"), sound("ac3", 2, 6))
@@ -547,8 +579,16 @@ class QualityPlanTests(unittest.TestCase):
         self.assertEqual(
             result.passes[0],
             (
-                "-map", "0:0", *H264, "-crf", "23", *PIX,
-                "-map_metadata", "-1", *FASTSTART, OUTPUT,
+                "-map",
+                "0:0",
+                *H264,
+                "-crf",
+                "23",
+                *PIX,
+                "-map_metadata",
+                "-1",
+                *FASTSTART,
+                OUTPUT,
             ),
         )
 
@@ -560,9 +600,7 @@ class QualityPlanTests(unittest.TestCase):
 
     def test_a_larger_picture_is_capped_at_full_hd_on_its_short_edge(self) -> None:
         info = make_info(picture(3840, 2160))
-        self.assertEqual(
-            self.plan(info).passes[0][:5], ("-map", "0:0", "-map", "0:1", "-vf")
-        )
+        self.assertEqual(self.plan(info).passes[0][:5], ("-map", "0:0", "-map", "0:1", "-vf"))
         self.assertEqual(value_after(self.plan(info).passes[0], "-vf"), "scale=1920:1080")
         portrait = make_info(picture(2160, 3840))
         self.assertEqual(value_after(self.plan(portrait).passes[0], "-vf"), "scale=1080:1920")
@@ -572,11 +610,22 @@ class QualityPlanTests(unittest.TestCase):
         self.assertEqual(
             result.passes[0],
             (
-                "-map", "0:0", "-map", "0:1",
-                "-vf", "scale=1280:720",
-                *H264, "-crf", "23", *PIX,
-                "-c:a", "aac", "-b:a", "128k",
-                *FASTSTART, OUTPUT,
+                "-map",
+                "0:0",
+                "-map",
+                "0:1",
+                "-vf",
+                "scale=1280:720",
+                *H264,
+                "-crf",
+                "23",
+                *PIX,
+                "-c:a",
+                "aac",
+                "-b:a",
+                "128k",
+                *FASTSTART,
+                OUTPUT,
             ),
         )
 
@@ -586,7 +635,9 @@ class QualityPlanTests(unittest.TestCase):
 
     def test_a_resize_above_full_hd_lifts_the_default_cap(self) -> None:
         info = make_info(picture(3840, 2160))
-        self.assertEqual(value_after(self.plan(info, resize=1440).passes[0], "-vf"), "scale=2560:1440")
+        self.assertEqual(
+            value_after(self.plan(info, resize=1440).passes[0], "-vf"), "scale=2560:1440"
+        )
 
     def test_an_odd_picture_gets_an_even_scale(self) -> None:
         info = make_info(picture(1919, 1079))
@@ -602,7 +653,9 @@ class QualityPlanTests(unittest.TestCase):
 
     def test_a_picture_turned_upside_down_stays_landscape(self) -> None:
         info = make_info(picture(1920, 1080, rotation=180))
-        self.assertEqual(value_after(self.plan(info, resize=720).passes[0], "-vf"), "scale=1280:720")
+        self.assertEqual(
+            value_after(self.plan(info, resize=720).passes[0], "-vf"), "scale=1280:720"
+        )
 
     def test_a_rotated_four_k_source_is_capped_on_its_displayed_short_edge(self) -> None:
         info = make_info(picture(3840, 2160, rotation=90))
@@ -654,17 +707,42 @@ class SizePlanTests(unittest.TestCase):
             result.passes,
             (
                 (
-                    "-map", "0:0",
-                    "-vf", "scale=1280:720",
-                    *H264, "-b:v", "1500000", "-pass", "1", "-passlogfile", PASSLOG,
-                    *PIX, "-an", "-f", "null", "-",
+                    "-map",
+                    "0:0",
+                    "-vf",
+                    "scale=1280:720",
+                    *H264,
+                    "-b:v",
+                    "1500000",
+                    "-pass",
+                    "1",
+                    "-passlogfile",
+                    PASSLOG,
+                    *PIX,
+                    "-an",
+                    "-f",
+                    "null",
+                    "-",
                 ),
                 (
-                    "-map", "0:0", "-map", "0:1",
-                    "-vf", "scale=1280:720",
-                    *H264, "-b:v", "1500000", "-pass", "2", "-passlogfile", PASSLOG,
-                    *PIX, "-c:a", "copy",
-                    *FASTSTART, OUTPUT,
+                    "-map",
+                    "0:0",
+                    "-map",
+                    "0:1",
+                    "-vf",
+                    "scale=1280:720",
+                    *H264,
+                    "-b:v",
+                    "1500000",
+                    "-pass",
+                    "2",
+                    "-passlogfile",
+                    PASSLOG,
+                    *PIX,
+                    "-c:a",
+                    "copy",
+                    *FASTSTART,
+                    OUTPUT,
                 ),
             ),
         )
@@ -745,7 +823,9 @@ class SizePlanTests(unittest.TestCase):
         # 18 MB over 30 s has the bits for full HD
         info = make_info(duration=30.0)
         self.assertNotIn("-vf", self.plan(info).passes[1])
-        self.assertEqual(value_after(self.plan(info, resize=720).passes[1], "-vf"), "scale=1280:720")
+        self.assertEqual(
+            value_after(self.plan(info, resize=720).passes[1], "-vf"), "scale=1280:720"
+        )
 
     def test_a_source_at_the_chosen_size_is_not_scaled(self) -> None:
         info = make_info(picture(1280, 720), duration=60.0)
@@ -759,8 +839,12 @@ class SizePlanTests(unittest.TestCase):
     def test_the_frame_rate_of_the_source_counts(self) -> None:
         slow = make_info(picture(fps=15.0), (), duration=60.0)
         fast = make_info(picture(fps=30.0), (), duration=60.0)
-        self.assertEqual(value_after(self.plan(slow, size=6_250_000).passes[0], "-vf"), "scale=1280:720")
-        self.assertEqual(value_after(self.plan(fast, size=6_250_000).passes[0], "-vf"), "scale=854:480")
+        self.assertEqual(
+            value_after(self.plan(slow, size=6_250_000).passes[0], "-vf"), "scale=1280:720"
+        )
+        self.assertEqual(
+            value_after(self.plan(fast, size=6_250_000).passes[0], "-vf"), "scale=854:480"
+        )
 
     def test_the_most_channels_stream_is_used_and_others_are_named(self) -> None:
         audio = (sound("aac", 1, 2, language="eng"), sound("aac", 2, 6))

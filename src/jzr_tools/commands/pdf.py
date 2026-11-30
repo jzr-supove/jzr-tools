@@ -292,7 +292,9 @@ def split(
         groups = [sorted(group) for group in groups]
     else:
         size = every or 1
-        groups = [list(range(start, min(start + size, count + 1))) for start in range(1, count + 1, size)]
+        groups = [
+            list(range(start, min(start + size, count + 1))) for start in range(1, count + 1, size)
+        ]
 
     digits = max(3, len(str(len(groups))))
     if len(groups) == 1:
@@ -350,7 +352,9 @@ def split(
     default=None,
     help="Pages in their new order, such as 3,1,2 or 12-1 or last-1; pages not listed are dropped.",
 )
-@click.option("--delete", metavar="PAGES", default=None, help="Pages to remove, such as 2,5-7 or last.")
+@click.option(
+    "--delete", metavar="PAGES", default=None, help="Pages to remove, such as 2,5-7 or last."
+)
 @click.option(
     "--rotate",
     metavar="[PAGES:]ANGLE",
@@ -475,9 +479,7 @@ def compress(
         root = directory if directory is not None else Path(".")
         found = find_sources(root, extensions={"pdf"}, pattern=regex, recursive=recursive)
         # Earlier results are not compressed again.
-        selected = [
-            path for path in found if not path.stem.endswith(pdf_compress.COMPRESSED_STEM)
-        ]
+        selected = [path for path in found if not path.stem.endswith(pdf_compress.COMPRESSED_STEM)]
 
     if not selected:
         click.echo("No matching files.", err=True)
@@ -524,7 +526,9 @@ def compress(
     default=None,
     help="JPEG quality, 1-100 (default 90).",
 )
-@click.option("--pages", "pages_text", metavar="PAGES", help="Only these pages, such as 1-3,5 or 2-last.")
+@click.option(
+    "--pages", "pages_text", metavar="PAGES", help="Only these pages, such as 1-3,5 or 2-last."
+)
 @click.option(
     "--outdir",
     type=click.Path(file_okay=False, path_type=Path),
@@ -731,7 +735,9 @@ FONT_NOTE = "some font information could not be read; check bold text"
 @app.command()
 @click.argument("file", type=_EXISTING_FILE)
 @click.option("--markdown", is_flag=True, help="Convert to Markdown instead of plain text.")
-@click.option("--pages", "pages_text", metavar="PAGES", help="Only these pages, such as 1-3,5 or 2-last.")
+@click.option(
+    "--pages", "pages_text", metavar="PAGES", help="Only these pages, such as 1-3,5 or 2-last."
+)
 @click.option("--page-breaks", is_flag=True, help="With --markdown, put --- between pages.")
 @_output_option("Write to this file instead of printing.")
 @click.option("--overwrite", is_flag=True, help="Replace the output file if it exists.")
@@ -753,9 +759,9 @@ def text(
     if page_breaks and not markdown:
         raise click.UsageError("--page-breaks only applies to --markdown.")
     if output is not None:
-        if _same_file(output, [file]) or os.path.normcase(os.path.abspath(output)) == os.path.normcase(
-            os.path.abspath(file)
-        ):
+        if _same_file(output, [file]) or os.path.normcase(
+            os.path.abspath(output)
+        ) == os.path.normcase(os.path.abspath(file)):
             raise click.UsageError(f"the output would replace {file}; give another -o")
         if output.exists() and not overwrite:
             raise click.UsageError(f"{output} exists; add --overwrite to replace it")
@@ -801,7 +807,12 @@ def text(
             )
         else:
             plain = pdf_text.plain_text(document, pages)
-            result, empty, complex_layout, fonts_missing = plain.text, plain.empty_pages, False, False
+            result, empty, complex_layout, fonts_missing = (
+                plain.text,
+                plain.empty_pages,
+                False,
+                False,
+            )
     except pdf_markdown.NoText as error:
         fail(str(error))
     finally:

@@ -37,7 +37,16 @@ runner = CliRunner()
 HAS_MAGICK = "magick" in detect_backends()
 
 HEIF_BRANDS = {
-    b"heic", b"heix", b"hevc", b"hevx", b"heim", b"heis", b"hevm", b"hevs", b"mif1", b"msf1",
+    b"heic",
+    b"heix",
+    b"hevc",
+    b"hevx",
+    b"heim",
+    b"heis",
+    b"hevm",
+    b"hevs",
+    b"mif1",
+    b"msf1",
 }
 ALL_EXTENSIONS = sorted(SUPPORTED_EXTENSIONS)
 
@@ -73,9 +82,7 @@ def near(actual: tuple[int, ...], expected: tuple[int, ...], tolerance: int) -> 
     return all(abs(a - e) <= tolerance for a, e in zip(actual, expected))
 
 
-def stripes(
-    colors: list[tuple[int, ...]], mode: str = "RGBA", size: int = 24
-) -> Image.Image:
+def stripes(colors: list[tuple[int, ...]], mode: str = "RGBA", size: int = 24) -> Image.Image:
     """Square image made of equally wide vertical stripes."""
     image = Image.new(mode, (size, size))
     width = size // len(colors)
@@ -253,9 +260,7 @@ class BackendSelectionTests(TempDirTestCase):
         for command in (["convert", "-h"], ["png2jpg", "-h"]):
             with self.subTest(command=command):
                 text = " ".join(image_cli(*command).stdout.split())
-                self.assertIn(
-                    "Conversion engine: built-in Pillow, or ImageMagick from PATH.", text
-                )
+                self.assertIn("Conversion engine: built-in Pillow, or ImageMagick from PATH.", text)
                 self.assertIn("auto|pillow|magick", text)
                 self.assertNotIn("ffmpeg", text)
 
@@ -365,9 +370,19 @@ class FormatsOutputTests(unittest.TestCase):
 
 class OutputFormatTests(TempDirTestCase):
     EXPECTED = {
-        "avif": "avif", "bmp": "bmp", "gif": "gif", "heic": "heif", "heif": "heif",
-        "ico": "ico", "jpeg": "jpeg", "jpg": "jpeg", "png": "png", "ppm": "ppm",
-        "tif": "tiff", "tiff": "tiff", "webp": "webp",
+        "avif": "avif",
+        "bmp": "bmp",
+        "gif": "gif",
+        "heic": "heif",
+        "heif": "heif",
+        "ico": "ico",
+        "jpeg": "jpeg",
+        "jpg": "jpeg",
+        "png": "png",
+        "ppm": "ppm",
+        "tif": "tiff",
+        "tiff": "tiff",
+        "webp": "webp",
     }
 
     def test_every_target_extension_yields_that_format(self) -> None:
@@ -407,9 +422,7 @@ class OutputFormatTests(TempDirTestCase):
                 source = self.root / f"src_{extension}.{extension}"
                 save_any(picture, source)
 
-                result = image_cli(
-                    "convert", "--to", "png", str(source), "--outdir", str(self.out)
-                )
+                result = image_cli("convert", "--to", "png", str(source), "--outdir", str(self.out))
 
                 self.assertEqual(result.exit_code, 0, combined(result))
                 converted = reopen(self.out / f"src_{extension}.png").convert("RGB")
@@ -455,9 +468,7 @@ class TransparencyTests(TempDirTestCase):
                     tolerance = 3 if target in {"bmp", "ppm"} else 12
                     for fraction, want in zip(STRIPE_CENTRES, expected):
                         got = sample(output, fraction, "RGB")
-                        self.assertTrue(
-                            near(got, want, tolerance), f"{got} is not near {want}"
-                        )
+                        self.assertTrue(near(got, want, tolerance), f"{got} is not near {want}")
 
     def test_fully_transparent_pixel_is_white_whatever_colour_was_hidden(self) -> None:
         # The transparent stripe hides pure red; a naive alpha drop gives red.
@@ -663,8 +674,14 @@ class QualityTests(TempDirTestCase):
         for target in LOSSY:
             with self.subTest(target=target):
                 result = image_cli(
-                    "convert", "--to", target, str(self.source),
-                    "--outdir", str(self.out / target), "-q", "80",
+                    "convert",
+                    "--to",
+                    target,
+                    str(self.source),
+                    "--outdir",
+                    str(self.out / target),
+                    "-q",
+                    "80",
                 )
                 self.assertEqual(result.exit_code, 0, combined(result))
                 self.assertNotIn("note:", result.stderr)
@@ -673,13 +690,17 @@ class QualityTests(TempDirTestCase):
         for target in LOSSLESS:
             with self.subTest(target=target):
                 result = image_cli(
-                    "convert", "--to", target, str(self.source),
-                    "--outdir", str(self.out / target), "-q", "80",
+                    "convert",
+                    "--to",
+                    target,
+                    str(self.source),
+                    "--outdir",
+                    str(self.out / target),
+                    "-q",
+                    "80",
                 )
                 self.assertEqual(result.exit_code, 0, combined(result))
-                self.assertIn(
-                    f"note: .{target} is lossless; --quality is ignored", result.stderr
-                )
+                self.assertIn(f"note: .{target} is lossless; --quality is ignored", result.stderr)
                 self.assertTrue((self.out / target / f"noise.{target}").is_file())
 
     def test_quality_does_not_change_a_lossless_png(self) -> None:
@@ -769,9 +790,7 @@ class ColourModeTests(TempDirTestCase):
 
 def animated_frames(path: Path, durations: list[int], loop: int = 2) -> None:
     frames = [Image.new("RGB", (16, 16), color) for color in (RED, GREEN, BLUE)]
-    frames[0].save(
-        path, save_all=True, append_images=frames[1:], duration=durations, loop=loop
-    )
+    frames[0].save(path, save_all=True, append_images=frames[1:], duration=durations, loop=loop)
 
 
 class AnimationTests(TempDirTestCase):
@@ -825,9 +844,7 @@ class AnimationTests(TempDirTestCase):
                     "convert", "--to", target, str(source), "--outdir", str(destination)
                 )
                 self.assertEqual(result.exit_code, 0, combined(result))
-                self.assertEqual(
-                    [p.name for p in destination.iterdir()], [f"anim.{target}"]
-                )
+                self.assertEqual([p.name for p in destination.iterdir()], [f"anim.{target}"])
                 output = opened(destination / f"anim.{target}")
                 self.assertEqual(getattr(output, "n_frames", 1), 1)
                 self.assertTrue(near(output.convert("RGB").getpixel((8, 8)), RED, 40))
@@ -951,9 +968,7 @@ class UnreadableSourceTests(TempDirTestCase):
 
         self.assertEqual(result.exit_code, 1, combined(result))
         for name in ("a_text", "b_empty", "d_cut"):
-            line = next(
-                (l for l in result.stderr.splitlines() if f"{name}.png" in l), ""
-            )
+            line = next((l for l in result.stderr.splitlines() if f"{name}.png" in l), "")
             self.assertTrue(line.startswith("fail "), f"{name}: {result.stderr!r}")
             self.assertIn(f"{name}.png:", line)
             self.assertGreater(len(line.split(f"{name}.png:", 1)[1].strip()), 0)
@@ -1006,7 +1021,18 @@ class ContentOverExtensionTests(TempDirTestCase):
 
 
 class LiteralNameTests(TempDirTestCase):
-    STEMS = ["100%d", "50%", "shot%03d", "%d0%bf%d1%80", "%%", "a b", "x[0]", "café", "it's", "a&b#1"]
+    STEMS = [
+        "100%d",
+        "50%",
+        "shot%03d",
+        "%d0%bf%d1%80",
+        "%%",
+        "a b",
+        "x[0]",
+        "café",
+        "it's",
+        "a&b#1",
+    ]
 
     def test_special_characters_in_file_names_are_literal(self) -> None:
         for stem in self.STEMS:
@@ -1046,9 +1072,7 @@ class LiteralNameTests(TempDirTestCase):
         result = image_cli("png2jpg", "-d", str(root), "-r", "--outdir", str(out))
 
         self.assertEqual(result.exit_code, 0, combined(result))
-        self.assertEqual(
-            listing(out), ["100%d.jpg", "sub%d", "sub%d/50%.jpg"]
-        )
+        self.assertEqual(listing(out), ["100%d.jpg", "sub%d", "sub%d/50%.jpg"])
         self.assertIn("2 converted", result.stdout.splitlines())
 
     def test_animated_percent_names_keep_frames(self) -> None:
@@ -1063,7 +1087,9 @@ class LiteralNameTests(TempDirTestCase):
 
     def test_no_staging_note_is_printed(self) -> None:
         gradient().save(self.root / "100%d.png")
-        dry = image_cli("png2jpg", str(self.root / "100%d.png"), "--outdir", str(self.root / "o%d"), "--dry-run")
+        dry = image_cli(
+            "png2jpg", str(self.root / "100%d.png"), "--outdir", str(self.root / "o%d"), "--dry-run"
+        )
         self.assertEqual(dry.exit_code, 0, combined(dry))
         self.assertEqual(dry.stderr, "")
         self.assertNotIn("renamed", combined(dry))
@@ -1085,8 +1111,18 @@ class LargeImageTests(TempDirTestCase):
         env["JZR_CONFIG_DIR"] = str(self.root)
         proc = subprocess.run(
             [
-                sys.executable, "-W", "always", "-m", "jzr_tools",
-                "image", "convert", "--to", "png", str(source), "--outdir", str(self.out),
+                sys.executable,
+                "-W",
+                "always",
+                "-m",
+                "jzr_tools",
+                "image",
+                "convert",
+                "--to",
+                "png",
+                str(source),
+                "--outdir",
+                str(self.out),
             ],
             capture_output=True,
             text=True,
@@ -1168,7 +1204,9 @@ class ImportLaziness(TempDirTestCase):
 
     def _assert(self, obs: Observed, *, pil: bool, heif: bool) -> None:
         self.assertEqual(obs.exit_code, "0", obs.describe())
-        self.assertEqual(obs.loaded("PIL"), pil, f"PIL loaded={obs.loaded('PIL')}\n{obs.describe()}")
+        self.assertEqual(
+            obs.loaded("PIL"), pil, f"PIL loaded={obs.loaded('PIL')}\n{obs.describe()}"
+        )
         self.assertEqual(
             obs.loaded("pillow_heif"), heif, f"pillow_heif loaded={obs.loaded('pillow_heif')}"
         )
@@ -1344,16 +1382,21 @@ class MagickSignatureCheckTests(TempDirTestCase):
         self.assertEqual(result.status, "failed")
         self.assertIn("PNG", result.detail)
         self.assertFalse(target.exists())
-        self.assertEqual([p for p in listing(self.root) if p.endswith((".heic", ".png")) and "src" not in p], [])
+        self.assertEqual(
+            [p for p in listing(self.root) if p.endswith((".heic", ".png")) and "src" not in p], []
+        )
 
     def test_cli_reports_the_mismatch_as_a_failure(self) -> None:
         source = self.root / "src.png"
         source.write_bytes(ONE_PIXEL_PNG)
-        with mock.patch(
-            "jzr_tools.core.images.subprocess.run",
-            side_effect=fake_magick_writing(ONE_PIXEL_PNG),
-        ), mock.patch(
-            "jzr_tools.commands.image.resolve_backend", return_value=("magick", ["magick"])
+        with (
+            mock.patch(
+                "jzr_tools.core.images.subprocess.run",
+                side_effect=fake_magick_writing(ONE_PIXEL_PNG),
+            ),
+            mock.patch(
+                "jzr_tools.commands.image.resolve_backend", return_value=("magick", ["magick"])
+            ),
         ):
             result = image_cli("png2heic", str(source))
 

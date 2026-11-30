@@ -28,8 +28,15 @@ runner = CliRunner()
 def ffprobe(path: Path) -> dict:
     completed = subprocess.run(
         [
-            shutil.which("ffprobe") or "ffprobe", "-v", "error", "-of", "json",
-            "-show_format", "-show_streams", "-i", str(path),
+            shutil.which("ffprobe") or "ffprobe",
+            "-v",
+            "error",
+            "-of",
+            "json",
+            "-show_format",
+            "-show_streams",
+            "-i",
+            str(path),
         ],
         capture_output=True,
         check=True,
@@ -51,9 +58,7 @@ def tags(path: Path) -> dict[str, str]:
 
 
 def has_picture(path: Path) -> bool:
-    return any(
-        s.get("disposition", {}).get("attached_pic") == 1 for s in ffprobe(path)["streams"]
-    )
+    return any(s.get("disposition", {}).get("attached_pic") == 1 for s in ffprobe(path)["streams"])
 
 
 def has_video(path: Path) -> bool:
@@ -78,8 +83,15 @@ class RealAudioConvertTests(unittest.TestCase):
             ffmpeg_run(*sine, "-c:a", "pcm_s24le", str(d / "tone24.wav"))
             ffmpeg_run(*sine, "-c:a", "aac", str(d / "song.m4a"))
             ffmpeg_run(
-                "-f", "lavfi", "-i", "testsrc2=size=64x48:rate=10:duration=1",
-                "-c:v", "libx264", "-pix_fmt", "yuv420p", str(d / "silent.mp4"),
+                "-f",
+                "lavfi",
+                "-i",
+                "testsrc2=size=64x48:rate=10:duration=1",
+                "-c:v",
+                "libx264",
+                "-pix_fmt",
+                "yuv420p",
+                str(d / "silent.mp4"),
             )
         except (subprocess.CalledProcessError, OSError) as error:
             raise unittest.SkipTest(f"could not generate test clips: {error}") from error
@@ -125,17 +137,13 @@ class RealAudioConvertTests(unittest.TestCase):
         flac = self.work / "tone24.flac"
         self.assertEqual(audio_stream(flac)["codec_name"], "flac")
         self.ok(flac, "--to", "wav", "--outdir", self.work / "back")
-        self.assertEqual(
-            audio_stream(self.work / "back" / "tone24.wav")["codec_name"], "pcm_s24le"
-        )
+        self.assertEqual(audio_stream(self.work / "back" / "tone24.wav")["codec_name"], "pcm_s24le")
 
     def test_a_sixteen_bit_wav_to_flac_stays_sixteen_bits(self) -> None:
         (wav,) = self.stage("tone16.wav")
         self.ok(wav, "--to", "flac")
         self.ok(self.work / "tone16.flac", "--to", "wav", "--outdir", self.work / "back")
-        self.assertEqual(
-            audio_stream(self.work / "back" / "tone16.wav")["codec_name"], "pcm_s16le"
-        )
+        self.assertEqual(audio_stream(self.work / "back" / "tone16.wav")["codec_name"], "pcm_s16le")
 
     def test_mp3_to_m4a_and_m4a_to_mp3(self) -> None:
         (mp3,) = self.stage("tagged.mp3")
@@ -159,7 +167,10 @@ class RealAudioConvertTests(unittest.TestCase):
         (m4a,) = self.stage("song.m4a")
         out = self.work / "out"
         result = self.ok(m4a, "--to", "m4a", "--outdir", out)
-        self.assertIn(with_size(f"{m4a} -> {out / 'song.m4a'} (audio copied)", out / "song.m4a"), result.stdout)
+        self.assertIn(
+            with_size(f"{m4a} -> {out / 'song.m4a'} (audio copied)", out / "song.m4a"),
+            result.stdout,
+        )
         self.assertEqual(audio_stream(out / "song.m4a")["codec_name"], "aac")
 
     def test_opus_to_mp3_keeps_title_and_artist(self) -> None:

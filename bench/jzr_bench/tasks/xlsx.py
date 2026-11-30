@@ -55,7 +55,9 @@ def _check(work_dir: Path, fixture_dir: Path, final_text: str) -> CheckResult:
         rows = [list(row) for row in sheet.iter_rows(values_only=True)]
         book.close()
     except Exception as error:  # openpyxl raises several kinds for files that are not workbooks
-        problems.append(f"sales.xlsx is not a valid xlsx workbook that can be read (empty?): {error}")
+        problems.append(
+            f"sales.xlsx is not a valid xlsx workbook that can be read (empty?): {error}"
+        )
         return CheckResult(False, problems)
 
     with (fixture_dir / "sales.csv").open(newline="", encoding="utf-8") as handle:
@@ -63,7 +65,9 @@ def _check(work_dir: Path, fixture_dir: Path, final_text: str) -> CheckResult:
     rows = [row for row in rows if any(cell not in (None, "") for cell in row)]
     header = [str(cell) for cell in rows[0]] if rows else []
     if header != HEADER:
-        problems.append(f"the first sheet's header row is {header or 'missing'}, must be date,region,units,price")
+        problems.append(
+            f"the first sheet's header row is {header or 'missing'}, must be date,region,units,price"
+        )
         return CheckResult(False, problems)
     data = [row[: len(HEADER)] + [None] * (len(HEADER) - len(row)) for row in rows[1:]]
 
@@ -71,7 +75,11 @@ def _check(work_dir: Path, fixture_dir: Path, final_text: str) -> CheckResult:
         problems.append(f"sales.xlsx has {len(data)} data rows, the CSV has {len(expected)}")
     for column in NUMERIC:
         index = HEADER.index(column)
-        text = sum(1 for row in data if not isinstance(row[index], (int, float)) or isinstance(row[index], bool))
+        text = sum(
+            1
+            for row in data
+            if not isinstance(row[index], (int, float)) or isinstance(row[index], bool)
+        )
         if text:
             problems.append(f"{text} {column} cells are text, not numeric numbers")
     mismatches = []

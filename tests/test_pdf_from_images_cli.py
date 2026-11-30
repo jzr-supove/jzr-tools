@@ -63,9 +63,7 @@ def filters_of(image) -> tuple[str, ...]:  # noqa: ANN001
 
 def matrix_of(reader: PdfReader, index: int) -> tuple[float, ...]:
     content = reader.pages[index].get_contents().get_data().decode("latin-1")
-    found = re.fullmatch(
-        r"\s*q\s+((?:-?[\d.]+\s+){5}-?[\d.]+)\s*cm\s+/Im0\s+Do\s+Q\s*", content
-    )
+    found = re.fullmatch(r"\s*q\s+((?:-?[\d.]+\s+){5}-?[\d.]+)\s*cm\s+/Im0\s+Do\s+Q\s*", content)
     assert found, content
     return tuple(float(part) for part in found[1].split())
 
@@ -150,8 +148,20 @@ class HelpTests(unittest.TestCase):
         result = runner.invoke(app, ["pdf", "from-images", "-h"])
         self.assertEqual(result.exit_code, 0, result.output)
         text = flat(result.stdout)
-        for word in ("--output", "-o", "--paper", "--orientation", "--margin", "--smaller",
-                     "--overwrite", "--dry-run", "a4", "letter", "original", "_combined.pdf"):
+        for word in (
+            "--output",
+            "-o",
+            "--paper",
+            "--orientation",
+            "--margin",
+            "--smaller",
+            "--overwrite",
+            "--dry-run",
+            "a4",
+            "letter",
+            "original",
+            "_combined.pdf",
+        ):
             self.assertIn(word, text)
         self.assertRegex(text, r"(?i)margin[^.]*original|original[^.]*margin")
 
@@ -301,9 +311,7 @@ class TargetTests(CliCase):
             with self.subTest(extra=extra):
                 result = build("pic.pdf", "b.png", "-o", "pic.pdf", *extra)
                 self.assertEqual(result.exit_code, 1, result.output)
-                self.assertEqual(
-                    result.stderr.splitlines(), ["skip pic.pdf: source is the target"]
-                )
+                self.assertEqual(result.stderr.splitlines(), ["skip pic.pdf: source is the target"])
                 self.assertEqual(summary_parts(result), {"1 skipped"})
                 self.assertEqual((self.root / "pic.pdf").read_bytes(), data)
         self.assertEqual(self.tree(), ["b.png", "pic.pdf"])
@@ -368,7 +376,9 @@ class PageLayoutTests(CliCase):
         reader = self.make("a.png", ipf.encode(ipf.noise(100, 200), "PNG"))
         self.assertSize(page_size(reader, 0), A4)
         x0, y0, x1, y1 = box_of(matrix_of(reader, 0))
-        for got, want in zip((x0, y0, x1, y1), (101.339, 28.346, 101.339 + 392.598, 28.346 + 785.197)):
+        for got, want in zip(
+            (x0, y0, x1, y1), (101.339, 28.346, 101.339 + 392.598, 28.346 + 785.197)
+        ):
             self.assertAlmostEqual(got, want, delta=0.01)
 
     def test_a_wide_picture_turns_an_auto_page_to_landscape(self) -> None:
@@ -379,29 +389,43 @@ class PageLayoutTests(CliCase):
             self.assertAlmostEqual(got, want, delta=0.01)
 
     def test_letter_paper(self) -> None:
-        reader = self.make("a.png", ipf.encode(ipf.noise(100, 100), "PNG"), "--paper", "letter", "--margin", "0")
+        reader = self.make(
+            "a.png", ipf.encode(ipf.noise(100, 100), "PNG"), "--paper", "letter", "--margin", "0"
+        )
         self.assertSize(page_size(reader, 0), LETTER)
         for got, want in zip(box_of(matrix_of(reader, 0)), (0, 90, 612, 702)):
             self.assertAlmostEqual(got, want, delta=0.01)
 
     def test_forced_landscape(self) -> None:
         reader = self.make(
-            "a.png", ipf.encode(ipf.noise(100, 200), "PNG"),
-            "--paper", "letter", "--orientation", "landscape", "--margin", "0",
+            "a.png",
+            ipf.encode(ipf.noise(100, 200), "PNG"),
+            "--paper",
+            "letter",
+            "--orientation",
+            "landscape",
+            "--margin",
+            "0",
         )
         self.assertSize(page_size(reader, 0), (792, 612))
         for got, want in zip(box_of(matrix_of(reader, 0)), (243, 0, 549, 612)):
             self.assertAlmostEqual(got, want, delta=0.01)
 
     def test_forced_portrait_for_a_wide_picture(self) -> None:
-        reader = self.make("a.png", ipf.encode(ipf.noise(200, 100), "PNG"), "--orientation", "portrait")
+        reader = self.make(
+            "a.png", ipf.encode(ipf.noise(200, 100), "PNG"), "--orientation", "portrait"
+        )
         self.assertSize(page_size(reader, 0), A4)
-        for got, want in zip(box_of(matrix_of(reader, 0)), (28.346, 286.299, 28.346 + 538.583, 286.299 + 269.291)):
+        for got, want in zip(
+            box_of(matrix_of(reader, 0)), (28.346, 286.299, 28.346 + 538.583, 286.299 + 269.291)
+        ):
             self.assertAlmostEqual(got, want, delta=0.01)
 
     def test_margin_zero_fills_the_page_width(self) -> None:
         reader = self.make("a.png", ipf.encode(ipf.noise(100, 100), "PNG"), "--margin", "0")
-        for got, want in zip(box_of(matrix_of(reader, 0)), (0, 123.307, 595.276, 123.307 + 595.276)):
+        for got, want in zip(
+            box_of(matrix_of(reader, 0)), (0, 123.307, 595.276, 123.307 + 595.276)
+        ):
             self.assertAlmostEqual(got, want, delta=0.01)
 
     def test_original_makes_the_page_the_picture_size_at_96_dpi(self) -> None:
@@ -522,7 +546,9 @@ class OrientationDrawingTests(CliCase):
     def test_jpegs_are_drawn_upright_for_every_orientation(self) -> None:
         for exif in range(1, 9):
             with self.subTest(exif=exif):
-                self.check(f"j{exif}.jpg", ipf.jpeg_with_exif(exif, gps=False, image=ipf.quadrants()), exif)
+                self.check(
+                    f"j{exif}.jpg", ipf.jpeg_with_exif(exif, gps=False, image=ipf.quadrants()), exif
+                )
 
     def test_pngs_are_drawn_upright_for_every_orientation(self) -> None:
         for exif in range(1, 9):

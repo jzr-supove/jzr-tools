@@ -27,7 +27,7 @@ from test_media_cli import describe, err, run_without_tools
 
 runner = CliRunner()
 
-_SCRIPT = r'''
+_SCRIPT = r"""
 import json, os, sys
 
 spec_path = sys.argv[1]
@@ -48,7 +48,7 @@ for arg in args:
 sys.stdout.write(spec.get("stdout", ""))
 sys.stderr.write(spec.get("stderr", ""))
 sys.exit(spec.get("code", 0))
-'''
+"""
 
 FLAGS = ["-hide_banner", "-nostdin", "-loglevel", "error", "-nostats", "-progress", "pipe:1", "-y"]
 MP4_FAMILY = "mov,mp4,m4a,3gp,3g2,mj2"
@@ -86,20 +86,32 @@ def probe_json(
     if video:
         streams.append(
             {
-                "index": 0, "codec_type": "video", "codec_name": "h264",
-                "width": 64, "height": 48, "avg_frame_rate": "10/1", "pix_fmt": "yuv420p",
+                "index": 0,
+                "codec_type": "video",
+                "codec_name": "h264",
+                "width": 64,
+                "height": 48,
+                "avg_frame_rate": "10/1",
+                "pix_fmt": "yuv420p",
             }
         )
     if audio:
         streams.append(
             {
-                "index": len(streams), "codec_type": "audio", "codec_name": codec,
-                "channels": 1, "channel_layout": "mono", "sample_rate": "44100",
+                "index": len(streams),
+                "codec_type": "audio",
+                "codec_name": codec,
+                "channels": 1,
+                "channel_layout": "mono",
+                "sample_rate": "44100",
                 "bits_per_sample": bits,
             }
         )
     return json.dumps(
-        {"streams": streams, "format": {"format_name": container, "duration": "1.0", "size": "1000"}}
+        {
+            "streams": streams,
+            "format": {"format_name": container, "duration": "1.0", "size": "1000"},
+        }
     )
 
 
@@ -125,7 +137,9 @@ class FakeToolsCase(unittest.TestCase):
         self.bin.mkdir()
         self.install()
 
-    def install(self, probe: str | None = None, ffprobe: dict | None = None, ffmpeg: dict | None = None) -> None:
+    def install(
+        self, probe: str | None = None, ffprobe: dict | None = None, ffmpeg: dict | None = None
+    ) -> None:
         self.ffprobe = make_tool(
             self.bin, "ffprobe", stdout=self.PROBE if probe is None else probe, **(ffprobe or {})
         )
@@ -231,7 +245,9 @@ class OutputFileTests(FakeToolsCase):
         result = self.invoke("convert", song, "-o", target)
         self.assertEqual(result.exit_code, 0, describe(result))
         self.assertTrue(target.is_file())
-        self.assertIn(with_size(f"{song} -> {target} (audio encoded to mp3)", target), result.stdout)
+        self.assertIn(
+            with_size(f"{song} -> {target} (audio encoded to mp3)", target), result.stdout
+        )
 
     def test_the_target_format_is_taken_from_the_output_extension(self) -> None:
         (song,) = self.touch("song.wav")
@@ -256,8 +272,17 @@ class ScanTests(FakeToolsCase):
 
     def test_only_audio_files_that_are_not_the_target_are_picked(self) -> None:
         self.touch(
-            "a.wav", "b.flac", "c.mp3", "d.opus", "e.aiff", "f.mka", "g.oga", "h.wma",
-            "clip.mp4", "notes.txt", "cover.jpg",
+            "a.wav",
+            "b.flac",
+            "c.mp3",
+            "d.opus",
+            "e.aiff",
+            "f.mka",
+            "g.oga",
+            "h.wma",
+            "clip.mp4",
+            "notes.txt",
+            "cover.jpg",
         )
         result = self.invoke("convert", "--dir", self.dir, "--to", "mp3")
         self.assertEqual(result.exit_code, 0, describe(result))
@@ -356,7 +381,10 @@ class ResultLineTests(FakeToolsCase):
         out = self.dir / "out"
         result = self.invoke("convert", song, "--to", "mp3", "--outdir", out)
         self.assertEqual(result.exit_code, 0, describe(result))
-        self.assertIn(with_size(f"{song} -> {out / 'song.mp3'} (audio copied)", out / "song.mp3"), result.stdout)
+        self.assertIn(
+            with_size(f"{song} -> {out / 'song.mp3'} (audio copied)", out / "song.mp3"),
+            result.stdout,
+        )
         (call,) = self.ffmpeg_calls()
         self.assertEqual(plan_of(call)[-4:], ["-c:a", "copy", "-id3v2_version", "3"])
 
@@ -370,8 +398,16 @@ class ResultLineTests(FakeToolsCase):
         self.assertEqual(
             plan_of(call),
             [
-                "-map", "0:a:0", "-map_metadata", "0",
-                "-c:a", "libmp3lame", "-q:a", "2", "-id3v2_version", "3",
+                "-map",
+                "0:a:0",
+                "-map_metadata",
+                "0",
+                "-c:a",
+                "libmp3lame",
+                "-q:a",
+                "2",
+                "-id3v2_version",
+                "3",
             ],
         )
         self.assertTrue(Path(call[-1]).name.startswith("jzr-tmp-"))
@@ -478,18 +514,31 @@ class ListedVideoTests(FakeToolsCase):
         result = self.invoke("convert", clip, "--to", "mp3")
         self.assertEqual(result.exit_code, 0, describe(result))
         self.assertIn(
-            with_size(f"{clip} -> {self.dir / 'clip.mp3'} (audio encoded to mp3)", self.dir / "clip.mp3"),
+            with_size(
+                f"{clip} -> {self.dir / 'clip.mp3'} (audio encoded to mp3)", self.dir / "clip.mp3"
+            ),
             result.stdout,
         )
         (call,) = self.ffmpeg_calls()
         self.assertEqual(
             plan_of(call),
             [
-                "-map", "0:a:0", "-map_metadata", "0",
-                "-metadata", "major_brand=",
-                "-metadata", "minor_version=",
-                "-metadata", "compatible_brands=",
-                "-c:a", "libmp3lame", "-q:a", "2", "-id3v2_version", "3",
+                "-map",
+                "0:a:0",
+                "-map_metadata",
+                "0",
+                "-metadata",
+                "major_brand=",
+                "-metadata",
+                "minor_version=",
+                "-metadata",
+                "compatible_brands=",
+                "-c:a",
+                "libmp3lame",
+                "-q:a",
+                "2",
+                "-id3v2_version",
+                "3",
             ],
         )
         self.assertNotIn("0:v", plan_of(call))
@@ -508,9 +557,20 @@ class DryRunTests(FakeToolsCase):
         self.assertEqual(result.exit_code, 0, describe(result))
         expected = shlex.join(
             [
-                self.ffmpeg, *FLAGS, "-i", str(song),
-                "-map", "0:a:0", "-map_metadata", "0",
-                "-c:a", "libmp3lame", "-q:a", "2", "-id3v2_version", "3",
+                self.ffmpeg,
+                *FLAGS,
+                "-i",
+                str(song),
+                "-map",
+                "0:a:0",
+                "-map_metadata",
+                "0",
+                "-c:a",
+                "libmp3lame",
+                "-q:a",
+                "2",
+                "-id3v2_version",
+                "3",
                 str(self.dir / "song.mp3"),
             ]
         )
@@ -559,7 +619,9 @@ class BitrateCaveatTests(FakeToolsCase):
 
     def test_a_lossy_target_or_no_bitrate_says_nothing(self) -> None:
         (song,) = self.touch("song.wav")
-        self.assertNotIn("lossless", err(self.invoke("convert", song, "--to", "mp3", "--bitrate", "96")))
+        self.assertNotIn(
+            "lossless", err(self.invoke("convert", song, "--to", "mp3", "--bitrate", "96"))
+        )
         self.assertNotIn("lossless", err(self.invoke("convert", song, "--to", "flac")))
 
 
@@ -605,7 +667,15 @@ class PairCommandTests(FakeToolsCase):
         self.assertIn("aac -b:a 96k", result.stdout.replace("'", ""))
 
     def test_the_documented_pairs_resolve(self) -> None:
-        for pair in ("wav2mp3", "flac2m4a", "m4a2mp3", "aiff2flac", "mp32opus", "ogg2wav", "WAV2MP3"):
+        for pair in (
+            "wav2mp3",
+            "flac2m4a",
+            "m4a2mp3",
+            "aiff2flac",
+            "mp32opus",
+            "ogg2wav",
+            "WAV2MP3",
+        ):
             with self.subTest(pair=pair):
                 result = self.invoke(pair, "--help")
                 self.assertEqual(result.exit_code, 0, describe(result))
@@ -640,7 +710,16 @@ class HelpTests(FakeToolsCase):
         result = self.invoke("convert", "--help")
         self.assertEqual(result.exit_code, 0, describe(result))
         text = result.stdout.split("Options:", 1)[1]
-        order = ["--dir", "--pattern", "--recursive", "--output", "--outdir", "--bitrate", "--overwrite", "--dry-run"]
+        order = [
+            "--dir",
+            "--pattern",
+            "--recursive",
+            "--output",
+            "--outdir",
+            "--bitrate",
+            "--overwrite",
+            "--dry-run",
+        ]
         # The long name that starts each option row, not mentions in help text.
         listed = re.findall(r"^  (?:-\w, )?(--[\w-]+)", text, flags=re.MULTILINE)
         self.assertEqual([name for name in listed if name in order], order)

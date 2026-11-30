@@ -18,7 +18,14 @@ from jzr_bench.tasks import HELD_OUT, TASKS, get_task  # noqa: E402
 from jzr_bench.tasks.base import Task  # noqa: E402
 
 OLD = ["hello", "gif", "heic", "pdf", "compress", "xlsx"]
-NEW = ["videosize", "tags", "pdfsplit", "batch", "xlsxjson", "rename"]  # round 3, in the order of the spec
+NEW = [
+    "videosize",
+    "tags",
+    "pdfsplit",
+    "batch",
+    "xlsxjson",
+    "rename",
+]  # round 3, in the order of the spec
 ALL = {*OLD, *NEW}
 HELD = {"compress", "xlsx", *NEW}
 
@@ -99,14 +106,24 @@ class CliTasksTest(unittest.TestCase):
         self.assertIn("gif", names)
 
     def test_naming_a_held_out_task_is_accepted(self) -> None:
-        for given in ("compress", "xlsx", "compress,xlsx", "gif,compress", *NEW, ",".join(NEW), "gif,videosize,rename"):
+        for given in (
+            "compress",
+            "xlsx",
+            "compress,xlsx",
+            "gif,compress",
+            *NEW,
+            ",".join(NEW),
+            "gif,videosize,rename",
+        ):
             with self.subTest(tasks=given):
                 args = build_parser().parse_args(["run", "--tasks", given])
                 self.assertEqual(task_names(args.tasks), given.split(","))
 
     def test_a_held_out_task_named_is_found_in_the_registry(self) -> None:
         for name in task_names(
-            build_parser().parse_args(["run", "--tasks", ",".join(["compress", "xlsx", *NEW])]).tasks
+            build_parser()
+            .parse_args(["run", "--tasks", ",".join(["compress", "xlsx", *NEW])])
+            .tasks
         ):
             self.assertIn(name, TASKS)
 
@@ -117,7 +134,11 @@ class CliTasksTest(unittest.TestCase):
         lines = out.getvalue().splitlines()
         for name in ALL:
             with self.subTest(task=name):
-                matching = [line for line in lines if line.startswith(f"{name}:") or line.startswith(f"{name} ")]
+                matching = [
+                    line
+                    for line in lines
+                    if line.startswith(f"{name}:") or line.startswith(f"{name} ")
+                ]
                 self.assertEqual(len(matching), 1, lines)
                 self.assertIn(TASKS[name].prompt, matching[0])
                 marked = "held" in matching[0].lower()

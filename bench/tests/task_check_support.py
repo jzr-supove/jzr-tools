@@ -15,7 +15,9 @@ from jzr_bench.tasks.base import CheckResult, Task
 
 def snapshot(folder: Path) -> dict[str, bytes]:
     """Name -> content of every file under folder."""
-    return {str(p.relative_to(folder)): p.read_bytes() for p in sorted(folder.rglob("*")) if p.is_file()}
+    return {
+        str(p.relative_to(folder)): p.read_bytes() for p in sorted(folder.rglob("*")) if p.is_file()
+    }
 
 
 class CheckCase(unittest.TestCase):
@@ -45,7 +47,9 @@ class CheckCase(unittest.TestCase):
         self.assertTrue(result.passed, result.details)
         return result
 
-    def assert_fails_with(self, result: CheckResult, *keywords: str, reasons: int | None = None) -> None:
+    def assert_fails_with(
+        self, result: CheckResult, *keywords: str, reasons: int | None = None
+    ) -> None:
         self.assertFalse(result.passed, "the check passed but should have failed")
         self.assertTrue(result.details, "a failed check must say why")
         joined = " ".join(result.details).lower()

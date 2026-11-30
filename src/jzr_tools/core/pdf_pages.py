@@ -117,8 +117,10 @@ def plan_order(
     source pages, then each ``[PAGES:]ANGLE`` of ``rotate`` adds a turn.
     Raises ValueError with the text to show.
     """
-    pages = list(range(1, count + 1)) if order is None else _pages_of(
-        "--order", order, count, backwards=True
+    pages = (
+        list(range(1, count + 1))
+        if order is None
+        else _pages_of("--order", order, count, backwards=True)
     )
     if delete is not None:
         removed = set(_pages_of("--delete", delete, count))

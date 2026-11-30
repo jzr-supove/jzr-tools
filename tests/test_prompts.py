@@ -85,7 +85,10 @@ class ChooseTests(PromptsCase):
         )
         kind, message, choices, _kwargs, _question = q.calls[0]
         self.assertEqual((kind, message), ("checkbox", "Pick"))
-        self.assertEqual([type(c) for c in choices], [FakeSeparator, FakeChoice, FakeChoice, FakeSeparator, FakeChoice])
+        self.assertEqual(
+            [type(c) for c in choices],
+            [FakeSeparator, FakeChoice, FakeChoice, FakeSeparator, FakeChoice],
+        )
         self.assertIn("Safe to remove", choices[0].line)
         self.assertIn("Review", choices[3].line)
         alpha, beta, gamma = choices[1], choices[2], choices[4]
@@ -158,8 +161,10 @@ class DataTests(unittest.TestCase):
         from jzr_tools import prompts
 
         choice = prompts.Choice("v", "label")
-        self.assertEqual((choice.value, choice.label, choice.checked, choice.disabled, choice.description),
-                         ("v", "label", False, "", ""))
+        self.assertEqual(
+            (choice.value, choice.label, choice.checked, choice.disabled, choice.description),
+            ("v", "label", False, "", ""),
+        )
         with self.assertRaises(dataclasses.FrozenInstanceError):
             choice.checked = True  # type: ignore[misc]
         self.assertEqual(prompts.Heading("t").text, "t")
@@ -183,8 +188,10 @@ class LookTests(unittest.TestCase):
             return ["a"]
 
         # A real list needs a console; the question is faked, the markers are not.
-        with mock.patch("questionary.checkbox", return_value=mock.Mock(ask=ask)) as checkbox, \
-             mock.patch.object(prompts, "_glyphs", return_value=prompts._UNICODE):
+        with (
+            mock.patch("questionary.checkbox", return_value=mock.Mock(ask=ask)) as checkbox,
+            mock.patch.object(prompts, "_glyphs", return_value=prompts._UNICODE),
+        ):
             answer = prompts.choose("Pick", [prompts.Choice("a", "A", checked=True)])
 
         self.assertEqual(answer, ["a"])
@@ -215,12 +222,21 @@ class LookTests(unittest.TestCase):
     def test_an_output_without_the_symbols_gets_plain_letters(self) -> None:
         from jzr_tools import prompts
 
-        for encoding, expected in (("utf-8", prompts._UNICODE), ("cp1252", prompts._ASCII), ("ascii", prompts._ASCII)):
+        for encoding, expected in (
+            ("utf-8", prompts._UNICODE),
+            ("cp1252", prompts._ASCII),
+            ("ascii", prompts._ASCII),
+        ):
             with self.subTest(encoding=encoding):
                 stream = mock.Mock(encoding=encoding)
                 with mock.patch.object(prompts.sys, "stdout", stream):
                     self.assertEqual(prompts._glyphs(), expected)
-        for glyph in (prompts._ASCII.ticked, prompts._ASCII.unticked, prompts._ASCII.pointer, prompts._ASCII.keys):
+        for glyph in (
+            prompts._ASCII.ticked,
+            prompts._ASCII.unticked,
+            prompts._ASCII.pointer,
+            prompts._ASCII.keys,
+        ):
             glyph.encode("ascii")
 
 
@@ -233,7 +249,9 @@ class ImportCostTests(unittest.TestCase):
         )
         env = os.environ.copy()
         env["PYTHONPATH"] = str(PROJECT_ROOT / "src")
-        proc = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, cwd=PROJECT_ROOT)
+        proc = subprocess.run(
+            [sys.executable, "-c", code], env=env, capture_output=True, text=True, cwd=PROJECT_ROOT
+        )
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(proc.stdout.strip(), "@@")
 

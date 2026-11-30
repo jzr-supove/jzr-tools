@@ -264,7 +264,11 @@ def compress_file(
         )
         fitted = False
         if size_limit is None:
-            setting = (quality if quality is not None else DEFAULT_QUALITY[target_extension]) if lossy else None
+            setting = (
+                (quality if quality is not None else DEFAULT_QUALITY[target_extension])
+                if lossy
+                else None
+            )
             result = Attempt(setting, base[0], base[1], prepared.encode(setting, base))
         else:
             result, fits = fit_to_size(prepared.encode, base, size_limit, lossy=lossy)

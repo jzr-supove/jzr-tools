@@ -10,7 +10,11 @@ from click.testing import CliRunner
 from jzr_tools.cli import app
 from jzr_tools.core.network import KillPortResult
 from jzr_tools.core.windows_network import (
-    PortExclusion, _run, check_port_bindings, get_port_exclusions, restart_hns,
+    PortExclusion,
+    _run,
+    check_port_bindings,
+    get_port_exclusions,
+    restart_hns,
 )
 
 
@@ -27,20 +31,32 @@ EXCLUSION = PortExclusion("ipv4", "tcp", 2970, 3069)
 
 class ExclusionTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.windows = self.enterContext(mock.patch(
-            "jzr_tools.core.windows_network.is_windows", return_value=True,
-        ))
-        self.run = self.enterContext(mock.patch(
-            "jzr_tools.core.windows_network._run", return_value=TABLE,
-        ))
+        self.windows = self.enterContext(
+            mock.patch(
+                "jzr_tools.core.windows_network.is_windows",
+                return_value=True,
+            )
+        )
+        self.run = self.enterContext(
+            mock.patch(
+                "jzr_tools.core.windows_network._run",
+                return_value=TABLE,
+            )
+        )
 
     def test_exact_inclusive_ranges_across_protocols_and_families(self) -> None:
         for port in (2970, 3000, 3069):
             with self.subTest(port=port):
                 matches = get_port_exclusions(port)
-                self.assertEqual([(x.family, x.protocol) for x in matches], [
-                    ("ipv4", "tcp"), ("ipv4", "udp"), ("ipv6", "tcp"), ("ipv6", "udp"),
-                ])
+                self.assertEqual(
+                    [(x.family, x.protocol) for x in matches],
+                    [
+                        ("ipv4", "tcp"),
+                        ("ipv4", "udp"),
+                        ("ipv6", "tcp"),
+                        ("ipv6", "udp"),
+                    ],
+                )
                 self.assertTrue(all(x.start == 2970 and x.end == 3069 for x in matches))
                 self.assertTrue(all(not x.administered for x in matches))
         for port in (2969, 3070, 30000):
@@ -48,7 +64,9 @@ class ExclusionTests(unittest.TestCase):
         self.assertTrue(all("store=active" in call.args[0] for call in self.run.call_args_list))
 
     def test_administered_and_localized_output(self) -> None:
-        self.run.return_value = "Локализованный заголовок\r\n----------    --------\r\n50000 50059 *\r\n"
+        self.run.return_value = (
+            "Локализованный заголовок\r\n----------    --------\r\n50000 50059 *\r\n"
+        )
         matches = get_port_exclusions(50000)
         self.assertTrue(all(x.administered for x in matches))
         self.assertIn("administered", matches[0].describe())
@@ -69,12 +87,18 @@ class ExclusionTests(unittest.TestCase):
 
 class HnsTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.windows = self.enterContext(mock.patch(
-            "jzr_tools.core.windows_network.is_windows", return_value=True,
-        ))
-        self.windll = self.enterContext(mock.patch(
-            "jzr_tools.core.windows_network.ctypes.windll", create=True,
-        ))
+        self.windows = self.enterContext(
+            mock.patch(
+                "jzr_tools.core.windows_network.is_windows",
+                return_value=True,
+            )
+        )
+        self.windll = self.enterContext(
+            mock.patch(
+                "jzr_tools.core.windows_network.ctypes.windll",
+                create=True,
+            )
+        )
         self.windll.shell32.IsUserAnAdmin.return_value = 1
         self.run = self.enterContext(mock.patch("jzr_tools.core.windows_network._run"))
 
@@ -120,7 +144,10 @@ class HnsTests(unittest.TestCase):
         )
         result = subprocess.run(
             [shutil.which("powershell.exe"), "-NoProfile", "-NonInteractive", "-Command", parser],
-            input=script, capture_output=True, text=True, timeout=15,
+            input=script,
+            capture_output=True,
+            text=True,
+            timeout=15,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -133,13 +160,20 @@ class NativeCommandTests(unittest.TestCase):
             subprocess.TimeoutExpired("netsh", 10),
             subprocess.CalledProcessError(1, "netsh", stderr="Access denied"),
         ):
-            with self.subTest(error=error), mock.patch(
-                "jzr_tools.core.windows_network.subprocess.run", side_effect=error,
-            ), self.assertRaises(RuntimeError):
+            with (
+                self.subTest(error=error),
+                mock.patch(
+                    "jzr_tools.core.windows_network.subprocess.run",
+                    side_effect=error,
+                ),
+                self.assertRaises(RuntimeError),
+            ):
                 _run(["netsh"])
 
     def test_bind_failure_after_restart_is_not_success(self) -> None:
-        with mock.patch("jzr_tools.core.windows_network.socket.socket", side_effect=OSError("denied")):
+        with mock.patch(
+            "jzr_tools.core.windows_network.socket.socket", side_effect=OSError("denied")
+        ):
             with self.assertRaisesRegex(RuntimeError, "still cannot bind.*TCP"):
                 check_port_bindings(3000)
 
@@ -147,15 +181,24 @@ class NativeCommandTests(unittest.TestCase):
 class WindowsKillPortCliTests(unittest.TestCase):
     def setUp(self) -> None:
         self.result = KillPortResult()
-        self.kill = self.enterContext(mock.patch(
-            "jzr_tools.commands.network.kill_ports",
-            side_effect=lambda ports: {port: self.result for port in ports},
-        ))
-        self.windows = self.enterContext(mock.patch("jzr_tools.commands.network.is_windows", return_value=True))
-        self.exclusions = self.enterContext(mock.patch(
-            "jzr_tools.commands.network.get_port_exclusions", return_value=[EXCLUSION],
-        ))
-        self.restart = self.enterContext(mock.patch("jzr_tools.commands.network.restart_hns_service"))
+        self.kill = self.enterContext(
+            mock.patch(
+                "jzr_tools.commands.network.kill_ports",
+                side_effect=lambda ports: {port: self.result for port in ports},
+            )
+        )
+        self.windows = self.enterContext(
+            mock.patch("jzr_tools.commands.network.is_windows", return_value=True)
+        )
+        self.exclusions = self.enterContext(
+            mock.patch(
+                "jzr_tools.commands.network.get_port_exclusions",
+                return_value=[EXCLUSION],
+            )
+        )
+        self.restart = self.enterContext(
+            mock.patch("jzr_tools.commands.network.restart_hns_service")
+        )
         self.bind = self.enterContext(mock.patch("jzr_tools.commands.network.check_port_bindings"))
 
     def invoke(self, *options: str):
@@ -165,7 +208,9 @@ class WindowsKillPortCliTests(unittest.TestCase):
         self.exclusions.return_value = [EXCLUSION, PortExclusion("ipv6", "tcp", 2970, 3069)]
         result = self.invoke()
         self.assertEqual(result.exit_code, 1)
-        self.assertIn("Port 3000 is excluded for TCP on IPv4 and IPv6 (range 2970-3069).", result.stderr)
+        self.assertIn(
+            "Port 3000 is excluded for TCP on IPv4 and IPv6 (range 2970-3069).", result.stderr
+        )
         self.assertEqual(result.stderr.count("Port 3000 is excluded"), 1)
         self.assertIn("--restart-hns", result.stderr)
         self.assertNotIn("No visible processes", result.stdout)

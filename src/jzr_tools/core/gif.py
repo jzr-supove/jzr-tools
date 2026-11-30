@@ -100,9 +100,7 @@ def size_range(low: int, high: int) -> str:
     return f"{_RANGE_STARTS[bottom]} to {top}"
 
 
-def plan_gif(
-    info: MediaInfo, rng: TrimRange, options: GifOptions = GifOptions()
-) -> TrimPlan:
+def plan_gif(info: MediaInfo, rng: TrimRange, options: GifOptions = GifOptions()) -> TrimPlan:
     """Plan the GIF of ``rng`` in ``info`` with ``options``."""
     video = info.video
     if video is None:

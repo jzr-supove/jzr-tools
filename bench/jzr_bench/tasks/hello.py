@@ -18,4 +18,6 @@ def _check(work_dir: Path, fixture_dir: Path, final_text: str) -> CheckResult:
     return CheckResult(False, [f"the answer does not contain ok: {final_text.strip()[:200]!r}"])
 
 
-TASK = Task(name="hello", prompt="Reply with the single word: ok", prepare_fixtures=_prepare, check=_check)
+TASK = Task(
+    name="hello", prompt="Reply with the single word: ok", prepare_fixtures=_prepare, check=_check
+)

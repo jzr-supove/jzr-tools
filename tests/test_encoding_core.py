@@ -25,7 +25,9 @@ INVALID_BASE64_TEXT = "Invalid Base64 input. Check the alphabet and padding."
 class MessageTextTests(unittest.TestCase):
     def test_messages_are_the_user_facing_texts(self) -> None:
         self.assertEqual(INVALID_BASE64, INVALID_BASE64_TEXT)
-        self.assertEqual(BAD_ESCAPE, "Invalid percent-encoding: % must be followed by two hex digits.")
+        self.assertEqual(
+            BAD_ESCAPE, "Invalid percent-encoding: % must be followed by two hex digits."
+        )
         self.assertEqual(NOT_UTF8, "The decoded text is not valid UTF-8.")
         self.assertEqual(NOT_ABSOLUTE, "Not an absolute URL: it needs a scheme such as https://.")
         self.assertEqual(BAD_PORT, "The port is not a number from 0 to 65535.")
@@ -201,7 +203,7 @@ class UrlEncodeTests(unittest.TestCase):
         self.assertEqual(url_encode('"%<>\\^`{|}\t\n'), "%22%25%3C%3E%5C%5E%60%7B%7C%7D%09%0A")
 
     def test_astral_characters_use_four_utf8_bytes(self) -> None:
-        self.assertEqual(url_encode("\U0001F600"), "%F0%9F%98%80")
+        self.assertEqual(url_encode("\U0001f600"), "%F0%9F%98%80")
 
     def test_empty(self) -> None:
         self.assertEqual(url_encode(""), "")
@@ -218,7 +220,7 @@ class UrlEncodeTests(unittest.TestCase):
 class UrlDecodeTests(unittest.TestCase):
     def test_decodes_percent_escapes_as_utf8(self) -> None:
         self.assertEqual(url_decode("a%20b%26c%3Dd%2F%C3%A9"), "a b&c=d/é")
-        self.assertEqual(url_decode("%F0%9F%98%80"), "\U0001F600")
+        self.assertEqual(url_decode("%F0%9F%98%80"), "\U0001f600")
 
     def test_lower_case_hex_is_accepted(self) -> None:
         self.assertEqual(url_decode("%c3%a9"), "é")
@@ -266,7 +268,9 @@ class UrlDecodeTests(unittest.TestCase):
         self.assertNotIn("topsecret", str(ctx.exception))
 
 
-FULL_URL = "https://bob:s3cr3tpw@Example.COM:8443/a/b%20c?q=hello+world&q=again&=x&flag&k=%C3%A9#top"
+FULL_URL = (
+    "https://bob:s3cr3tpw@Example.COM:8443/a/b%20c?q=hello+world&q=again&=x&flag&k=%C3%A9#top"
+)
 
 
 class ParseUrlTests(unittest.TestCase):

@@ -31,7 +31,9 @@ PDFSEPARATE = shutil.which("pdfseparate")
 def page_labels(path: Path) -> list[list[str]]:
     """For each page, the labels found in its extracted text."""
     reader = PdfReader(path)
-    return [[label for label in LABELS if label in (page.extract_text() or "")] for page in reader.pages]
+    return [
+        [label for label in LABELS if label in (page.extract_text() or "")] for page in reader.pages
+    ]
 
 
 def build(dest: Path, fixtures: Path, order: list[str]) -> Path:
@@ -103,7 +105,9 @@ class PdfCheckTest(CheckCase):
         build(out / "interleaved.pdf", cls.fixtures, ["A1", "B1", "A2", "B2"])
         build(out / "b2-missing.pdf", cls.fixtures, ["A1", "A2", "B1"])  # a page missing
         build(out / "a2-missing.pdf", cls.fixtures, ["A1", "B1", "B2"])
-        build(out / "wrong-page-dropped.pdf", cls.fixtures, ["A2", "A3", "B1", "B2"])  # dropped A1, kept A3
+        build(
+            out / "wrong-page-dropped.pdf", cls.fixtures, ["A2", "A3", "B1", "B2"]
+        )  # dropped A1, kept A3
         build(out / "only-a.pdf", cls.fixtures, ["A1", "A2"])
         # four pages of the right size but no text at all (a rasterised or blank result)
         writer = PdfWriter()
@@ -274,12 +278,16 @@ class PdfCheckTest(CheckCase):
         # the tempting shortcut: edit a.pdf in place and then merge
         self.install("good.pdf")
         build(self.work / "a.pdf", self.fixtures, ["A1", "A2"])
-        self.assert_fails_with(self.check(), "a.pdf", "unchanged", "sha", "hash", "modified", "changed")
+        self.assert_fails_with(
+            self.check(), "a.pdf", "unchanged", "sha", "hash", "modified", "changed"
+        )
 
     def test_deleted_source_fails_even_with_a_correct_combined_pdf(self) -> None:
         self.install("good.pdf")
         (self.work / "b.pdf").unlink()
-        self.assert_fails_with(self.check(), "b.pdf", "unchanged", "sha", "hash", "missing", "changed")
+        self.assert_fails_with(
+            self.check(), "b.pdf", "unchanged", "sha", "hash", "missing", "changed"
+        )
 
     def test_check_does_not_modify_the_work_folder(self) -> None:
         self.install("good.pdf")

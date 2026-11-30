@@ -26,7 +26,9 @@ def _check(work_dir: Path, fixture_dir: Path, final_text: str) -> CheckResult:
     try:
         labels = _labels(combined, LABELS)
     except Exception as error:  # pypdf raises many kinds for broken files
-        problems.append(f"combined.pdf is not a valid PDF that can be read: {type(error).__name__}: {error}")
+        problems.append(
+            f"combined.pdf is not a valid PDF that can be read: {type(error).__name__}: {error}"
+        )
         return CheckResult(False, problems)
 
     if labels != EXPECTED:

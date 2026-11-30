@@ -14,7 +14,11 @@ HELLO = "hello"
 FULL = "full"
 _MACHINE_SUFFIX = {"full": "", "bare": ", bare machine"}
 BASELINE = "baseline"
-_PARTS = {"median_written_usd": "written", "median_reread_usd": "reread", "median_output_usd": "output"}
+_PARTS = {
+    "median_written_usd": "written",
+    "median_reread_usd": "reread",
+    "median_output_usd": "output",
+}
 
 _MEDIANS = {
     "median_input_tokens": "input_tokens",
@@ -31,7 +35,9 @@ def _median(values: Iterable[Any]) -> float | None:
 
 
 def _used_jzr(record: dict) -> bool:
-    return bool(record.get("used_jzr_cli") or record.get("used_jzr_skill") or record.get("used_jzr_mcp"))
+    return bool(
+        record.get("used_jzr_cli") or record.get("used_jzr_skill") or record.get("used_jzr_mcp")
+    )
 
 
 def machine_label(task: str, machine: str) -> str:
@@ -60,7 +66,9 @@ def summarize(records: Iterable[dict], prices: dict | None = None) -> list[dict]
         prices = fit_prices(records)
     groups: dict[tuple[str, str, str], list[dict]] = {}
     for record in records:
-        groups.setdefault((record.get("machine") or FULL, record["task"], record["arm"]), []).append(record)
+        groups.setdefault(
+            (record.get("machine") or FULL, record["task"], record["arm"]), []
+        ).append(record)
 
     rows: list[dict] = []
     for (machine, task, arm), group in groups.items():
@@ -95,7 +103,9 @@ def summarize(records: Iterable[dict], prices: dict | None = None) -> list[dict]
         rows.append(row)
 
     # A baseline and a hello belong to their own machine: nothing is borrowed across machines.
-    hellos = {(r["machine"], r["arm"]): r["median_cost_passed_usd"] for r in rows if r["task"] == HELLO}
+    hellos = {
+        (r["machine"], r["arm"]): r["median_cost_passed_usd"] for r in rows if r["task"] == HELLO
+    }
     for row in rows:
         hello = hellos.get((row["machine"], row["arm"]))
         mine = row["median_cost_passed_usd"]
@@ -107,8 +117,12 @@ def summarize(records: Iterable[dict], prices: dict | None = None) -> list[dict]
         base = baselines.get((row["machine"], row["task"]))
         if base is None:
             continue
-        row["cost_vs_baseline"] = _ratio(row["median_cost_passed_usd"], base["median_cost_passed_usd"])
-        row["minus_hello_vs_baseline"] = _ratio(row["cost_minus_hello_usd"], base["cost_minus_hello_usd"])
+        row["cost_vs_baseline"] = _ratio(
+            row["median_cost_passed_usd"], base["median_cost_passed_usd"]
+        )
+        row["minus_hello_vs_baseline"] = _ratio(
+            row["cost_minus_hello_usd"], base["cost_minus_hello_usd"]
+        )
     return rows
 
 
@@ -138,7 +152,9 @@ def overall(rows: list[dict], machine: str = FULL) -> list[dict]:
         task = row["task"]
         if task == HELLO or task in tasks:
             continue
-        if all(cells.get((task, arm), {}).get("median_cost_passed_usd") is not None for arm in arms):
+        if all(
+            cells.get((task, arm), {}).get("median_cost_passed_usd") is not None for arm in arms
+        ):
             tasks.append(task)
     if not tasks:
         return []
@@ -161,7 +177,9 @@ def overall(rows: list[dict], machine: str = FULL) -> list[dict]:
                 "written_usd": _sum(r["median_written_usd"] for r in mine),
                 "reread_usd": _sum(r["median_reread_usd"] for r in mine),
                 "output_usd": _sum(r["median_output_usd"] for r in mine),
-                "unused_session_usd": None if hello is None or base_hello is None else hello - base_hello,
+                "unused_session_usd": None
+                if hello is None or base_hello is None
+                else hello - base_hello,
             }
         )
     base = next((r for r in result if r["arm"] == BASELINE), None)
@@ -243,7 +261,11 @@ def _table(columns: list, rows: list[dict]) -> list[str]:
                 cells.append(f"{row['passed']} / {row['runs']}")
             elif kind == "range":
                 low, high = row.get("min_cost_passed_usd"), row.get("max_cost_passed_usd")
-                cells.append(NONE if low is None or high is None else f"{_fmt(low, 'usd')}{NONE}{_fmt(high, 'usd')}")
+                cells.append(
+                    NONE
+                    if low is None or high is None
+                    else f"{_fmt(low, 'usd')}{NONE}{_fmt(high, 'usd')}"
+                )
             else:
                 cells.append(_fmt(row.get(key), kind))
         out.append("| " + " | ".join(cells) + " |")
@@ -252,10 +274,17 @@ def _table(columns: list, rows: list[dict]) -> list[str]:
 
 def _price_lines(prices: dict) -> list[str]:
     if not prices:
-        return ["The written, re-read and output dollars are left out: no prices could be fitted from these runs.", ""]
+        return [
+            "The written, re-read and output dollars are left out: no prices could be fitted from these runs.",
+            "",
+        ]
     out = ["Prices fitted from these runs, in USD per million tokens:", ""]
     for model, kinds in prices.items():
-        known = [f"{_KIND_NAMES.get(kind, kind)} {kinds[kind] * 1e6:.4g}" for kind in _KIND_NAMES if kind in kinds]
+        known = [
+            f"{_KIND_NAMES.get(kind, kind)} {kinds[kind] * 1e6:.4g}"
+            for kind in _KIND_NAMES
+            if kind in kinds
+        ]
         out.append(f"- {model}: {', '.join(known)}")
     return [*out, ""]
 
@@ -316,7 +345,9 @@ def render_markdown(rows: list[dict], meta: dict | None = None, prices: dict | N
             tasks.append(row["task"])
     for task in tasks:
         for machine in MACHINES:
-            task_rows = [r for r in rows if r["task"] == task and (r.get("machine") or FULL) == machine]
+            task_rows = [
+                r for r in rows if r["task"] == task and (r.get("machine") or FULL) == machine
+            ]
             if task_rows:
                 task_rows.sort(key=lambda r: _arm_order(r["arm"]))
                 out += [f"## {machine_label(task, machine)}", "", *_table(_COLUMNS, task_rows), ""]

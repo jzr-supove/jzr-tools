@@ -89,7 +89,9 @@ class MissingToolsTests(unittest.TestCase):
                 self.assertIn("targets:", result.stdout)
                 self.assertIn(targets, result.stdout)
                 self.assertIn("ffmpeg: not found", result.stdout)
-                self.assertEqual(err(result).splitlines()[0], NOT_FOUND.format("ffmpeg"), describe(result))
+                self.assertEqual(
+                    err(result).splitlines()[0], NOT_FOUND.format("ffmpeg"), describe(result)
+                )
                 self.assertNotIn("libmp3lame", result.stdout)
                 self.assertNotIn("libx264", result.stdout)
                 self.assertNotIn("Traceback", describe(result))
@@ -113,12 +115,14 @@ class FormatsWithFakeToolsTests(unittest.TestCase):
         self.addCleanup(self._tmp.cleanup)
         folder = Path(self._tmp.name)
         self.ffmpeg = make_fake_tool(
-            folder, "ffmpeg",
+            folder,
+            "ffmpeg",
             version_text="ffmpeg version 9.9.9-test Copyright (c) the FFmpeg developers\n",
             encoders_text=self.ENCODERS,
         )
         self.ffprobe = make_fake_tool(
-            folder, "ffprobe",
+            folder,
+            "ffprobe",
             version_text="ffprobe version 8.8.8-probe Copyright (c) the FFmpeg developers\n",
         )
 
@@ -152,7 +156,14 @@ class FormatsWithFakeToolsTests(unittest.TestCase):
         for codec, encoder in {**media.VIDEO_ENCODERS, **media.AUDIO_ENCODERS}.items():
             with self.subTest(codec=codec):
                 self.assertIn(codec, rows)
-                present = encoder in {"libx264", "libx265", "aac", "libmp3lame", "flac", "pcm_s16le"}
+                present = encoder in {
+                    "libx264",
+                    "libx265",
+                    "aac",
+                    "libmp3lame",
+                    "flac",
+                    "pcm_s16le",
+                }
                 self.assertEqual(rows[codec][1:], [encoder, "yes" if present else "missing"])
 
     def test_audio_formats_lists_only_audio(self) -> None:
@@ -293,7 +304,12 @@ class RealToolsTests(unittest.TestCase):
         self.assertEqual(result.exit_code, 2, describe(result))
 
     def test_awkward_file_names(self) -> None:
-        names = ["with space.mp4", "100% real.mp4", "-dash first.mp4", "\u0432\u0438\u0434\u0435\u043e.mp4"]
+        names = [
+            "with space.mp4",
+            "100% real.mp4",
+            "-dash first.mp4",
+            "\u0432\u0438\u0434\u0435\u043e.mp4",
+        ]
         for name in names:
             with self.subTest(name=name):
                 path = self.clips.path(name)
@@ -310,7 +326,9 @@ class RealToolsTests(unittest.TestCase):
                 version = ffmpeg.version(self.tools.ffmpeg)
                 pattern = rf"(?m)^ffmpeg: .+ \({re.escape(version)}, from (PATH|environment)\)$"
                 self.assertRegex(result.stdout, pattern)
-                self.assertRegex(result.stdout, r"(?m)^ffprobe: .+ \(.+, from (PATH|environment)\)$")
+                self.assertRegex(
+                    result.stdout, r"(?m)^ffprobe: .+ \(.+, from (PATH|environment)\)$"
+                )
                 names = ffmpeg.encoders(self.tools.ffmpeg)
                 lines = result.stdout.splitlines()
                 for codec, encoder in media.AUDIO_ENCODERS.items():

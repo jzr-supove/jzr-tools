@@ -104,7 +104,9 @@ def sync(root: Path, files: dict[str, bytes], owned: Path) -> list[Path]:
             path.unlink()
             changed.append(path)
     # Deepest first, so a folder emptied by the loop above goes too.
-    for folder in sorted((p for p in owned.rglob("*") if p.is_dir()), key=lambda p: len(p.parts), reverse=True):
+    for folder in sorted(
+        (p for p in owned.rglob("*") if p.is_dir()), key=lambda p: len(p.parts), reverse=True
+    ):
         if not any(folder.iterdir()):
             folder.rmdir()
     return changed

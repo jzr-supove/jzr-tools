@@ -76,9 +76,7 @@ class GroupingTests(ProcsTestCase):
         self.assertEqual(by_name["other"].pids, (3,))
 
     def test_same_executable_for_different_users_is_two_groups(self) -> None:
-        groups = self.procs.group_processes(
-            [make_proc(1, user="alice"), make_proc(2, user="bob")]
-        )
+        groups = self.procs.group_processes([make_proc(1, user="alice"), make_proc(2, user="bob")])
 
         self.assertEqual(len(groups), 2)
         self.assertEqual({g.user for g in groups}, {"alice", "bob"})
@@ -196,12 +194,12 @@ class GroupPropertyTests(ProcsTestCase):
 
     def test_protected_is_the_reason_only_when_every_process_is_protected(self) -> None:
         self.assertEqual(
-            self.build(make_proc(1, protected="system"), make_proc(2, protected="system")).protected,
+            self.build(
+                make_proc(1, protected="system"), make_proc(2, protected="system")
+            ).protected,
             "system",
         )
-        self.assertEqual(
-            self.build(make_proc(1, protected="system"), make_proc(2)).protected, ""
-        )
+        self.assertEqual(self.build(make_proc(1, protected="system"), make_proc(2)).protected, "")
         self.assertEqual(self.build(make_proc(1), make_proc(2)).protected, "")
 
     def test_protected_reason_survives_grouping(self) -> None:
@@ -226,10 +224,24 @@ class ConstantsTests(ProcsTestCase):
         self.assertEqual(
             set(self.procs.SESSION_NAMES),
             {
-                "systemd", "gnome-shell", "gnome-session-binary", "plasmashell",
-                "kwin_wayland", "kwin_x11", "Xorg", "Xwayland", "dbus-daemon",
-                "dbus-broker", "pipewire", "pipewire-pulse", "wireplumber", "sshd",
-                "login", "gdm", "sddm", "lightdm",
+                "systemd",
+                "gnome-shell",
+                "gnome-session-binary",
+                "plasmashell",
+                "kwin_wayland",
+                "kwin_x11",
+                "Xorg",
+                "Xwayland",
+                "dbus-daemon",
+                "dbus-broker",
+                "pipewire",
+                "pipewire-pulse",
+                "wireplumber",
+                "sshd",
+                "login",
+                "gdm",
+                "sddm",
+                "lightdm",
             },
         )
 
@@ -370,9 +382,11 @@ class MacMemoryTests(ProcsTestCase):
     def test_macos_never_asks_for_full_memory_info(self) -> None:
         fake = FakeProcess(700, rss=90 * MIB, uss=40 * MIB, pss=25 * MIB, swap=9 * MIB)
 
-        with mock.patch.object(self.procs.sys, "platform", "darwin"), \
-             mock.patch.object(self.procs, "_swap_share", return_value=3 * MIB), \
-             mock.patch.object(fake, "memory_full_info") as full_info:
+        with (
+            mock.patch.object(self.procs.sys, "platform", "darwin"),
+            mock.patch.object(self.procs, "_swap_share", return_value=3 * MIB),
+            mock.patch.object(fake, "memory_full_info") as full_info,
+        ):
             result = self.procs._memory(fake)
 
         full_info.assert_not_called()
@@ -381,15 +395,19 @@ class MacMemoryTests(ProcsTestCase):
     def test_macos_uses_the_resident_size_even_when_full_info_would_hang(self) -> None:
         fake = FakeProcess(700, rss=64 * MIB)
 
-        with mock.patch.object(self.procs.sys, "platform", "darwin"), \
-             mock.patch.object(fake, "memory_full_info", side_effect=AssertionError("hangs")):
+        with (
+            mock.patch.object(self.procs.sys, "platform", "darwin"),
+            mock.patch.object(fake, "memory_full_info", side_effect=AssertionError("hangs")),
+        ):
             self.assertEqual(self.procs._memory(fake), (64 * MIB, 0))
 
     def test_linux_still_prefers_pss_from_full_info_with_its_swap(self) -> None:
         fake = FakeProcess(700, rss=90 * MIB, uss=40 * MIB, pss=25 * MIB, swap=9 * MIB)
 
-        with mock.patch.object(self.procs.sys, "platform", "linux"), \
-             mock.patch.object(self.procs, "_swap_share", return_value=None):
+        with (
+            mock.patch.object(self.procs.sys, "platform", "linux"),
+            mock.patch.object(self.procs, "_swap_share", return_value=None),
+        ):
             self.assertEqual(self.procs._memory(fake), (25 * MIB, 9 * MIB))
 
 
@@ -424,17 +442,26 @@ class SnapshotTests(ProcsTestCase):
             fake.parents = lambda: [table[p] for p in (PARENT, GRANDPARENT) if p in table]
             return fake
 
-        with mock.patch.object(self.procs.psutil, "process_iter", side_effect=lambda *a, **k: iter(fakes)), \
-             mock.patch.object(self.procs.psutil, "Process", side_effect=lookup), \
-             mock.patch("os.getpid", return_value=ME), \
-             mock.patch.object(self.procs, "_is_root", return_value=root):
+        with (
+            mock.patch.object(
+                self.procs.psutil, "process_iter", side_effect=lambda *a, **k: iter(fakes)
+            ),
+            mock.patch.object(self.procs.psutil, "Process", side_effect=lookup),
+            mock.patch("os.getpid", return_value=ME),
+            mock.patch.object(self.procs, "_is_root", return_value=root),
+        ):
             result = self.procs.snapshot()
         return {p.pid: p for p in result}
 
     def base_fakes(self, *extra):
         return [
             FakeProcess(1, name="systemd", exe="/usr/lib/systemd/systemd", ppid=0),
-            FakeProcess(GRANDPARENT, name="gnome-terminal-", exe="/usr/libexec/gnome-terminal-server", ppid=1),
+            FakeProcess(
+                GRANDPARENT,
+                name="gnome-terminal-",
+                exe="/usr/libexec/gnome-terminal-server",
+                ppid=1,
+            ),
             FakeProcess(PARENT, name="bash", exe="/usr/bin/bash", ppid=GRANDPARENT),
             FakeProcess(ME, name="python3", exe="/usr/bin/python3", ppid=PARENT),
             *extra,
@@ -645,7 +672,9 @@ class SnapshotTests(ProcsTestCase):
                 self.assertEqual(result[800 + i].protected, "system")
 
     def test_a_name_that_only_resembles_a_session_name_is_not_protected(self) -> None:
-        result = self.run_snapshot(self.base_fakes(FakeProcess(700, name="systemd-fake", exe="/x/systemd-fake")))
+        result = self.run_snapshot(
+            self.base_fakes(FakeProcess(700, name="systemd-fake", exe="/x/systemd-fake"))
+        )
 
         self.assertEqual(result[700].protected, "")
 
@@ -738,7 +767,9 @@ class SwapShareTests(ProcsTestCase):
         if "SwapPss" not in rollup:
             self.skipTest("kernel does not report SwapPss")
         # Compare against the kernel's own figure, read moments earlier.
-        reported = int(next(l for l in rollup.splitlines() if l.startswith("SwapPss:")).split()[1]) * 1024
+        reported = (
+            int(next(l for l in rollup.splitlines() if l.startswith("SwapPss:")).split()[1]) * 1024
+        )
 
         share = self.procs._swap_share(os.getpid())
 
@@ -822,8 +853,10 @@ class SignalTests:
             return gone, alive
 
         function = getattr(self.procs, self.function_name)
-        with mock.patch.object(self.procs.psutil, "Process", side_effect=lookup), \
-             mock.patch.object(self.procs.psutil, "wait_procs", side_effect=wait_procs):
+        with (
+            mock.patch.object(self.procs.psutil, "Process", side_effect=lookup),
+            mock.patch.object(self.procs.psutil, "wait_procs", side_effect=wait_procs),
+        ):
             return function(processes, grace=grace)
 
     @staticmethod

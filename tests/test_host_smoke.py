@@ -39,11 +39,7 @@ def is_count(value: object) -> bool:
 
 
 def is_percent(value: object) -> bool:
-    return (
-        isinstance(value, (int, float))
-        and not isinstance(value, bool)
-        and 0 <= value <= 100
-    )
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value <= 100
 
 
 class RealMachineJsonTests(unittest.TestCase):

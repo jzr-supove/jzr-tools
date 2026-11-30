@@ -19,7 +19,9 @@ class ParseCompleteRunTest(unittest.TestCase):
     def setUp(self) -> None:
         self.lines = fx.to_lines(
             fx.init_for_arm("skill"),
-            fx.assistant_event(fx.text_block("Let me look."), fx.tool_use("Skill", skill="jzr-media")),
+            fx.assistant_event(
+                fx.text_block("Let me look."), fx.tool_use("Skill", skill="jzr-media")
+            ),
             fx.user_tool_result("loaded"),
             fx.assistant_event(
                 fx.bash("jzr video gif clip.mp4 --start 0:02"),
@@ -217,7 +219,9 @@ class ParseRobustnessTest(unittest.TestCase):
         self.assertFalse(m.used_jzr_mcp)
 
     def test_text_only_assistant_events_count_no_tools(self) -> None:
-        m = parse_stream(fx.to_lines(fx.assistant_event(fx.text_block("thinking")), fx.result_event()))
+        m = parse_stream(
+            fx.to_lines(fx.assistant_event(fx.text_block("thinking")), fx.result_event())
+        )
         self.assertEqual(m.tool_calls, {})
 
     def test_tool_results_in_user_events_are_not_tool_calls(self) -> None:
@@ -361,7 +365,9 @@ class CheckIsolationTest(unittest.TestCase):
         self.assertTrue(check_isolation("baseline", fx.init_event(skills=["jzr", "debug"])))
 
     def test_baseline_rejects_namespaced_jzr_skill(self) -> None:
-        self.assertTrue(check_isolation("baseline", fx.init_event(skills=["debug", "jzr-tools:jzr"])))
+        self.assertTrue(
+            check_isolation("baseline", fx.init_event(skills=["debug", "jzr-tools:jzr"]))
+        )
 
     def test_baseline_rejects_jzr_mcp_server(self) -> None:
         init = fx.init_event(mcp_servers=[{"name": "jzr", "status": "connected"}])
@@ -370,7 +376,9 @@ class CheckIsolationTest(unittest.TestCase):
         self.assertTrue(check_isolation("baseline", init))
 
     def test_baseline_rejects_jzr_mcp_tool(self) -> None:
-        self.assertTrue(check_isolation("baseline", fx.init_event(tools=fx.BASE_TOOLS + ["mcp__jzr__hash"])))
+        self.assertTrue(
+            check_isolation("baseline", fx.init_event(tools=fx.BASE_TOOLS + ["mcp__jzr__hash"]))
+        )
 
     def test_baseline_ignores_lookalike_names(self) -> None:
         init = fx.init_event(
@@ -441,7 +449,9 @@ class CheckIsolationTest(unittest.TestCase):
     def test_skill_arm_rejects_a_jzr_mcp_server_whatever_its_status(self) -> None:
         for status in ("connected", "failed", "pending"):
             with self.subTest(status=status):
-                init = fx.init_event(skills=fx.JZR_SKILLS, mcp_servers=[{"name": "jzr", "status": status}])
+                init = fx.init_event(
+                    skills=fx.JZR_SKILLS, mcp_servers=[{"name": "jzr", "status": status}]
+                )
                 self.assertTrue(check_isolation("skill", init))
 
     def test_skill_arm_reports_every_violated_rule(self) -> None:
@@ -451,7 +461,9 @@ class CheckIsolationTest(unittest.TestCase):
             mcp_servers=[{"name": "jzr", "status": "connected"}],
         )
         problems = check_isolation("skill", init)
-        self.assertGreaterEqual(len(problems), 4)  # the missing skills, the old skill, the tool, the server
+        self.assertGreaterEqual(
+            len(problems), 4
+        )  # the missing skills, the old skill, the tool, the server
         for missing in ("jzr-media", "jzr-data", "jzr-system"):
             self.assertTrue(any(missing in p for p in problems), (missing, problems))
         self.assertTrue(any("mcp" in p.lower() and "tool" in p.lower() for p in problems), problems)
@@ -475,7 +487,9 @@ class CheckIsolationTest(unittest.TestCase):
 
     def test_mcp_arm_requires_at_least_one_jzr_tool(self) -> None:
         self.assertTrue(check_isolation("mcp", self.mcp_init(tools=list(fx.BASE_TOOLS))))
-        self.assertTrue(check_isolation("mcp", self.mcp_init(tools=fx.BASE_TOOLS + ["mcp__other__hash"])))
+        self.assertTrue(
+            check_isolation("mcp", self.mcp_init(tools=fx.BASE_TOOLS + ["mcp__other__hash"]))
+        )
 
     def test_mcp_arm_accepts_a_single_jzr_tool(self) -> None:
         self.assertEqual(
@@ -568,7 +582,9 @@ class JzrSkillUseTest(unittest.TestCase):
         for name in fx.JZR_SKILLS:
             for called in (name, f"jzr-tools:{name}"):
                 with self.subTest(called=called):
-                    m = parse_stream(fx.to_lines(fx.assistant_event(fx.tool_use("Skill", skill=called))))
+                    m = parse_stream(
+                        fx.to_lines(fx.assistant_event(fx.tool_use("Skill", skill=called)))
+                    )
                     self.assertTrue(m.used_jzr_skill)
 
     def test_the_old_jzr_skill_still_counts(self) -> None:

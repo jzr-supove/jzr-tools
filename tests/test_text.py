@@ -102,9 +102,7 @@ class TransliterationTests(unittest.TestCase):
     def test_existing_behaviour_is_unchanged(self) -> None:
         self.assertEqual(slugify("Hello, World!"), "hello-world")
         self.assertEqual(slugify("Crème brûlée"), "creme-brulee")
-        self.assertEqual(
-            kebab_case("ApiSix deployment Notes"), "api-six-deployment-notes"
-        )
+        self.assertEqual(kebab_case("ApiSix deployment Notes"), "api-six-deployment-notes")
 
 
 class EmptyResultTests(unittest.TestCase):
@@ -214,9 +212,7 @@ class SlugCommandTests(unittest.TestCase):
         with mock.patch("jzr_tools.commands.text.date") as date_mock:
             date_mock.today.return_value = date(2026, 7, 11)
 
-            result = runner.invoke(
-                app, ["text", "slug", "Hello World", "--date", "-s", "."]
-            )
+            result = runner.invoke(app, ["text", "slug", "Hello World", "--date", "-s", "."])
 
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(result.stdout.strip(), "2026-07-11_hello.world")
@@ -266,9 +262,7 @@ class SlugCommandTests(unittest.TestCase):
 
 class KebabAliasTests(unittest.TestCase):
     def test_kebab_accepts_separator_and_preserve_case(self) -> None:
-        result = runner.invoke(
-            app, ["text", "kebab", "myVarName", "-s", "_", "--preserve-case"]
-        )
+        result = runner.invoke(app, ["text", "kebab", "myVarName", "-s", "_", "--preserve-case"])
 
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(result.stdout.strip(), "my_Var_Name")

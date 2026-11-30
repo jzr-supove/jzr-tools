@@ -39,7 +39,13 @@ ROWS_4 = [
 
 def tokens_1h(row: tuple[int, int, int, int]) -> dict[str, int]:
     inp, cw, cr, out = row
-    return {"input": inp, "cache_write_5m": 0, "cache_write_1h": cw, "cache_read": cr, "output": out}
+    return {
+        "input": inp,
+        "cache_write_5m": 0,
+        "cache_write_1h": cw,
+        "cache_read": cr,
+        "output": out,
+    }
 
 
 def tokens_plain(row: tuple[int, int, int, int]) -> dict[str, int]:
@@ -59,7 +65,9 @@ def entry(tokens: dict[str, int], cost: float | None) -> dict[str, Any]:
     """
     ephemeral = "cache_write_5m" in tokens or "cache_write_1h" in tokens
     written = (
-        tokens.get("cache_write_5m", 0) + tokens.get("cache_write_1h", 0) if ephemeral else tokens.get("cache_write", 0)
+        tokens.get("cache_write_5m", 0) + tokens.get("cache_write_1h", 0)
+        if ephemeral
+        else tokens.get("cache_write", 0)
     )
     result: dict[str, Any] = {
         "inputTokens": tokens.get("input", 0),
@@ -106,7 +114,9 @@ def usage_record(
         totals["output"] += tokens.get("output", 0)
         totals["cache_read"] += tokens.get("cache_read", 0)
         totals["cache_write"] += (
-            tokens.get("cache_write", 0) + tokens.get("cache_write_5m", 0) + tokens.get("cache_write_1h", 0)
+            tokens.get("cache_write", 0)
+            + tokens.get("cache_write_5m", 0)
+            + tokens.get("cache_write_1h", 0)
         )
     return {
         "run_id": f"r{round:02d}-{task}-{arm}",

@@ -52,6 +52,7 @@ def tree_mod():
 
 # -- the agreed tool table --------------------------------------------------
 
+
 def _row(path: str, kind: str, leave_out: tuple[str, ...] = (), fixed: tuple[str, ...] = ()):
     return path, kind, frozenset(leave_out), fixed
 
@@ -64,7 +65,8 @@ EXPECTED_EXPOSED = {
     "audio_info": _row("audio info", "read"),
     "audio_formats": _row("audio formats", "read"),
     "audio_tags": _row(
-        "audio tags", "read",
+        "audio tags",
+        "read",
         ("set", "unset", "clear", "cover", "no_cover", "lyrics", "export_cover"),
     ),
     "ffmpeg_status": _row("ffmpeg status", "read"),
@@ -113,23 +115,41 @@ EXPECTED_EXPOSED = {
     "port_kill": _row("port kill", "destructive"),
 }
 
-EXPECTED_NOT_EXPOSED = frozenset({
-    "host clean",
-    "bind add", "bind list", "bind path", "bind remove", "bind run",
-    "completion bash", "completion fish", "completion install",
-    "completion powershell", "completion remove", "completion zsh",
-    "ffmpeg install", "ffmpeg remove",
-    "ytdlp install", "ytdlp remove",
-})
+EXPECTED_NOT_EXPOSED = frozenset(
+    {
+        "host clean",
+        "bind add",
+        "bind list",
+        "bind path",
+        "bind remove",
+        "bind run",
+        "completion bash",
+        "completion fish",
+        "completion install",
+        "completion powershell",
+        "completion remove",
+        "completion zsh",
+        "ffmpeg install",
+        "ffmpeg remove",
+        "ytdlp install",
+        "ytdlp remove",
+    }
+)
 
 ENCODERS = (
-    "video_compress", "video_convert", "video_trim", "video_gif", "audio_convert", "audio_trim",
+    "video_compress",
+    "video_convert",
+    "video_trim",
+    "video_gif",
+    "audio_convert",
+    "audio_trim",
 )
 # Take file names as plain text, so whether they count as "path parameters" is a judgement call.
 PATH_UNDECIDED = frozenset({"data_json", "data_convert", "env_compare", "env_example"})
 
 
 # -- an independent view of the real commands ------------------------------
+
 
 def _ctx(command: click.Command, name: str, parent: click.Context | None) -> click.Context:
     return click.Context(command, info_name=name, parent=parent, **command.context_settings)
@@ -176,7 +196,8 @@ def offered_params(name: str) -> list[click.Parameter]:
     path, _kind, leave_out, _fixed = EXPECTED_EXPOSED[name]
     command = real_commands()[path]
     return [
-        p for p in command.params
+        p
+        for p in command.params
         if not getattr(p, "hidden", False) and prop_name(p) not in leave_out
     ]
 
@@ -218,14 +239,15 @@ def split_at_dashes(words: list[str]) -> tuple[list[str], list[str] | None]:
     if "--" not in words:
         return words, None
     index = words.index("--")
-    return words[:index], words[index + 1:]
+    return words[:index], words[index + 1 :]
 
 
 def has_run(sequence: list[str], run: list[str]) -> bool:
-    return any(sequence[i:i + len(run)] == run for i in range(len(sequence) - len(run) + 1))
+    return any(sequence[i : i + len(run)] == run for i in range(len(sequence) - len(run) + 1))
 
 
 # -- the base for tests that run commands ----------------------------------
+
 
 class QuietCase(unittest.TestCase):
     """Keeps the user's bindings and colour settings out of every test."""
@@ -293,6 +315,7 @@ def nonblank_lines(text: str) -> list[str]:
 # the shared tree walk
 # ===========================================================================
 
+
 class TreeModuleTests(unittest.TestCase):
     def test_entries_are_the_visible_runnable_commands_in_cli_order(self) -> None:
         expected = list(real_commands())
@@ -340,8 +363,11 @@ class TreeModuleTests(unittest.TestCase):
             script = Path(tmp) / "check.py"
             script.write_text(code, encoding="utf-8")
             done = subprocess.run(
-                [sys.executable, str(script)], cwd=tmp, capture_output=True,
-                stdin=subprocess.DEVNULL, timeout=120,
+                [sys.executable, str(script)],
+                cwd=tmp,
+                capture_output=True,
+                stdin=subprocess.DEVNULL,
+                timeout=120,
             )
         self.assertEqual(done.returncode, 0, done.stderr.decode("utf-8", "replace"))
         self.assertEqual(done.stdout.decode().strip(), "false")
@@ -351,6 +377,7 @@ class TreeModuleTests(unittest.TestCase):
 # the module does not need the mcp package
 # ===========================================================================
 
+
 class NoMcpImportTests(unittest.TestCase):
     def _child(self, code: str) -> subprocess.CompletedProcess:
         with tempfile.TemporaryDirectory() as tmp:
@@ -358,8 +385,12 @@ class NoMcpImportTests(unittest.TestCase):
             script.write_text(code, encoding="utf-8")
             env = {**os.environ, "JZR_CONFIG_DIR": tmp}
             return subprocess.run(
-                [sys.executable, str(script)], cwd=tmp, capture_output=True,
-                stdin=subprocess.DEVNULL, timeout=180, env=env,
+                [sys.executable, str(script)],
+                cwd=tmp,
+                capture_output=True,
+                stdin=subprocess.DEVNULL,
+                timeout=180,
+                env=env,
             )
 
     def test_importing_the_module_does_not_import_mcp(self) -> None:
@@ -413,7 +444,8 @@ class NoMcpImportTests(unittest.TestCase):
         self.assertEqual(done.stdout, b"", "something reached the real stdout")
         report = json.loads(done.stderr.decode("utf-8"))
         self.assertEqual(
-            report["out"], "LEAK print\nLEAK echo\nLEAK write\nLEAK buffer\n",
+            report["out"],
+            "LEAK print\nLEAK echo\nLEAK write\nLEAK buffer\n",
         )
         self.assertEqual(report["err"], "LEAK err\n")
         self.assertEqual(len(report["real"].split()), 2)
@@ -422,6 +454,7 @@ class NoMcpImportTests(unittest.TestCase):
 # ===========================================================================
 # the allow-list
 # ===========================================================================
+
 
 class AllowListTests(unittest.TestCase):
     def test_exposed_has_exactly_the_agreed_tools(self) -> None:
@@ -469,11 +502,13 @@ class AllowListTests(unittest.TestCase):
         every = {entry.path for entry in tree_mod().entries()}
 
         self.assertEqual(
-            every - listed, set(),
+            every - listed,
+            set(),
             "these commands are new: add each to EXPOSED (as a tool) or to NOT_EXPOSED (with a reason)",
         )
         self.assertEqual(
-            listed - every, set(),
+            listed - every,
+            set(),
             "these paths in EXPOSED or NOT_EXPOSED are not commands any more: remove or rename them",
         )
 
@@ -531,6 +566,7 @@ class AllowListTests(unittest.TestCase):
 # property names
 # ===========================================================================
 
+
 class PropertyNameTests(unittest.TestCase):
     def test_the_rule_holds_for_every_parameter_of_every_command(self) -> None:
         for path, command in real_commands().items():
@@ -541,10 +577,14 @@ class PropertyNameTests(unittest.TestCase):
     def test_options_use_the_longest_long_name_and_arguments_their_own_name(self) -> None:
         params = {(path, p.name): p for path, c in real_commands().items() for p in c.params}
 
-        self.assertEqual(tools_mod().property_name(params[("image compress", "max_side")]), "max_side")
+        self.assertEqual(
+            tools_mod().property_name(params[("image compress", "max_side")]), "max_side"
+        )
         self.assertEqual(tools_mod().property_name(params[("image compress", "directory")]), "dir")
         self.assertEqual(tools_mod().property_name(params[("image compress", "target")]), "to")
-        self.assertEqual(tools_mod().property_name(params[("image compress", "sources")]), "sources")
+        self.assertEqual(
+            tools_mod().property_name(params[("image compress", "sources")]), "sources"
+        )
         self.assertEqual(tools_mod().property_name(params[("image info", "no_gps")]), "no_gps")
         date = next(p for p in real_commands()["text slug"].params if "--include-date" in p.opts)
         self.assertEqual(tools_mod().property_name(date), "include_date")
@@ -554,6 +594,7 @@ class PropertyNameTests(unittest.TestCase):
 # ===========================================================================
 # schemas
 # ===========================================================================
+
 
 def scalar_expectation(param: click.Parameter) -> dict[str, object]:
     """What the schema of one value of this parameter must say, worked out from Click alone."""
@@ -645,7 +686,9 @@ class SchemaShapeTests(unittest.TestCase):
                 if not isinstance(param, click.Option) or not param.help:
                     continue
                 with self.subTest(tool=spec.name, prop=prop_name(param)):
-                    description = normalize(spec.schema["properties"][prop_name(param)]["description"])
+                    description = normalize(
+                        spec.schema["properties"][prop_name(param)]["description"]
+                    )
                     self.assertIn(normalize(param.help).rstrip("."), description)
 
     def test_a_schema_is_plain_json_data(self) -> None:
@@ -709,7 +752,9 @@ class SchemaTypeTests(unittest.TestCase):
                     seen += 1
                     with self.subTest(tool=spec.name, prop=prop_name(param)):
                         self.assertEqual(spec.schema["properties"][prop_name(param)]["minItems"], 1)
-        self.assertGreaterEqual(seen, 3, "image_info, video_info, port_kill and more take required lists")
+        self.assertGreaterEqual(
+            seen, 3, "image_info, video_info, port_kill and more take required lists"
+        )
 
     def test_a_default_is_listed_when_click_has_a_plain_one(self) -> None:
         for spec in tools_mod().tools():
@@ -891,7 +936,9 @@ class SchemaValidatorTests(unittest.TestCase):
         return jsonschema.Draft202012Validator(tool(name).schema).is_valid(instance)
 
     def test_image_compress_accepts_good_input_and_refuses_bad_input(self) -> None:
-        self.assertTrue(self.valid("image_compress", {"sources": ["/a.png"], "quality": 50, "to": "webp"}))
+        self.assertTrue(
+            self.valid("image_compress", {"sources": ["/a.png"], "quality": 50, "to": "webp"})
+        )
         self.assertTrue(self.valid("image_compress", {"dir": "/pics", "max_side": 2000}))
         self.assertFalse(self.valid("image_compress", {"sources": ["/a.png"], "quality": 0}))
         self.assertFalse(self.valid("image_compress", {"sources": ["/a.png"], "quality": 101}))
@@ -920,7 +967,9 @@ class SchemaValidatorTests(unittest.TestCase):
         self.assertFalse(self.valid("hash", {"text": "x", "algorithm": "md4"}))
 
     def test_file_rename_replace_must_be_pairs(self) -> None:
-        self.assertTrue(self.valid("file_rename", {"dir": "/d", "replace": [["a", "b"], ["c", "d"]]}))
+        self.assertTrue(
+            self.valid("file_rename", {"dir": "/d", "replace": [["a", "b"], ["c", "d"]]})
+        )
         self.assertFalse(self.valid("file_rename", {"dir": "/d", "replace": [["a"]]}))
         self.assertFalse(self.valid("file_rename", {"dir": "/d", "replace": ["a", "b"]}))
         self.assertFalse(self.valid("file_rename", {"dir": "/d", "replace": [["a", "b", "c"]]}))
@@ -939,6 +988,7 @@ class SchemaValidatorTests(unittest.TestCase):
 # ===========================================================================
 # descriptions
 # ===========================================================================
+
 
 class DescriptionTests(unittest.TestCase):
     def _remainder(self, spec) -> str:
@@ -984,12 +1034,30 @@ class DescriptionTests(unittest.TestCase):
         self.assertGreater(checked, 30)
 
     def test_the_tools_that_need_absolute_paths_include_the_obvious_ones(self) -> None:
-        for name in ("image_compress", "image_info", "video_trim", "audio_tags_edit", "file_rename",
-                     "file_rename_apply", "hash", "text_base64", "jwt"):
+        for name in (
+            "image_compress",
+            "image_info",
+            "video_trim",
+            "audio_tags_edit",
+            "file_rename",
+            "file_rename_apply",
+            "hash",
+            "text_base64",
+            "jwt",
+        ):
             with self.subTest(tool=name):
-                self.assertTrue(has_path_param(name), "the test's own idea of a path parameter changed")
+                self.assertTrue(
+                    has_path_param(name), "the test's own idea of a path parameter changed"
+                )
                 self.assertIn("Use absolute paths.", tool(name).description)
-        for name in ("uuid", "port_kill", "host_status", "random_int", "text_slug", "image_formats"):
+        for name in (
+            "uuid",
+            "port_kill",
+            "host_status",
+            "random_int",
+            "text_slug",
+            "image_formats",
+        ):
             with self.subTest(tool=name):
                 self.assertNotIn("Use absolute paths.", tool(name).description)
 
@@ -1012,6 +1080,7 @@ class DescriptionTests(unittest.TestCase):
 # ===========================================================================
 # argv
 # ===========================================================================
+
 
 def sample_value(param: click.Parameter):
     """(value for the arguments mapping, the words argv must produce for it)."""
@@ -1076,7 +1145,7 @@ class ArgvEveryParameterTests(unittest.TestCase):
                 result = tools_mod().argv(spec, minimal_arguments(spec.name))
 
                 prefix = [*spec.exposed.path.split(), *spec.exposed.fixed]
-                self.assertEqual(result[:len(prefix)], prefix)
+                self.assertEqual(result[: len(prefix)], prefix)
 
     def test_nothing_but_arguments_follows_the_double_dash(self) -> None:
         for spec in tools_mod().tools():
@@ -1086,17 +1155,23 @@ class ArgvEveryParameterTests(unittest.TestCase):
                     if isinstance(param, click.Option) and is_flag(param):
                         arguments[prop_name(param)] = True
                 head, tail = split_at_dashes(tools_mod().argv(spec, arguments))
-                option_words = {long_flag(p) for p in offered_params(spec.name) if isinstance(p, click.Option)}
+                option_words = {
+                    long_flag(p) for p in offered_params(spec.name) if isinstance(p, click.Option)
+                }
                 for word in tail or []:
                     self.assertNotIn(word, option_words)
-                for word in head[len(spec.exposed.path.split()):]:
+                for word in head[len(spec.exposed.path.split()) :]:
                     if word in spec.exposed.fixed:
                         continue
                     self.assertTrue(word.startswith("--"), f"{word!r} before -- is not an option")
 
     def test_arguments_come_in_the_commands_own_order_whatever_the_mapping_order(self) -> None:
-        self.assertEqual(argv("text_diff", {"new": "n", "old": "o"}), ["text", "diff", "--", "o", "n"])
-        self.assertEqual(argv("env_compare", {"b": "y", "a": "x"}), ["env", "compare", "--", "x", "y"])
+        self.assertEqual(
+            argv("text_diff", {"new": "n", "old": "o"}), ["text", "diff", "--", "o", "n"]
+        )
+        self.assertEqual(
+            argv("env_compare", {"b": "y", "a": "x"}), ["env", "compare", "--", "x", "y"]
+        )
 
 
 class ArgvExampleTests(unittest.TestCase):
@@ -1106,7 +1181,9 @@ class ArgvExampleTests(unittest.TestCase):
         self.assertEqual(argv("ffmpeg_status", {}), ["ffmpeg", "status"])
 
     def test_arguments_come_after_a_double_dash(self) -> None:
-        self.assertEqual(argv("image_info", {"files": ["/x/a.png"]}), ["image", "info", "--", "/x/a.png"])
+        self.assertEqual(
+            argv("image_info", {"files": ["/x/a.png"]}), ["image", "info", "--", "/x/a.png"]
+        )
         self.assertEqual(
             argv("image_info", {"files": ["/x/a.png", "/x/b.png"]}),
             ["image", "info", "--", "/x/a.png", "/x/b.png"],
@@ -1118,12 +1195,16 @@ class ArgvExampleTests(unittest.TestCase):
             ["image", "info", "--json", "--", "/a.png"],
         )
         self.assertEqual(
-            argv("image_info", {"files": ["/a.png"], "json": False}), ["image", "info", "--", "/a.png"]
+            argv("image_info", {"files": ["/a.png"], "json": False}),
+            ["image", "info", "--", "/a.png"],
         )
 
     def test_null_counts_as_not_given(self) -> None:
         self.assertEqual(
-            argv("image_compress", {"sources": ["/a.png"], "quality": None, "to": None, "strip": None}),
+            argv(
+                "image_compress",
+                {"sources": ["/a.png"], "quality": None, "to": None, "strip": None},
+            ),
             ["image", "compress", "--", "/a.png"],
         )
         self.assertEqual(argv("uuid", {"count": None}), ["uuid"])
@@ -1131,12 +1212,20 @@ class ArgvExampleTests(unittest.TestCase):
     def test_options_with_a_value_use_the_equals_form_with_the_longest_name(self) -> None:
         result = argv(
             "image_compress",
-            {"sources": ["/a b/x.png", "/c.png"], "to": "jpg", "quality": 80, "strip": True, "dry_run": True},
+            {
+                "sources": ["/a b/x.png", "/c.png"],
+                "to": "jpg",
+                "quality": 80,
+                "strip": True,
+                "dry_run": True,
+            },
         )
 
         head, tail = split_at_dashes(result)
         self.assertEqual(head[:2], ["image", "compress"])
-        self.assertEqual(sorted(head[2:]), sorted(["--to=jpg", "--quality=80", "--strip", "--dry-run"]))
+        self.assertEqual(
+            sorted(head[2:]), sorted(["--to=jpg", "--quality=80", "--strip", "--dry-run"])
+        )
         self.assertEqual(tail, ["/a b/x.png", "/c.png"])
 
     def test_the_value_may_contain_equals_signs_and_spaces(self) -> None:
@@ -1159,7 +1248,8 @@ class ArgvExampleTests(unittest.TestCase):
         self.assertEqual(sorted(head[3:]), ["--prefix=p_", "--suffix=_s"])
         self.assertEqual(tail, ["/a"])
         self.assertEqual(
-            argv("file_rename_apply", {"sources": ["/a"]}), ["file", "rename", "--apply", "--", "/a"]
+            argv("file_rename_apply", {"sources": ["/a"]}),
+            ["file", "rename", "--apply", "--", "/a"],
         )
 
     def test_the_plan_tool_never_passes_apply(self) -> None:
@@ -1179,11 +1269,18 @@ class ArgvExampleTests(unittest.TestCase):
     def test_an_option_that_repeats_gives_one_word_for_each_value_in_order(self) -> None:
         result = argv(
             "audio_tags_edit",
-            {"files": ["/f.mp3"], "set": ["title=A", "artist=B"], "unset": ["lyrics"], "clear": False},
+            {
+                "files": ["/f.mp3"],
+                "set": ["title=A", "artist=B"],
+                "unset": ["lyrics"],
+                "clear": False,
+            },
         )
 
         head, tail = split_at_dashes(result)
-        self.assertEqual(sorted(head[2:]), sorted(["--set=title=A", "--set=artist=B", "--unset=lyrics"]))
+        self.assertEqual(
+            sorted(head[2:]), sorted(["--set=title=A", "--set=artist=B", "--unset=lyrics"])
+        )
         self.assertLess(head.index("--set=title=A"), head.index("--set=artist=B"))
         self.assertEqual(tail, ["/f.mp3"])
 
@@ -1192,7 +1289,9 @@ class ArgvExampleTests(unittest.TestCase):
             argv("random_int", {"bounds": [-5, 10], "count": 3}),
             ["random", "int", "--count=3", "--", "-5", "10"],
         )
-        self.assertEqual(argv("random_int", {"bounds": [-10, -5]}), ["random", "int", "--", "-10", "-5"])
+        self.assertEqual(
+            argv("random_int", {"bounds": [-10, -5]}), ["random", "int", "--", "-10", "-5"]
+        )
         self.assertEqual(argv("timestamp", {"value": -1}), ["timestamp", "--", "-1"])
 
     def test_values_that_look_like_options_cannot_be_read_as_options(self) -> None:
@@ -1220,7 +1319,7 @@ class ArgvExampleTests(unittest.TestCase):
         )
 
     def test_unicode_and_spaces_pass_through_untouched(self) -> None:
-        path = "/tmp/my pics/é日本 \U0001F389.png"
+        path = "/tmp/my pics/é日本 \U0001f389.png"
         self.assertEqual(
             argv("image_compress", {"sources": [path], "pattern": "*é*"}),
             ["image", "compress", "--pattern=*é*", "--", path],
@@ -1278,11 +1377,17 @@ class ArgvLeniencyTests(unittest.TestCase):
     def test_a_whole_float_is_an_integer(self) -> None:
         self.assertEqual(
             argv("image_compress", {"sources": ["/a.png"], "quality": 80.0, "max_side": 1024.0}),
-            any_option_order(["image", "compress", "--quality=80", "--max-side=1024", "--", "/a.png"]),
+            any_option_order(
+                ["image", "compress", "--quality=80", "--max-side=1024", "--", "/a.png"]
+            ),
         )
         self.assertEqual(argv("uuid", {"count": 3.0}), ["uuid", "--count=3"])
-        self.assertEqual(argv("port_show", {"ports": [80.0, 443]}), ["port", "show", "--", "80", "443"])
-        self.assertEqual(argv("random_int", {"bounds": [-5.0, 10.0]}), ["random", "int", "--", "-5", "10"])
+        self.assertEqual(
+            argv("port_show", {"ports": [80.0, 443]}), ["port", "show", "--", "80", "443"]
+        )
+        self.assertEqual(
+            argv("random_int", {"bounds": [-5.0, 10.0]}), ["random", "int", "--", "-5", "10"]
+        )
 
     def test_numbers_for_a_number_option(self) -> None:
         self.assertEqual(
@@ -1296,8 +1401,13 @@ class ArgvLeniencyTests(unittest.TestCase):
 
     def test_a_number_is_accepted_where_a_string_is_wanted(self) -> None:
         self.assertEqual(argv("timestamp", {"value": 5}), ["timestamp", "--", "5"])
-        self.assertEqual(argv("timestamp", {"value": 1700000000.5}), ["timestamp", "--", "1700000000.5"])
-        self.assertEqual(argv("timestamp", {"value": "0", "tz": 5}), any_option_order(["timestamp", "--tz=5", "--", "0"]))
+        self.assertEqual(
+            argv("timestamp", {"value": 1700000000.5}), ["timestamp", "--", "1700000000.5"]
+        )
+        self.assertEqual(
+            argv("timestamp", {"value": "0", "tz": 5}),
+            any_option_order(["timestamp", "--tz=5", "--", "0"]),
+        )
         self.assertEqual(argv("text_slug", {"text": 2024}), ["text", "slug", "--", "2024"])
 
     def test_one_string_is_a_list_of_one(self) -> None:
@@ -1420,17 +1530,36 @@ class ArgvErrorTests(unittest.TestCase):
     def test_a_batch_tool_with_neither_sources_nor_dir_is_refused(self) -> None:
         wanted = "give sources, or dir to work on a whole folder"
         batch = [
-            spec.name for spec in tools_mod().tools()
+            spec.name
+            for spec in tools_mod().tools()
             if {"sources", "dir"} <= set(spec.schema["properties"])
         ]
         self.assertEqual(
             set(batch),
-            {"image_compress", "image_convert", "image_resize", "image_strip", "video_compress",
-             "video_convert", "video_trim", "video_gif", "audio_convert", "audio_trim",
-             "file_rename", "file_rename_apply", "pdf_compress"},
+            {
+                "image_compress",
+                "image_convert",
+                "image_resize",
+                "image_strip",
+                "video_compress",
+                "video_convert",
+                "video_trim",
+                "video_gif",
+                "audio_convert",
+                "audio_trim",
+                "file_rename",
+                "file_rename_apply",
+                "pdf_compress",
+            },
         )
         for name in batch:
-            for arguments in ({}, {"dir": None}, {"sources": None}, {"sources": []}, {"recursive": True}):
+            for arguments in (
+                {},
+                {"dir": None},
+                {"sources": None},
+                {"sources": []},
+                {"recursive": True},
+            ):
                 with self.subTest(tool=name, arguments=arguments):
                     self.assertEqual(self.message(name, arguments), wanted)
 
@@ -1452,6 +1581,7 @@ class ArgvErrorTests(unittest.TestCase):
 # ===========================================================================
 # run
 # ===========================================================================
+
 
 class RunTests(QuietCase):
     def run_words(self, *words: str):
@@ -1528,7 +1658,9 @@ class RunTests(QuietCase):
         with patched("uuid", says(out="partial\n", err="one failed\n", code=1)):
             out = self.run_words("uuid")
 
-        self.assertEqual((out.stdout, out.stderr, out.exit_code, out.crash), ("partial\n", "one failed\n", 1, ""))
+        self.assertEqual(
+            (out.stdout, out.stderr, out.exit_code, out.crash), ("partial\n", "one failed\n", 1, "")
+        )
 
     def test_a_text_diff_that_differs_exits_1_and_one_that_does_not_exits_0(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -1547,8 +1679,12 @@ class RunTests(QuietCase):
         self.assertEqual(same.stdout, "")
 
     def test_a_system_exit_with_a_number_none_or_a_string(self) -> None:
-        for raised, expected in ((SystemExit(3), 3), (SystemExit(0), 0), (SystemExit(None), 0),
-                                 (SystemExit("fatal: x"), 1)):
+        for raised, expected in (
+            (SystemExit(3), 3),
+            (SystemExit(0), 0),
+            (SystemExit(None), 0),
+            (SystemExit("fatal: x"), 1),
+        ):
             with self.subTest(raised=repr(raised)):
                 with patched("uuid", raises(raised)):
                     out = self.run_words("uuid")
@@ -1596,7 +1732,7 @@ class RunTests(QuietCase):
         self.assertNotIn("\r", out.stdout + out.stderr)
 
     def test_text_outside_the_console_code_page_survives(self) -> None:
-        text = "Привет 日本語 \U0001F389 é"
+        text = "Привет 日本語 \U0001f389 é"
 
         def callback(**_kwargs):
             print(text)
@@ -1732,7 +1868,7 @@ class RunTests(QuietCase):
         self.assertEqual(out.stderr, "")
 
     def test_values_reach_the_command_exactly_as_given(self) -> None:
-        awkward = ["--overwrite", "-y", "-", "", "--", "a b", "-5", "--count=9", "é日 \U0001F389"]
+        awkward = ["--overwrite", "-y", "-", "", "--", "a b", "-5", "--count=9", "é日 \U0001f389"]
         got: list[object] = []
 
         def callback(**kwargs):
@@ -1749,6 +1885,7 @@ class RunTests(QuietCase):
 # values reach real commands unchanged
 # ===========================================================================
 
+
 class ValuesEndToEndTests(FolderCase):
     def go(self, name: str, arguments: dict):
         return tools_mod().run(argv(name, arguments))
@@ -1762,7 +1899,7 @@ class ValuesEndToEndTests(FolderCase):
                 self.assertEqual(out.stdout.strip(), base64.b64encode(text.encode()).decode())
 
     def test_unicode_text_with_spaces_is_encoded_as_utf_8(self) -> None:
-        text = "Привет мир 日本語 \U0001F389"
+        text = "Привет мир 日本語 \U0001f389"
 
         out = self.go("text_base64", {"text": text})
 
@@ -1775,7 +1912,7 @@ class ValuesEndToEndTests(FolderCase):
         self.assertEqual(out.stdout.strip(), "a%20b%26c%3D%C3%A9")
 
     def test_hash_of_text_that_looks_like_an_option_or_is_empty(self) -> None:
-        for text in ("--overwrite", "-y", "-", "", "é日本 \U0001F389"):
+        for text in ("--overwrite", "-y", "-", "", "é日本 \U0001f389"):
             with self.subTest(text=text):
                 out = self.go("hash", {"text": text})
 
@@ -1834,7 +1971,9 @@ class ValuesEndToEndTests(FolderCase):
     def test_a_pair_with_spaces_and_unicode_renames_as_given(self) -> None:
         path = self.write("naïve file.txt", "x")
 
-        out = self.go("file_rename_apply", {"sources": [str(path)], "replace": [["ï", "i"], [" ", "_"]]})
+        out = self.go(
+            "file_rename_apply", {"sources": [str(path)], "replace": [["ï", "i"], [" ", "_"]]}
+        )
 
         self.assertEqual(out.exit_code, 0, out)
         self.assertFalse(path.exists())
@@ -1850,6 +1989,7 @@ class ValuesEndToEndTests(FolderCase):
 # ===========================================================================
 # call
 # ===========================================================================
+
 
 class CallTextTests(QuietCase):
     def call(self, name: str, arguments=None):
@@ -2002,7 +2142,9 @@ class CallTextTests(QuietCase):
 
 
 class CallDataTests(QuietCase):
-    def json_hash(self, out: str, code: int | None = None, *, json_flag: bool = True, err: str = ""):
+    def json_hash(
+        self, out: str, code: int | None = None, *, json_flag: bool = True, err: str = ""
+    ):
         with patched("hash", says(out=out, err=err, code=code)):
             args = {"text": "x"}
             if json_flag:
@@ -2062,7 +2204,7 @@ class CallDataTests(QuietCase):
         self.assertEqual(result.text, "(no output)")
 
     def test_data_comes_from_stdout_alone(self) -> None:
-        result = self.json_hash('[1, 2]\n', err="note: something\n")
+        result = self.json_hash("[1, 2]\n", err="note: something\n")
 
         self.assertEqual(result.data, [1, 2])
         self.assertIn("[stderr]", result.text)
@@ -2105,7 +2247,9 @@ class CallCutTests(QuietCase):
         kept = lines[:-1]
         if kept and kept[-1] == "":
             kept = kept[:-1]
-        self.assertEqual(kept, [f"row {i:03d}" for i in range(len(kept))], "a line was cut in two or skipped")
+        self.assertEqual(
+            kept, [f"row {i:03d}" for i in range(len(kept))], "a line was cut in two or skipped"
+        )
         self.assertEqual(int(match.group(1)), 500 - len(kept))
         self.assertGreater(int(match.group(1)), 0)
         self.assertLessEqual(len("\n".join(kept)), 1000)
@@ -2124,7 +2268,9 @@ class CallCutTests(QuietCase):
             result = tools_mod().call("uuid", {})
 
         self.assertLess(len(result.text), 20_000 + 200)
-        match = re.search(r"\.\.\. (\d+) more lines; narrow the input or use pattern\s*$", result.text)
+        match = re.search(
+            r"\.\.\. (\d+) more lines; narrow the input or use pattern\s*$", result.text
+        )
         self.assertIsNotNone(match)
         kept = len(result.text.splitlines()) - 1
         self.assertEqual(int(match.group(1)), 5000 - kept)
@@ -2133,6 +2279,7 @@ class CallCutTests(QuietCase):
 # ===========================================================================
 # real files in temporary folders
 # ===========================================================================
+
 
 def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -2224,7 +2371,9 @@ class ImageToolTests(FolderCase):
         source = self.png()
         target = self.write("a_50x25.png", b"keep me")
 
-        result = self.call("image_resize", {"sources": [str(source)], "width": 50, "overwrite": True})
+        result = self.call(
+            "image_resize", {"sources": [str(source)], "width": 50, "overwrite": True}
+        )
 
         self.assertTrue(result.is_error)
         self.assertIn("unknown argument 'overwrite'", result.text)
@@ -2382,8 +2531,13 @@ class ReadOnlyToolTests(FolderCase):
 
     def test_the_clipboard_option_is_refused_before_anything_runs(self) -> None:
         ran: list[str] = []
-        for name, path in (("text_slug", "text slug"), ("text_url", "text url"), ("uuid", "uuid"),
-                           ("password", "password"), ("env_example", "env example")):
+        for name, path in (
+            ("text_slug", "text slug"),
+            ("text_url", "text url"),
+            ("uuid", "uuid"),
+            ("password", "password"),
+            ("env_example", "env example"),
+        ):
             with self.subTest(tool=name), patched(path, lambda _n=name, **kw: ran.append(_n)):
                 result = self.call(name, {"copy": True})
                 self.assertTrue(result.is_error)
@@ -2394,7 +2548,9 @@ class ReadOnlyToolTests(FolderCase):
         env = self.write(".env", "A=1\nSECRET=xyz\n")
 
         result = self.call("env_example", {"file": str(env)})
-        refused = self.call("env_example", {"file": str(env), "output": str(self.folder / ".env.example")})
+        refused = self.call(
+            "env_example", {"file": str(env), "output": str(self.folder / ".env.example")}
+        )
 
         self.assertFalse(result.is_error, result.text)
         self.assertIn("A=", result.text)
@@ -2443,7 +2599,9 @@ class ReadOnlyToolTests(FolderCase):
         from jzr_tools.core.network import PortOwner
 
         # macOS lists other processes' sockets only for root.
-        owner = PortOwner(pid=42, name="demo", protocol="tcp", address="127.0.0.1", port=1, status="LISTEN")
+        owner = PortOwner(
+            pid=42, name="demo", protocol="tcp", address="127.0.0.1", port=1, status="LISTEN"
+        )
         with mock.patch("jzr_tools.commands.network.list_port_owners", return_value=[owner]):
             result = self.call("port_show", {"ports": [1], "json": True})
 
@@ -2533,7 +2691,13 @@ class AudioTagToolTests(FolderCase):
         super().setUp()
         self.mp3 = self.folder / "song.mp3"
         ffmpeg_run(
-            "-f", "lavfi", "-i", "sine=frequency=440:duration=1", "-c:a", "libmp3lame", str(self.mp3)
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=440:duration=1",
+            "-c:a",
+            "libmp3lame",
+            str(self.mp3),
         )
 
     def test_audio_tags_reads_and_cannot_edit(self) -> None:
@@ -2551,7 +2715,9 @@ class AudioTagToolTests(FolderCase):
     def test_audio_tags_edit_writes_tags_that_audio_tags_then_reads(self) -> None:
         title = "Привет 日本"
 
-        edited = tools_mod().call("audio_tags_edit", {"files": [str(self.mp3)], "set": [f"title={title}"]})
+        edited = tools_mod().call(
+            "audio_tags_edit", {"files": [str(self.mp3)], "set": [f"title={title}"]}
+        )
         read = tools_mod().call("audio_tags", {"files": [str(self.mp3)], "json": True})
 
         self.assertFalse(edited.is_error, edited.text)
@@ -2574,7 +2740,9 @@ class AudioTagToolTests(FolderCase):
         self.assertEqual(digest(self.mp3), before)
         self.assertTrue((self.folder / "song_trim.mp3").is_file())
 
-        again = tools_mod().call("audio_trim", {"sources": [str(self.mp3)], "start": "0", "end": "0.5"})
+        again = tools_mod().call(
+            "audio_trim", {"sources": [str(self.mp3)], "start": "0", "end": "0.5"}
+        )
         self.assertFalse(again.is_error, again.text)
         self.assertIn("exists", again.text)
 

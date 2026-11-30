@@ -20,9 +20,29 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SRC_PATH = PROJECT_ROOT / "src"
 
 LAZY_NAMES = {
-    "image", "text", "port", "killport", "host", "bind", "video", "audio", "ffmpeg", "completion", "file",
-    "uuid", "password", "random", "hash", "timestamp", "data", "jwt", "env", "agent", "pdf",
-    "download", "ytdlp",
+    "image",
+    "text",
+    "port",
+    "killport",
+    "host",
+    "bind",
+    "video",
+    "audio",
+    "ffmpeg",
+    "completion",
+    "file",
+    "uuid",
+    "password",
+    "random",
+    "hash",
+    "timestamp",
+    "data",
+    "jwt",
+    "env",
+    "agent",
+    "pdf",
+    "download",
+    "ytdlp",
 }
 BOX_CHARS = ("╭", "│", "╰", "─")
 
@@ -69,9 +89,9 @@ class Observed:
         out_lines = []
         for line in proc.stdout.splitlines():
             if line.startswith("@@EXIT@@"):
-                self.exit_code = line[len("@@EXIT@@"):]
+                self.exit_code = line[len("@@EXIT@@") :]
             elif line.startswith("@@MODULES@@"):
-                self.modules = set(filter(None, line[len("@@MODULES@@"):].split(",")))
+                self.modules = set(filter(None, line[len("@@MODULES@@") :].split(",")))
             else:
                 out_lines.append(line)
         self.stdout = "\n".join(out_lines)
@@ -124,7 +144,7 @@ class NoTyperTests(unittest.TestCase):
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
         line = next(l for l in proc.stdout.splitlines() if l.startswith("@@MODULES@@"))
-        modules = set(line[len("@@MODULES@@"):].split(","))
+        modules = set(line[len("@@MODULES@@") :].split(","))
         for banned in ("typer", "rich"):
             offenders = sorted(m for m in modules if m == banned or m.startswith(banned + "."))
             self.assertEqual(offenders, [], f"{banned} imported: {offenders[:5]}")
@@ -391,8 +411,9 @@ class RegistryTests(unittest.TestCase):
         ctx = self.click.Context(self.app)
         # An unknown name is looked up among the user's bindings; keep that
         # away from the real file.
-        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(
-            os.environ, {"JZR_CONFIG_DIR": folder}
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            mock.patch.dict(os.environ, {"JZR_CONFIG_DIR": folder}),
         ):
             self.assertIsNone(self.app.get_command(ctx, "nope"))
 
@@ -511,7 +532,12 @@ class MediaStartupTests(_ObservedTestCase):
                 self.assertIn("formats", listed)
 
     def test_group_help_flags_exit_zero_and_print_usage(self) -> None:
-        for args in (["video", "info", "-h"], ["audio", "info", "-h"], ["video", "formats", "-h"], ["audio", "formats", "-h"]):
+        for args in (
+            ["video", "info", "-h"],
+            ["audio", "info", "-h"],
+            ["video", "formats", "-h"],
+            ["audio", "formats", "-h"],
+        ):
             with self.subTest(args=args):
                 obs = self.run_cli(*args)
                 self.assert_ok(obs)
@@ -609,8 +635,17 @@ class AudioTagsStartupTests(_ObservedTestCase):
             song = Path(folder) / "song.mp3"
             subprocess.run(
                 [
-                    ffmpeg, "-v", "error", "-y", "-f", "lavfi",
-                    "-i", "sine=frequency=440:duration=1", "-c:a", "libmp3lame", str(song),
+                    ffmpeg,
+                    "-v",
+                    "error",
+                    "-y",
+                    "-f",
+                    "lavfi",
+                    "-i",
+                    "sine=frequency=440:duration=1",
+                    "-c:a",
+                    "libmp3lame",
+                    str(song),
                 ],
                 check=True,
                 capture_output=True,
@@ -677,7 +712,9 @@ class FfmpegStartupTests(_ObservedTestCase):
         self.assert_ok(obs)
         listed = re.findall(r"^  (\S+)", obs.stdout.split("Commands:", 1)[1], flags=re.MULTILINE)
         self.assertEqual(sorted(listed), ["install", "remove", "status"])
-        self.assert_not_loaded(obs, ["urllib.request", "jzr_tools.core.ffmpeg_install"] + HEAVY_MODULES)
+        self.assert_not_loaded(
+            obs, ["urllib.request", "jzr_tools.core.ffmpeg_install"] + HEAVY_MODULES
+        )
 
     def test_install_help_exits_zero_and_mentions_yes(self) -> None:
         obs = self.run_cli("ffmpeg", "install", "-h")
@@ -711,7 +748,9 @@ class DownloadStartupTests(_ObservedTestCase):
             self.assertIn(option, obs.stdout)
         self.assert_not_loaded(obs, self.NETWORK_AND_DOWNLOAD_MODULES + HEAVY_MODULES)
 
-    def test_ytdlp_group_help_lists_install_status_and_remove_without_the_network_stack(self) -> None:
+    def test_ytdlp_group_help_lists_install_status_and_remove_without_the_network_stack(
+        self,
+    ) -> None:
         obs = self.run_cli("ytdlp", "-h")
         self.assert_ok(obs)
         listed = re.findall(r"^  (\S+)", obs.stdout.split("Commands:", 1)[1], flags=re.MULTILINE)
@@ -845,7 +884,9 @@ class CompletionStartupTests(_ObservedTestCase):
     def test_root_help_lists_completion_with_its_help(self) -> None:
         obs = self.run_cli("--help")
         self.assert_ok(obs)
-        self.assertRegex(obs.stdout, r"(?m)^  completion\s+Set up shell completion, or print its script\.")
+        self.assertRegex(
+            obs.stdout, r"(?m)^  completion\s+Set up shell completion, or print its script\."
+        )
 
     def test_completion_help_exits_zero_and_loads_no_heavy_module(self) -> None:
         obs = self.run_cli("completion", "--help")
@@ -984,7 +1025,12 @@ class GenerateStartupTests(_ObservedTestCase):
                 self.assert_not_loaded(obs, GENERATE_MODULES)
 
 
-TIMESTAMP_MODULES = ["jzr_tools.core.timestamp", "jzr_tools.commands.timestamp", "zoneinfo", "tzdata"]
+TIMESTAMP_MODULES = [
+    "jzr_tools.core.timestamp",
+    "jzr_tools.commands.timestamp",
+    "zoneinfo",
+    "tzdata",
+]
 ENCODING_MODULES = ["jzr_tools.core.encoding"]
 
 
@@ -992,9 +1038,7 @@ class TimestampStartupTests(_ObservedTestCase):
     def test_root_help_lists_timestamp_with_its_help(self) -> None:
         obs = self.run_cli("--help")
         self.assert_ok(obs)
-        self.assertRegex(
-            obs.stdout, r"(?m)^  timestamp\s+Convert between Unix time and dates\."
-        )
+        self.assertRegex(obs.stdout, r"(?m)^  timestamp\s+Convert between Unix time and dates\.")
 
     def test_registry_entry_points_at_the_command_with_its_help(self) -> None:
         sys.path.insert(0, str(SRC_PATH))
@@ -1107,7 +1151,15 @@ class DataAndJwtStartupTests(_ObservedTestCase):
     def test_json_help_lists_its_options(self) -> None:
         obs = self.run_cli("data", "json", "-h")
         self.assert_ok(obs)
-        for option in ("--indent", "--tab", "--minify", "--sort-keys", "--check", "--write", "--python"):
+        for option in (
+            "--indent",
+            "--tab",
+            "--minify",
+            "--sort-keys",
+            "--check",
+            "--write",
+            "--python",
+        ):
             self.assertIn(option, obs.stdout)
 
     def test_jwt_help_lists_its_options(self) -> None:
@@ -1145,9 +1197,20 @@ class DataConvertStartupTests(_ObservedTestCase):
     def test_convert_help_lists_its_options(self) -> None:
         obs = self.run_cli("data", "convert", "-h")
         self.assert_ok(obs)
-        for option in ("--from", "--to", "--output", "--delimiter", "--no-header",
-                       "--header-row", "--types", "--nest", "--sheet", "--indent",
-                       "--minify", "--overwrite"):
+        for option in (
+            "--from",
+            "--to",
+            "--output",
+            "--delimiter",
+            "--no-header",
+            "--header-row",
+            "--types",
+            "--nest",
+            "--sheet",
+            "--indent",
+            "--minify",
+            "--overwrite",
+        ):
             self.assertIn(option, obs.stdout)
 
     def test_calls_that_are_not_conversions_never_load_the_conversion_code(self) -> None:
@@ -1196,13 +1259,18 @@ class DataConvertStartupTests(_ObservedTestCase):
                 "data", "convert", str(Path(folder) / "out.xlsx"), "--to", "json"
             )
         for obs, wanted in (
-            (to_yaml, "yaml"), (to_toml, "tomli_w"), (to_xlsx, "openpyxl"),
-            (from_yaml, "yaml"), (from_xlsx, "openpyxl"),
+            (to_yaml, "yaml"),
+            (to_toml, "tomli_w"),
+            (to_xlsx, "openpyxl"),
+            (from_yaml, "yaml"),
+            (from_xlsx, "openpyxl"),
         ):
             with self.subTest(wanted=wanted):
                 self.assert_ok(obs)
                 self.assertTrue(obs.loaded(wanted), obs.describe())
-                self.assert_not_loaded(obs, [m for m in ("yaml", "openpyxl", "tomli_w") if m != wanted])
+                self.assert_not_loaded(
+                    obs, [m for m in ("yaml", "openpyxl", "tomli_w") if m != wanted]
+                )
 
 
 class AgentInstallStartupTests(_ObservedTestCase):
@@ -1216,7 +1284,12 @@ class AgentInstallStartupTests(_ObservedTestCase):
                 self.assert_not_loaded(
                     obs,
                     HEAVY_MODULES
-                    + ["mcp", "jzr_tools.core.mcp_setup", "jzr_tools.core.skill", "jzr_tools.commands._plugin"],
+                    + [
+                        "mcp",
+                        "jzr_tools.core.mcp_setup",
+                        "jzr_tools.core.skill",
+                        "jzr_tools.commands._plugin",
+                    ],
                 )
 
     def test_the_group_short_help_is_unchanged(self) -> None:
@@ -1416,9 +1489,24 @@ SKILL_TEXT_MODULES = [
 OTHER_COMMAND_MODULES = [
     "jzr_tools.commands." + name
     for name in (
-        "image", "video", "audio", "ffmpeg", "file", "text", "generate", "hashing",
-        "timestamp", "data", "env", "jwt", "network", "host", "host_clean",
-        "host_procs", "bind", "completion",
+        "image",
+        "video",
+        "audio",
+        "ffmpeg",
+        "file",
+        "text",
+        "generate",
+        "hashing",
+        "timestamp",
+        "data",
+        "env",
+        "jwt",
+        "network",
+        "host",
+        "host_clean",
+        "host_procs",
+        "bind",
+        "completion",
     )
 ]
 
@@ -1447,7 +1535,9 @@ class AgentStartupTests(_ObservedTestCase):
     def test_root_help_lists_agent_with_its_help(self) -> None:
         obs = self.run_cli("--help")
         self.assert_ok(obs)
-        self.assertRegex(obs.stdout, r"(?m)^  agent\s+Connect jzr to AI agents \(skill and MCP server\)\.")
+        self.assertRegex(
+            obs.stdout, r"(?m)^  agent\s+Connect jzr to AI agents \(skill and MCP server\)\."
+        )
 
     def test_agent_comes_after_completion_and_before_killport_in_the_listing(self) -> None:
         obs = self.run_cli("--help")
@@ -1473,7 +1563,8 @@ class AgentStartupTests(_ObservedTestCase):
             self.assertIn(option, obs.stdout)
         self.assert_not_loaded(
             obs,
-            ["jzr_tools.commands._skill_text", "jzr_tools.commands._skill_examples"] + HEAVY_MODULES,
+            ["jzr_tools.commands._skill_text", "jzr_tools.commands._skill_examples"]
+            + HEAVY_MODULES,
         )
 
     def test_skill_prints_the_skill_without_loading_other_commands_or_the_generator(self) -> None:
@@ -1508,7 +1599,6 @@ class AgentStartupTests(_ObservedTestCase):
                 obs = self.run_cli(*args)
                 self.assert_ok(obs)
                 self.assert_not_loaded(obs, ["jzr_tools.commands.agent"] + SKILL_TEXT_MODULES)
-
 
     def test_install_help_lists_the_mcp_option_and_loads_no_mcp_code(self) -> None:
         for action in ("install", "remove"):

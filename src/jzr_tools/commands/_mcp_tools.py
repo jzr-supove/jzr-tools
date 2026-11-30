@@ -245,7 +245,8 @@ def _offered(exposed: Exposed, command: click.Command) -> dict[str, click.Parame
 def _description(exposed: Exposed, command: click.Command) -> str:
     parts = [_plain(command.help or "")]
     takes_paths = any(
-        isinstance(param.type, (click.Path, click.File)) for param in _offered(exposed, command).values()
+        isinstance(param.type, (click.Path, click.File))
+        for param in _offered(exposed, command).values()
     )
     if takes_paths or exposed.path in _FILE_NAMES_AS_TEXT:
         parts.append("Use absolute paths.")
@@ -286,7 +287,10 @@ def _schema(exposed: Exposed, command: click.Command) -> dict[str, object]:
 def _property(param: click.Parameter) -> dict[str, object]:
     found: dict[str, object] = _value_schema(param)
     if _is_pair(param):
-        found = {"type": "array", "items": {"type": "array", "items": found, "minItems": 2, "maxItems": 2}}
+        found = {
+            "type": "array",
+            "items": {"type": "array", "items": found, "minItems": 2, "maxItems": 2},
+        }
     elif _is_list(param):
         found = {"type": "array", "items": found}
         if param.required:
@@ -317,7 +321,9 @@ def _value_schema(param: click.Parameter) -> dict[str, object]:
     if isinstance(kind, click.Choice):
         return {"type": "string", "enum": [str(choice) for choice in kind.choices]}
     if isinstance(kind, (click.IntRange, click.FloatRange)):
-        found: dict[str, object] = {"type": "integer" if isinstance(kind, click.IntRange) else "number"}
+        found: dict[str, object] = {
+            "type": "integer" if isinstance(kind, click.IntRange) else "number"
+        }
         if kind.min is not None:
             found["exclusiveMinimum" if kind.min_open else "minimum"] = kind.min
         if kind.max is not None:
@@ -357,7 +363,12 @@ def argv(spec: ToolSpec, arguments: Mapping[str, object]) -> list[str]:
             if param.required and not words:
                 raise ToolInputError(f"{name} is required")
 
-    if "sources" in offered and "dir" in offered and not given.get("sources") and "dir" not in given:
+    if (
+        "sources" in offered
+        and "dir" in offered
+        and not given.get("sources")
+        and "dir" not in given
+    ):
         raise ToolInputError("give sources, or dir to work on a whole folder")
 
     line = [*spec.exposed.path.split(), *spec.exposed.fixed, *options]

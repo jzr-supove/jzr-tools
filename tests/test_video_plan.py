@@ -29,20 +29,40 @@ from jzr_tools.core.media import (
 MP4_FAMILY = "mov,mp4,m4a,3gp,3g2,mj2"
 MATROSKA = "matroska,webm"
 BRAND_RESET = (
-    "-metadata", "major_brand=",
-    "-metadata", "minor_version=",
-    "-metadata", "compatible_brands=",
+    "-metadata",
+    "major_brand=",
+    "-metadata",
+    "minor_version=",
+    "-metadata",
+    "compatible_brands=",
 )
 FASTSTART = ("-movflags", "+faststart")
 MAPS = ("-map", "0:0", "-map", "0:1")
 VIDEO_MAP = ("-map", "0:0")
 H264_ARGS = ("-c:v", "libx264", "-crf", "23", "-pix_fmt", "yuv420p")
 VP9_ARGS = (
-    "-c:v", "libvpx-vp9", "-crf", "32", "-b:v", "0", "-pix_fmt", "yuv420p",
-    "-row-mt", "1", "-cpu-used", "4",
+    "-c:v",
+    "libvpx-vp9",
+    "-crf",
+    "32",
+    "-b:v",
+    "0",
+    "-pix_fmt",
+    "yuv420p",
+    "-row-mt",
+    "1",
+    "-cpu-used",
+    "4",
 )
 HEVC_ARGS = (
-    "-c:v", "libx265", "-crf", "26", "-pix_fmt", "yuv420p", "-x265-params", "log-level=error",
+    "-c:v",
+    "libx265",
+    "-crf",
+    "26",
+    "-pix_fmt",
+    "yuv420p",
+    "-x265-params",
+    "log-level=error",
 )
 AV1_ARGS = ("-c:v", "libsvtav1", "-crf", "32", "-pix_fmt", "yuv420p")
 AAC_ARGS = ("-c:a", "aac", "-b:a", "192k")
@@ -126,8 +146,21 @@ class ConstantTests(unittest.TestCase):
             VIDEO_EXTENSIONS,
             frozenset(
                 {
-                    "mp4", "m4v", "mov", "mkv", "webm", "avi", "wmv", "flv",
-                    "mpg", "mpeg", "ts", "mts", "m2ts", "3gp", "ogv",
+                    "mp4",
+                    "m4v",
+                    "mov",
+                    "mkv",
+                    "webm",
+                    "avi",
+                    "wmv",
+                    "flv",
+                    "mpg",
+                    "mpeg",
+                    "ts",
+                    "mts",
+                    "m2ts",
+                    "3gp",
+                    "ogv",
                 }
             ),
         )
@@ -264,8 +297,16 @@ class CodecChoiceTests(unittest.TestCase):
             "mp4": ("h264", "hevc", "av1", "vp9", "mpeg4"),
             "mov": ("h264", "hevc", "mpeg4", "prores", "mjpeg"),
             "mkv": (
-                "h264", "hevc", "av1", "vp8", "vp9", "mpeg4", "mpeg2video", "prores",
-                "mjpeg", "theora",
+                "h264",
+                "hevc",
+                "av1",
+                "vp8",
+                "vp9",
+                "mpeg4",
+                "mpeg2video",
+                "prores",
+                "mjpeg",
+                "theora",
             ),
             "webm": ("vp8", "vp9", "av1"),
         }

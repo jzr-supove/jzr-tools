@@ -33,8 +33,7 @@ _COMMAND_TIMEOUT = 5
 _PCI_VENDORS = {"1002": "AMD", "8086": "Intel", "10de": "NVIDIA"}
 
 _NVIDIA_SMI_QUERY = (
-    "index,name,driver_version,utilization.gpu,memory.used,memory.total,"
-    "temperature.gpu,power.draw"
+    "index,name,driver_version,utilization.gpu,memory.used,memory.total,temperature.gpu,power.draw"
 )
 
 # Read-only package images, always "100% full" and never interesting.
@@ -265,9 +264,7 @@ def read_drm_gpus(drm_root: Path, names: Mapping[str, str] | None = None) -> lis
         uevent = _read_text(device / "uevent")
         if uevent is None:
             continue
-        properties = dict(
-            line.split("=", 1) for line in uevent.splitlines() if "=" in line
-        )
+        properties = dict(line.split("=", 1) for line in uevent.splitlines() if "=" in line)
 
         driver = properties.get("DRIVER") or None
         pci_id = properties.get("PCI_ID", "").lower()

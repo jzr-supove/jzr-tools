@@ -30,8 +30,16 @@ H264 = ["-c:v", "libx264", "-pix_fmt", "yuv420p"]
 def video_stream(path: Path) -> dict:
     completed = subprocess.run(
         [
-            shutil.which("ffprobe") or "ffprobe", "-v", "error", "-of", "json",
-            "-show_streams", "-select_streams", "v:0", "-i", str(path),
+            shutil.which("ffprobe") or "ffprobe",
+            "-v",
+            "error",
+            "-of",
+            "json",
+            "-show_streams",
+            "-select_streams",
+            "v:0",
+            "-i",
+            str(path),
         ],
         capture_output=True,
         check=True,
@@ -47,9 +55,18 @@ def size_of(path: Path) -> tuple[int, int]:
 def frames_in(path: Path) -> int:
     completed = subprocess.run(
         [
-            shutil.which("ffprobe") or "ffprobe", "-v", "error", "-count_frames",
-            "-select_streams", "v:0", "-show_entries", "stream=nb_read_frames",
-            "-of", "csv=p=0", "-i", str(path),
+            shutil.which("ffprobe") or "ffprobe",
+            "-v",
+            "error",
+            "-count_frames",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=nb_read_frames",
+            "-of",
+            "csv=p=0",
+            "-i",
+            str(path),
         ],
         capture_output=True,
         text=True,
@@ -77,23 +94,44 @@ class RealGifTests(unittest.TestCase):
         d = cls.clips
         try:
             ffmpeg_run(
-                "-f", "lavfi", "-i", "testsrc2=size=64x64:rate=30:duration=2", *H264,
+                "-f",
+                "lavfi",
+                "-i",
+                "testsrc2=size=64x64:rate=30:duration=2",
+                *H264,
                 str(d / "square.mp4"),
             )
             ffmpeg_run(
-                "-f", "lavfi", "-i", "testsrc2=size=200x100:rate=30:duration=1", *H264,
+                "-f",
+                "lavfi",
+                "-i",
+                "testsrc2=size=200x100:rate=30:duration=1",
+                *H264,
                 str(d / "wide.mp4"),
             )
             ffmpeg_run(
-                "-f", "lavfi", "-i", "testsrc2=size=96x64:rate=10:duration=1", *H264,
+                "-f",
+                "lavfi",
+                "-i",
+                "testsrc2=size=96x64:rate=10:duration=1",
+                *H264,
                 str(d / "landscape.mp4"),
             )
             ffmpeg_run(
-                "-display_rotation", "90", "-i", str(d / "landscape.mp4"), "-c", "copy",
+                "-display_rotation",
+                "90",
+                "-i",
+                str(d / "landscape.mp4"),
+                "-c",
+                "copy",
                 str(d / "rotated.mp4"),
             )
             ffmpeg_run(
-                "-f", "lavfi", "-i", "testsrc2=size=16x16:rate=1:duration=31", *H264,
+                "-f",
+                "lavfi",
+                "-i",
+                "testsrc2=size=16x16:rate=1:duration=31",
+                *H264,
                 str(d / "long.mp4"),
             )
         except (subprocess.CalledProcessError, OSError) as error:
@@ -223,7 +261,8 @@ class RealGifTests(unittest.TestCase):
         source = self.stage("wide.mp4")
         self.ok_gif(source, "--outdir", self.work / "direct")
         result = runner.invoke(
-            app, ["video", "convert", str(source), "--to", "gif", "--outdir", str(self.work / "via")]
+            app,
+            ["video", "convert", str(source), "--to", "gif", "--outdir", str(self.work / "via")],
         )
         self.assertEqual(result.exit_code, 0, describe(result))
         direct = self.work / "direct" / "wide.gif"

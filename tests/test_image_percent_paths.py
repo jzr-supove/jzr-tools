@@ -145,9 +145,7 @@ class PercentDirectoryTests(unittest.TestCase):
             result = convert(["png2jpg", str(src / "50%.png")])
 
             self.assertEqual(result.exit_code, 0, combined(result))
-            self.assertEqual(
-                listing(root), ["%d0%bf", "%d0%bf/50%.jpg", "%d0%bf/50%.png"]
-            )
+            self.assertEqual(listing(root), ["%d0%bf", "%d0%bf/50%.jpg", "%d0%bf/50%.png"])
 
     def test_existing_outdir_with_percent_d(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -231,10 +229,14 @@ class PercentDirectoryScanTests(unittest.TestCase):
                 listing(root),
                 sorted(
                     [
-                        "100%d.png", "100%d.jpg",
-                        "50%.png", "50%.jpg",
-                        "%d0%bf%d1%80.png", "%d0%bf%d1%80.jpg",
-                        "plain.png", "plain.jpg",
+                        "100%d.png",
+                        "100%d.jpg",
+                        "50%.png",
+                        "50%.jpg",
+                        "%d0%bf%d1%80.png",
+                        "%d0%bf%d1%80.jpg",
+                        "plain.png",
+                        "plain.jpg",
                     ]
                 ),
             )
@@ -266,8 +268,14 @@ class PercentDirectoryScanTests(unittest.TestCase):
                 listing(base),
                 sorted(
                     [
-                        "in%d", "in%d/100%d.png", "in%d/sub%d", "in%d/sub%d/50%.png",
-                        "out%d", "out%d/100%d.jpg", "out%d/sub%d", "out%d/sub%d/50%.jpg",
+                        "in%d",
+                        "in%d/100%d.png",
+                        "in%d/sub%d",
+                        "in%d/sub%d/50%.png",
+                        "out%d",
+                        "out%d/100%d.jpg",
+                        "out%d/sub%d",
+                        "out%d/sub%d/50%.jpg",
                     ]
                 ),
             )
@@ -312,12 +320,12 @@ class PercentMultiFrameTests(unittest.TestCase):
             (root / "d%d").mkdir()
             (root / "d%d" / "anim.gif").write_bytes(three_frame_gif())
 
-            result = convert(["gif2png", str(root / "d%d" / "anim.gif"), "--outdir", str(root / "o%d")])
+            result = convert(
+                ["gif2png", str(root / "d%d" / "anim.gif"), "--outdir", str(root / "o%d")]
+            )
 
             self.assertEqual(result.exit_code, 0, combined(result))
-            self.assertEqual(
-                listing(root), ["d%d", "d%d/anim.gif", "o%d", "o%d/anim.png"]
-            )
+            self.assertEqual(listing(root), ["d%d", "d%d/anim.gif", "o%d", "o%d/anim.png"])
             self.assertEqual(frame_count(root / "o%d" / "anim.png"), 1)
 
     def test_animated_target_with_percent_d_is_a_single_gif(self) -> None:
@@ -428,8 +436,14 @@ class PercentFailureAndExistingTargetTests(unittest.TestCase):
             before = listing(root)
 
             result = convert(
-                ["png2jpg", str(root / "100%d.png"), str(root / "50%.png"),
-                 "--outdir", str(root / "o%d"), "--dry-run"]
+                [
+                    "png2jpg",
+                    str(root / "100%d.png"),
+                    str(root / "50%.png"),
+                    "--outdir",
+                    str(root / "o%d"),
+                    "--dry-run",
+                ]
             )
 
             self.assertEqual(result.exit_code, 0, combined(result))

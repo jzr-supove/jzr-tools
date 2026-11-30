@@ -23,10 +23,26 @@ from jzr_tools.core.pillow_engine import ConversionError
 pillow_heif.register_heif_opener()
 
 DICT_KEYS = [
-    "file", "format", "width", "height", "orientation", "upright_width",
-    "upright_height", "mode", "file_size", "frames", "loop", "duration_ms",
-    "transparency", "color_profile", "dpi", "camera", "taken", "software",
-    "gps", "metadata",
+    "file",
+    "format",
+    "width",
+    "height",
+    "orientation",
+    "upright_width",
+    "upright_height",
+    "mode",
+    "file_size",
+    "frames",
+    "loop",
+    "duration_ms",
+    "transparency",
+    "color_profile",
+    "dpi",
+    "camera",
+    "taken",
+    "software",
+    "gps",
+    "metadata",
 ]
 
 XMP_PACKET = (
@@ -69,10 +85,24 @@ def make_exif(
 
 def blank_info(**changes: object) -> ImageInfo:
     values: dict[str, object] = dict(
-        path=Path("sample.png"), format="PNG", width=40, height=20, orientation=None,
-        mode="RGB", file_size=1234, frames=1, loop=None, duration_ms=None,
-        transparency=False, color_profile=None, dpi=None, camera=None, taken=None,
-        software=None, gps=None, metadata=(),
+        path=Path("sample.png"),
+        format="PNG",
+        width=40,
+        height=20,
+        orientation=None,
+        mode="RGB",
+        file_size=1234,
+        frames=1,
+        loop=None,
+        duration_ms=None,
+        transparency=False,
+        color_profile=None,
+        dpi=None,
+        camera=None,
+        taken=None,
+        software=None,
+        gps=None,
+        metadata=(),
     )
     values.update(changes)
     return ImageInfo(**values)  # type: ignore[arg-type]
@@ -84,7 +114,9 @@ class TempCase(unittest.TestCase):
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name)
 
-    def jpeg(self, name: str = "photo.jpg", size: tuple[int, int] = (40, 20), **save: object) -> Path:
+    def jpeg(
+        self, name: str = "photo.jpg", size: tuple[int, int] = (40, 20), **save: object
+    ) -> Path:
         path = self.root / name
         Image.new("RGB", size, (200, 30, 30)).save(path, "JPEG", **save)
         return path
@@ -478,7 +510,9 @@ class AnimationTests(TempCase):
         path = self.root / name
         frames = [Image.new("P", (8, 8), index * 40) for index in range(3)]
         for index, frame in enumerate(frames):
-            frame.putpalette([c for i in range(256) for c in (i, (i * 7 + index * 60) % 256, 255 - i)])
+            frame.putpalette(
+                [c for i in range(256) for c in (i, (i * 7 + index * 60) % 256, 255 - i)]
+            )
         frames[0].save(path, "GIF", save_all=True, append_images=frames[1:], **save)
         return path
 
@@ -525,10 +559,20 @@ class AnimationTests(TempCase):
 class RowsTests(unittest.TestCase):
     def test_full_row_order_and_labels(self) -> None:
         info = blank_info(
-            path=Path("photo.jpg"), format="JPEG", width=4032, height=3024, orientation=6,
-            file_size=3_100_000, color_profile="Display P3", dpi=(72.0, 72.0),
-            camera="Apple iPhone 15", taken="2026:10:02 14:31:05", software="17.6",
-            gps=(41.311081, 69.240562), metadata=("EXIF", "XMP", "ICC"), transparency=True,
+            path=Path("photo.jpg"),
+            format="JPEG",
+            width=4032,
+            height=3024,
+            orientation=6,
+            file_size=3_100_000,
+            color_profile="Display P3",
+            dpi=(72.0, 72.0),
+            camera="Apple iPhone 15",
+            taken="2026:10:02 14:31:05",
+            software="17.6",
+            gps=(41.311081, 69.240562),
+            metadata=("EXIF", "XMP", "ICC"),
+            transparency=True,
         )
         self.assertEqual(
             info_rows(info),
@@ -564,9 +608,16 @@ class RowsTests(unittest.TestCase):
             self.assertIsInstance(value, str)
 
     def test_upright_size_property(self) -> None:
-        for orientation, expected in ((None, (40, 20)), (2, (40, 20)), (3, (40, 20)),
-                                      (4, (40, 20)), (5, (20, 40)), (6, (20, 40)),
-                                      (7, (20, 40)), (8, (20, 40))):
+        for orientation, expected in (
+            (None, (40, 20)),
+            (2, (40, 20)),
+            (3, (40, 20)),
+            (4, (40, 20)),
+            (5, (20, 40)),
+            (6, (20, 40)),
+            (7, (20, 40)),
+            (8, (20, 40)),
+        ):
             with self.subTest(orientation=orientation):
                 self.assertEqual(blank_info(orientation=orientation).upright_size, expected)
 
@@ -582,8 +633,12 @@ class DictTests(TempCase):
 
     def test_values_for_a_rich_photo(self) -> None:
         exif = make_exif(
-            make="Apple", model="iPhone 15", taken="2026:10:02 14:31:05", software="17.6",
-            orientation=6, gps=("S", (33.0, 51.0, 54.0), "W", (151.0, 12.0, 30.0)),
+            make="Apple",
+            model="iPhone 15",
+            taken="2026:10:02 14:31:05",
+            software="17.6",
+            orientation=6,
+            gps=("S", (33.0, 51.0, 54.0), "W", (151.0, 12.0, 30.0)),
         )
         path = self.jpeg(size=(40, 20), exif=exif, dpi=(72, 96))
         document = info_as_dict(read_info(path))
@@ -611,8 +666,17 @@ class DictTests(TempCase):
 
     def test_missing_values_are_none(self) -> None:
         document = info_as_dict(read_info(self.png()))
-        for key in ("orientation", "loop", "duration_ms", "color_profile", "dpi",
-                    "camera", "taken", "software", "gps"):
+        for key in (
+            "orientation",
+            "loop",
+            "duration_ms",
+            "color_profile",
+            "dpi",
+            "camera",
+            "taken",
+            "software",
+            "gps",
+        ):
             with self.subTest(key=key):
                 self.assertIsNone(document[key])
         self.assertEqual(document["metadata"], [])
@@ -626,7 +690,9 @@ class DictTests(TempCase):
     def test_animation_values(self) -> None:
         path = self.root / "a.gif"
         frames = [Image.new("RGB", (4, 4), (i * 80, 0, 0)) for i in range(3)]
-        frames[0].save(path, "GIF", save_all=True, append_images=frames[1:], duration=[100, 100, 200], loop=0)
+        frames[0].save(
+            path, "GIF", save_all=True, append_images=frames[1:], duration=[100, 100, 200], loop=0
+        )
         document = info_as_dict(read_info(path))
         self.assertEqual(document["frames"], 3)
         self.assertEqual(document["loop"], 0)

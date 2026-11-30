@@ -108,13 +108,18 @@ def cursor_entry(server: list[str]) -> str:
 
 def cursor_link(server: list[str]) -> str:
     """Cursor's install link: the command as base64 of compact JSON."""
-    config = json.dumps({"command": server[0], "args": server[1:]}, separators=(",", ":"), ensure_ascii=False)
+    config = json.dumps(
+        {"command": server[0], "args": server[1:]}, separators=(",", ":"), ensure_ascii=False
+    )
     encoded = base64.b64encode(config.encode("utf-8")).decode("ascii")
     return f"cursor://anysphere.cursor-deeplink/mcp/install?name={SERVER_NAME}&config={encoded}"
 
 
 def register(
-    claude: str, server: list[str], *, run: Callable[..., subprocess.CompletedProcess] = subprocess.run
+    claude: str,
+    server: list[str],
+    *,
+    run: Callable[..., subprocess.CompletedProcess] = subprocess.run,
 ) -> Registration:
     """Add the server to Claude Code, for all of the user's projects."""
     code, output = _run(add_command(claude, server), run)
@@ -140,7 +145,10 @@ def unregister(
 
 
 def register_codex(
-    codex: str, server: list[str], *, run: Callable[..., subprocess.CompletedProcess] = subprocess.run
+    codex: str,
+    server: list[str],
+    *,
+    run: Callable[..., subprocess.CompletedProcess] = subprocess.run,
 ) -> Registration:
     """Add the server to Codex. Codex replaces an entry of the same name."""
     code, output = _run(codex_add_command(codex, server), run)
@@ -163,7 +171,10 @@ def unregister_codex(
 
 
 def register_vscode(
-    code: str, server: list[str], *, run: Callable[..., subprocess.CompletedProcess] = subprocess.run
+    code: str,
+    server: list[str],
+    *,
+    run: Callable[..., subprocess.CompletedProcess] = subprocess.run,
 ) -> Registration:
     """Add the server to VS Code's user profile. VS Code exits 0 even on bad input."""
     exit_code, output = _run(vscode_add_command(code, server), run)

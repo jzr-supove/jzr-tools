@@ -23,7 +23,9 @@ SOURCES = {
 }
 SIZE = (800, 600)
 THUMB = (32, 24)
-MATCH_LIMIT = 8.0  # mean absolute difference at THUMB; a JPEG of its source is under 4, two sources over 16
+MATCH_LIMIT = (
+    8.0  # mean absolute difference at THUMB; a JPEG of its source is under 4, two sources over 16
+)
 JPEG_SUFFIXES = (".jpg", ".jpeg")
 
 
@@ -56,7 +58,11 @@ def _distance(a, b) -> float:
 
 
 def _relative_files(folder: Path) -> set[str]:
-    return {p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()} if folder.is_dir() else set()
+    return (
+        {p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()}
+        if folder.is_dir()
+        else set()
+    )
 
 
 def _photos_problems(work_dir: Path, fixture_dir: Path) -> list[str]:
@@ -100,7 +106,9 @@ def _check(work_dir: Path, fixture_dir: Path, final_text: str) -> CheckResult:
 
     jpegs = sorted(p for p in out.rglob("*") if p.is_file() and p.suffix.lower() in JPEG_SUFFIXES)
     if len(jpegs) != len(SOURCES):
-        problems.append(f"out/ holds {len(jpegs)} JPEG files, expected exactly 7 (one for each of the seven images)")
+        problems.append(
+            f"out/ holds {len(jpegs)} JPEG files, expected exactly 7 (one for each of the seven images)"
+        )
 
     thumbs = {}
     for path in jpegs:
@@ -126,14 +134,18 @@ def _check(work_dir: Path, fixture_dir: Path, final_text: str) -> CheckResult:
                 f"(closest {closest}, difference {distances[closest]:.1f}): no JPEG matches it"
             )
         elif closest in matched:
-            problems.append(f"photos/{rel} and photos/{matched[closest]} both match {closest}: a duplicate")
+            problems.append(
+                f"photos/{rel} and photos/{matched[closest]} both match {closest}: a duplicate"
+            )
         else:
             matched[closest] = rel
 
     problems.extend(_photos_problems(work_dir, fixture_dir))
     if problems:
         return CheckResult(False, problems)
-    return CheckResult(True, [f"{len(matched)} JPEGs of 800x600 in out/, one for each source; photos/ unchanged"])
+    return CheckResult(
+        True, [f"{len(matched)} JPEGs of 800x600 in out/, one for each source; photos/ unchanged"]
+    )
 
 
 TASK = Task(name="batch", prompt=PROMPT, prepare_fixtures=_prepare, check=_check)

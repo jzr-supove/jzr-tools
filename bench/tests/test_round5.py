@@ -64,20 +64,28 @@ class HideWrapperTest(unittest.TestCase):
     def wrapper(self, root: str, hide: object = HIDE, **kwargs: Any) -> list[str]:
         return arms.private_tmp_wrapper(ta.FAKE_BWRAP, Sandbox.at(Path(root)), hide=hide, **kwargs)
 
-    def test_each_hidden_folder_is_a_tmpfs_right_after_the_fresh_proc_in_the_order_given(self) -> None:
+    def test_each_hidden_folder_is_a_tmpfs_right_after_the_fresh_proc_in_the_order_given(
+        self,
+    ) -> None:
         for root in (UNDER_VAR_TMP, UNDER_TMP):
             with self.subTest(root=root):
                 wrapper = self.wrapper(root)
                 [at] = words_at(wrapper, "--proc", "/proc")
-                self.assertEqual(wrapper[at + 2 : at + 6], ["--tmpfs", "/mnt", "--tmpfs", "/var/lib/some folder"])
+                self.assertEqual(
+                    wrapper[at + 2 : at + 6], ["--tmpfs", "/mnt", "--tmpfs", "/var/lib/some folder"]
+                )
                 self.assertEqual(wrapper.count("--tmpfs"), 2)
 
-    def test_the_tmpfs_comes_before_the_tmp_bind_the_sandbox_bind_the_pip_cache_and_extra(self) -> None:
+    def test_the_tmpfs_comes_before_the_tmp_bind_the_sandbox_bind_the_pip_cache_and_extra(
+        self,
+    ) -> None:
         for root in (UNDER_VAR_TMP, UNDER_TMP):
             with self.subTest(root=root):
                 wrapper = self.wrapper(root, extra=self.EXTRA[:6], pip_cache=self.CACHE)
                 tmpfs_at = [i for i, word in enumerate(wrapper) if word == "--tmpfs"]
-                self.assertEqual([wrapper[i + 1] for i in tmpfs_at], ["/mnt", "/var/lib/some folder"])
+                self.assertEqual(
+                    [wrapper[i + 1] for i in tmpfs_at], ["/mnt", "/var/lib/some folder"]
+                )
                 last_hidden = tmpfs_at[1] + 1
                 binds = [i for i, word in enumerate(wrapper) if word == "--bind"]
                 self.assertTrue(binds, "the /tmp bind must still be there")
@@ -121,7 +129,11 @@ class HideWrapperTest(unittest.TestCase):
         home = Sandbox.at(Path(UNDER_TMP)).home
         self.assertEqual(
             ta.bind_pairs(wrapper),
-            [(f"{UNDER_TMP}/tmp", "/tmp"), (UNDER_TMP, UNDER_TMP), (str(self.CACHE), f"{home}/.cache/pip")],
+            [
+                (f"{UNDER_TMP}/tmp", "/tmp"),
+                (UNDER_TMP, UNDER_TMP),
+                (str(self.CACHE), f"{home}/.cache/pip"),
+            ],
         )
         self.assertEqual(wrapper[-1], "--")
         self.assertEqual(wrapper[wrapper.index("--chdir") + 1], f"{UNDER_TMP}/work")
@@ -209,7 +221,9 @@ class PrepareArmHideTest(ta.ArmTestCase):
         self.bare = arms.BareMachine((machine / "bin",), (machine / "site",), None)
         self.cache = self.tmp / "results" / "pip"
 
-    def prepare_with(self, arm: str, *, bwrap: str | None = ta.FAKE_BWRAP, hide: Any = None, **kwargs: Any):
+    def prepare_with(
+        self, arm: str, *, bwrap: str | None = ta.FAKE_BWRAP, hide: Any = None, **kwargs: Any
+    ):
         # the same root with and without `hide`, so two setups of one arm can be compared once the first is removed
         root = self.tmp / f"sandbox-{arm}-{bwrap is not None}-{'bare' in kwargs}"
         root.mkdir()
@@ -219,7 +233,14 @@ class PrepareArmHideTest(ta.ArmTestCase):
         if hide is not None:
             extra["hide"] = hide
         return prepare_arm(
-            arm, root, self.source, self.auth, model="sonnet", max_turns=30, system_path=self.system_path, **extra
+            arm,
+            root,
+            self.source,
+            self.auth,
+            model="sonnet",
+            max_turns=30,
+            system_path=self.system_path,
+            **extra,
         )
 
     def test_with_bwrap_the_wrapper_hides_the_folders_for_every_arm(self) -> None:
@@ -227,15 +248,20 @@ class PrepareArmHideTest(ta.ArmTestCase):
             with self.subTest(arm=arm):
                 setup = self.prepare_with(arm, hide=(self.hidden,))
                 self.assertEqual(
-                    setup.wrapper, arms.private_tmp_wrapper(ta.FAKE_BWRAP, setup.sandbox, hide=(self.hidden,))
+                    setup.wrapper,
+                    arms.private_tmp_wrapper(ta.FAKE_BWRAP, setup.sandbox, hide=(self.hidden,)),
                 )
-                self.assertEqual(len(words_at(setup.wrapper, "--proc", "/proc", "--tmpfs", str(self.hidden))), 1)
+                self.assertEqual(
+                    len(words_at(setup.wrapper, "--proc", "/proc", "--tmpfs", str(self.hidden))), 1
+                )
                 self.assertFalse(self.hidden.exists())
 
     def test_on_the_bare_machine_and_with_a_pip_cache_the_tmpfs_still_comes_first(self) -> None:
         for arm in ARMS:
             with self.subTest(arm=arm):
-                setup = self.prepare_with(arm, hide=(self.hidden,), bare=self.bare, pip_cache=self.cache)
+                setup = self.prepare_with(
+                    arm, hide=(self.hidden,), bare=self.bare, pip_cache=self.cache
+                )
                 wrapper = setup.wrapper
                 [at] = words_at(wrapper, "--tmpfs", str(self.hidden))
                 self.assertEqual(wrapper[at - 2 : at], ["--proc", "/proc"])
@@ -259,7 +285,9 @@ class PrepareArmHideTest(ta.ArmTestCase):
         for arm in ARMS:
             with self.subTest(arm=arm):
                 setup = self.prepare_with(arm)
-                self.assertEqual(setup.wrapper, arms.private_tmp_wrapper(ta.FAKE_BWRAP, setup.sandbox))
+                self.assertEqual(
+                    setup.wrapper, arms.private_tmp_wrapper(ta.FAKE_BWRAP, setup.sandbox)
+                )
                 self.assertNotIn("--tmpfs", setup.wrapper)
 
     def test_the_environment_and_the_claude_arguments_do_not_depend_on_the_folders(self) -> None:
@@ -330,7 +358,9 @@ class RunAllWslTest(tr.RunAllCase):
         self.assertEqual(len(commands), 4)
         for command in commands:
             with self.subTest(sandbox=command[command.index("--chdir") + 1]):
-                self.assertEqual(len(words_at(command, "--proc", "/proc", "--tmpfs", str(self.hidden))), 1)
+                self.assertEqual(
+                    len(words_at(command, "--proc", "/proc", "--tmpfs", str(self.hidden))), 1
+                )
                 self.assertEqual(command.count("--tmpfs"), 1)
                 self.assertLess(command.index("--tmpfs"), command.index("--bind"))
                 self.assertLess(command.index("--tmpfs"), command.index("--die-with-parent"))
@@ -373,7 +403,9 @@ class RunAllWslTest(tr.RunAllCase):
         self.machine(wsl=True)
         parent = self.hidden / "sandboxes"
         parent.mkdir()
-        code, stdout, stderr, out = self.run_private("--sandbox-dir", str(parent), sandbox_dir=False)
+        code, stdout, stderr, out = self.run_private(
+            "--sandbox-dir", str(parent), sandbox_dir=False
+        )
         self.assertEqual(code, 2, stdout + stderr)
         self.assertIn(str(self.hidden), stderr)
         self.assertNotIn("Traceback", stderr)
@@ -394,7 +426,9 @@ class RunAllWslTest(tr.RunAllCase):
         neighbour = self.tmp / "fake-mnt-two"  # "fake-mnt" is a prefix of its name, not its parent
         neighbour.mkdir()
         self.fake_repo_under(neighbour)
-        code, stdout, stderr, out = self.run_private("--sandbox-dir", str(neighbour), sandbox_dir=False)
+        code, stdout, stderr, out = self.run_private(
+            "--sandbox-dir", str(neighbour), sandbox_dir=False
+        )
         self.assertEqual(code, 0, stdout + stderr)
         self.assertEqual(len(self.records(out)), 1)
 
@@ -403,7 +437,9 @@ class RunAllWslTest(tr.RunAllCase):
         self.fake_repo_under(self.hidden / "work")
         _, stdout, stderr, _ = self.run_private()
         text = (stdout + stderr).lower()
-        self.assertTrue("wsl" in text and ("home" in text or "~" in text or "clone" in text), stdout + stderr)
+        self.assertTrue(
+            "wsl" in text and ("home" in text or "~" in text or "clone" in text), stdout + stderr
+        )
 
     # --shared-tmp: there is no wrapper, so nothing can be hidden
 
@@ -436,7 +472,11 @@ class RunAllWslTest(tr.RunAllCase):
         self.assertEqual(len(commands), 4)
         for command in commands:
             self.assertNotIn("--tmpfs", command)
-            self.assertEqual(len(words_at(command, "--proc", "/proc", "--bind")), 1, "the /tmp bind follows /proc")
+            self.assertEqual(
+                len(words_at(command, "--proc", "/proc", "--bind")),
+                1,
+                "the /tmp bind follows /proc",
+            )
         self.assertEqual(self.meta(out)["hidden_paths"], [])
         self.assertNotIn("hidden paths", (out / "summary.md").read_text())
         self.assertNotIn("windows", stderr.lower())
@@ -470,7 +510,10 @@ class SummaryHiddenPathsTest(unittest.TestCase):
         self.assertIn("- hidden paths: /mnt", self.lines({**self.META, "hidden_paths": ["/mnt"]}))
 
     def test_several_folders_are_joined_with_commas(self) -> None:
-        self.assertIn("- hidden paths: /mnt, /srv/x", self.lines({**self.META, "hidden_paths": ["/mnt", "/srv/x"]}))
+        self.assertIn(
+            "- hidden paths: /mnt, /srv/x",
+            self.lines({**self.META, "hidden_paths": ["/mnt", "/srv/x"]}),
+        )
 
     def test_an_empty_list_and_a_missing_key_show_nothing(self) -> None:
         for meta in ({**self.META, "hidden_paths": []}, dict(self.META)):
@@ -535,10 +578,20 @@ class RealHiddenFolderTest(tpt.RealBwrapCase):
         record = self.run_hiding(self.probing_claude(hidden, open_folder), (hidden,))
         self.assertIs(record["passed"], True, record)
 
-        self.assertEqual(self.recorded("open_listing.txt").split(), ["visible.txt"], "the probe must see what it may")
-        self.assertEqual(self.recorded("hidden_listing.txt").split(), [], "the hidden folder is not empty inside")
+        self.assertEqual(
+            self.recorded("open_listing.txt").split(),
+            ["visible.txt"],
+            "the probe must see what it may",
+        )
+        self.assertEqual(
+            self.recorded("hidden_listing.txt").split(), [], "the hidden folder is not empty inside"
+        )
         self.assertFalse((self.rec / "secret_seen.txt").exists(), "the run saw the secret file")
-        self.assertEqual(self.recorded("scribble_inside.txt"), "scribbled-inside\n", "the tmpfs is writable inside")
+        self.assertEqual(
+            self.recorded("scribble_inside.txt"),
+            "scribbled-inside\n",
+            "the tmpfs is writable inside",
+        )
 
         self.assertEqual(sorted(p.name for p in hidden.iterdir()), ["secret.txt"])
         self.assertEqual((hidden / "secret.txt").read_text(), "the windows drive\n")
@@ -551,7 +604,11 @@ class RealHiddenFolderTest(tpt.RealBwrapCase):
         self.assertIs(record["passed"], True, record)
         self.assertEqual(sorted(self.recorded("hidden_listing.txt").split()), ["secret.txt"])
         self.assertEqual(self.recorded("secret_seen.txt").strip(), "yes")
-        self.assertEqual((hidden / "scribble.txt").read_text(), "scribbled-inside\n", "no tmpfs: the write is real")
+        self.assertEqual(
+            (hidden / "scribble.txt").read_text(),
+            "scribbled-inside\n",
+            "no tmpfs: the write is real",
+        )
 
 
 # -- 8. files that stay visible inside a hidden folder ----------------------------------------------------
@@ -662,12 +719,20 @@ class KeepVisibleWrapperTest(unittest.TestCase):
 
     def wrapper(self, root: str, hide: Any, kept: list[Path], **kwargs: Any) -> list[str]:
         with mock.patch.object(arms, "kept_visible", return_value=kept) as patched:
-            wrapper = arms.private_tmp_wrapper(ta.FAKE_BWRAP, Sandbox.at(Path(root)), hide=hide, **kwargs)
+            wrapper = arms.private_tmp_wrapper(
+                ta.FAKE_BWRAP, Sandbox.at(Path(root)), hide=hide, **kwargs
+            )
         patched.assert_called_once()
-        self.assertEqual(list(patched.call_args.args[0]), list(hide), "kept_visible is asked about the hidden folders")
+        self.assertEqual(
+            list(patched.call_args.args[0]),
+            list(hide),
+            "kept_visible is asked about the hidden folders",
+        )
         return wrapper
 
-    def test_each_kept_file_is_a_read_only_bind_of_itself_between_the_tmpfs_and_the_tmp_bind(self) -> None:
+    def test_each_kept_file_is_a_read_only_bind_of_itself_between_the_tmpfs_and_the_tmp_bind(
+        self,
+    ) -> None:
         for root in (UNDER_VAR_TMP, UNDER_TMP):
             with self.subTest(root=root):
                 wrapper = self.wrapper(root, HIDE, self.KEPT)
@@ -723,7 +788,9 @@ class RealKeptFileTest(unittest.TestCase):
 
     def inside(self, *command: str) -> Any:
         original = arms.kept_visible
-        with mock.patch.object(arms, "kept_visible", lambda hide: original(hide, files=(self.link,))):
+        with mock.patch.object(
+            arms, "kept_visible", lambda hide: original(hide, files=(self.link,))
+        ):
             assert tpt.BWRAP is not None
             wrapper = arms.private_tmp_wrapper(tpt.BWRAP, self.sandbox, hide=(self.hidden,))
         return subprocess.run([*wrapper, *command], capture_output=True, text=True, timeout=60)
@@ -743,7 +810,9 @@ class RealKeptFileTest(unittest.TestCase):
         assert tpt.BWRAP is not None
         with mock.patch.object(arms, "kept_visible", create=True, return_value=[]):
             wrapper = arms.private_tmp_wrapper(tpt.BWRAP, self.sandbox, hide=(self.hidden,))
-        done = subprocess.run([*wrapper, "/usr/bin/cat", str(self.link)], capture_output=True, text=True, timeout=60)
+        done = subprocess.run(
+            [*wrapper, "/usr/bin/cat", str(self.link)], capture_output=True, text=True, timeout=60
+        )
         self.assertNotEqual(done.returncode, 0)
 
 

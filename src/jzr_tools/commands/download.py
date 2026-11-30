@@ -43,7 +43,9 @@ def _height(ctx: click.Context, param: click.Parameter, value: str | None) -> in
         return None
     text = value.strip().lower().removesuffix("p")
     if not text.isdigit() or int(text) < 1:
-        raise click.BadParameter(f"{value!r} is not a height such as 720 or 720p.", ctx=ctx, param=param)
+        raise click.BadParameter(
+            f"{value!r} is not a height such as 720 or 720p.", ctx=ctx, param=param
+        )
     return int(text)
 
 
@@ -124,7 +126,11 @@ def install_ytdlp(*, assume_yes: bool, offer: bool = False) -> bool:
     try:
         release = ytdlp_install.resolve(asset, fetch=ytdlp_install.urlopen_fetch)
         current = ytdlp_install.installed()
-        if current is not None and current.version == release.version and current.asset == asset.name:
+        if (
+            current is not None
+            and current.version == release.version
+            and current.asset == asset.name
+        ):
             click.echo(f"yt-dlp {release.version} is up to date ({current.path}).", err=offer)
             return True
 
@@ -136,7 +142,11 @@ def install_ytdlp(*, assume_yes: bool, offer: bool = False) -> bool:
                     err=True,
                 )
                 return False
-            size = format_size(release.archive.size) if release.archive.size is not None else "size unknown"
+            size = (
+                format_size(release.archive.size)
+                if release.archive.size is not None
+                else "size unknown"
+            )
             question = (
                 f"Download yt-dlp {release.version} ({size}) from {ytdlp_install.HOST} "
                 f"into {destination}?"
@@ -280,9 +290,7 @@ def _report(outcome: Outcome, counts: Counter[str]) -> None:
         counts["failed"] += 1
 
 
-def _run_one(
-    tool: YtDlp, url: str, options: DownloadOptions, ffmpeg_dir: Path
-) -> Outcome:
+def _run_one(tool: YtDlp, url: str, options: DownloadOptions, ffmpeg_dir: Path) -> Outcome:
     from jzr_tools.core import ytdlp
 
     command = ytdlp.build_command(tool, url, options, ffmpeg_dir=ffmpeg_dir)
@@ -383,14 +391,28 @@ def _gif_one(
     callback=_target,
     help="mp4 (default), mov, mkv, webm, mp3, m4a, opus, ogg, flac, wav or gif.",
 )
-@click.option("--best", is_flag=True, help="Highest resolution in any codec, not plays-everywhere MP4.")
 @click.option(
-    "--max-height", default=None, metavar="N", callback=_height, help="No video taller than N (720 or 720p)."
+    "--best", is_flag=True, help="Highest resolution in any codec, not plays-everywhere MP4."
 )
-@click.option("--start", default=None, metavar="TIME", callback=_time, help="Download from this time on.")
-@click.option("--end", default=None, metavar="TIME", callback=_time, help="Download up to this time.")
-@click.option("--playlist", is_flag=True, help="Download the whole playlist a video URL belongs to.")
-@click.option("--subs", default=None, metavar="LANGS", help="Embed these subtitles: en, en,de or all.")
+@click.option(
+    "--max-height",
+    default=None,
+    metavar="N",
+    callback=_height,
+    help="No video taller than N (720 or 720p).",
+)
+@click.option(
+    "--start", default=None, metavar="TIME", callback=_time, help="Download from this time on."
+)
+@click.option(
+    "--end", default=None, metavar="TIME", callback=_time, help="Download up to this time."
+)
+@click.option(
+    "--playlist", is_flag=True, help="Download the whole playlist a video URL belongs to."
+)
+@click.option(
+    "--subs", default=None, metavar="LANGS", help="Embed these subtitles: en, en,de or all."
+)
 @click.option("--no-metadata", is_flag=True, help="Do not embed title, chapters and thumbnail.")
 @click.option(
     "--cookies-from-browser",
@@ -398,7 +420,13 @@ def _gif_one(
     metavar="BROWSER",
     help="Use this browser's cookies (chrome, firefox, edge...) for sign-in or age checks.",
 )
-@click.option("--width", type=click.IntRange(min=2), default=None, metavar="N", help="GIF only: widest it may be.  [default: 480]")
+@click.option(
+    "--width",
+    type=click.IntRange(min=2),
+    default=None,
+    metavar="N",
+    help="GIF only: widest it may be.  [default: 480]",
+)
 @click.option(
     "--fps",
     type=click.FloatRange(min=0, min_open=True),
@@ -406,7 +434,14 @@ def _gif_one(
     metavar="N",
     help="GIF only: highest frame rate.  [default: 15]",
 )
-@click.option("-o", "--output", type=click.Path(path_type=Path), default=None, metavar="FILE", help="Name the file (one URL).")
+@click.option(
+    "-o",
+    "--output",
+    type=click.Path(path_type=Path),
+    default=None,
+    metavar="FILE",
+    help="Name the file (one URL).",
+)
 @click.option(
     "--outdir",
     type=click.Path(file_okay=False, path_type=Path),
@@ -453,8 +488,16 @@ def download_command(
     from jzr_tools.core import ffmpeg, ytdlp
 
     to = _check_options(
-        urls=urls, to=to, output=output, outdir=outdir, playlist=playlist,
-        width=width, fps=fps, subs=subs, start=start, end=end,
+        urls=urls,
+        to=to,
+        output=output,
+        outdir=outdir,
+        playlist=playlist,
+        width=width,
+        fps=fps,
+        subs=subs,
+        start=start,
+        end=end,
     )
     if max_height is not None and to in _AUDIO:
         echo_note(f"--max-height has no effect on {to} audio.")
@@ -512,8 +555,14 @@ def download_command(
     for url in urls:
         if to == "gif":
             _gif_one(
-                tool, url, options, tools=tools, ffmpeg_dir=ffmpeg_dir,
-                width=width, fps=fps, counts=counts,
+                tool,
+                url,
+                options,
+                tools=tools,
+                ffmpeg_dir=ffmpeg_dir,
+                width=width,
+                fps=fps,
+                counts=counts,
             )
             continue
         try:

@@ -47,7 +47,13 @@ def run(
         tokens = {"input": k, "cache_write": 2 * k, "cache_read": 4 * k, "output": k}
         per_model = {uf.MODEL: (tokens, SIMPLE)}
     record = uf.usage_record(
-        per_model, task=task, arm=arm, round=round, passed=passed, isolation_ok=isolation_ok, cost=cost
+        per_model,
+        task=task,
+        arm=arm,
+        round=round,
+        passed=passed,
+        isolation_ok=isolation_ok,
+        cost=cost,
     )
     if machine is not UNSET:
         record["machine"] = machine
@@ -57,7 +63,9 @@ def run(
 
 
 def row_of(rows: list[dict], machine: str, task: str, arm: str) -> dict:
-    found = [r for r in rows if r.get("machine") == machine and r["task"] == task and r["arm"] == arm]
+    found = [
+        r for r in rows if r.get("machine") == machine and r["task"] == task and r["arm"] == arm
+    ]
     assert len(found) == 1, (machine, task, arm, rows)
     return found[0]
 
@@ -69,7 +77,9 @@ def by_arm(rows: list[dict]) -> dict[str, dict]:
 
 
 def headings(text: str) -> list[str]:
-    return [line for line in text.splitlines() if line.startswith("#") and not line.startswith("# ")]
+    return [
+        line for line in text.splitlines() if line.startswith("#") and not line.startswith("# ")
+    ]
 
 
 def section(text: str, heading: str) -> list[str]:
@@ -111,7 +121,11 @@ def two_machines() -> list[dict[str, Any]]:
     for machine, costs, sizes in (("full", full, full_k), ("bare", bare, bare_k)):
         for task_index, task in enumerate(("hello", "gif")):
             for arm, task_costs in costs.items():
-                records.append(run(task, arm, task_costs[task_index], machine=machine, k=sizes[arm][task_index]))
+                records.append(
+                    run(
+                        task, arm, task_costs[task_index], machine=machine, k=sizes[arm][task_index]
+                    )
+                )
     return records
 
 
@@ -140,7 +154,9 @@ class SummarizeMachineTest(unittest.TestCase):
         self.assertEqual((row["machine"], row["runs"]), ("full", 3))
         self.assertAlmostEqual(row["median_cost_passed_usd"], 3.0)
 
-    def test_the_same_task_and_arm_on_two_machines_are_two_rows_with_their_own_numbers(self) -> None:
+    def test_the_same_task_and_arm_on_two_machines_are_two_rows_with_their_own_numbers(
+        self,
+    ) -> None:
         rows = summarize(
             [
                 run("gif", "skill", 1.0, machine="full", round=1),
@@ -187,11 +203,18 @@ class SummarizeMachineTest(unittest.TestCase):
 
     def test_minus_hello_uses_the_hello_of_the_same_machine(self) -> None:
         rows = summarize(two_machines(), prices=SIMPLE_PRICES)
-        self.assertAlmostEqual(row_of(rows, "full", "gif", "skill")["cost_minus_hello_usd"], 3.0 - 1.5)
-        self.assertAlmostEqual(row_of(rows, "bare", "gif", "skill")["cost_minus_hello_usd"], 2.0 - 2.5)
-        self.assertAlmostEqual(row_of(rows, "bare", "gif", "baseline")["cost_minus_hello_usd"], 8.0 - 2.0)
         self.assertAlmostEqual(
-            row_of(rows, "bare", "gif", "skill")["minus_hello_vs_baseline"], (2.0 - 2.5) / (8.0 - 2.0)
+            row_of(rows, "full", "gif", "skill")["cost_minus_hello_usd"], 3.0 - 1.5
+        )
+        self.assertAlmostEqual(
+            row_of(rows, "bare", "gif", "skill")["cost_minus_hello_usd"], 2.0 - 2.5
+        )
+        self.assertAlmostEqual(
+            row_of(rows, "bare", "gif", "baseline")["cost_minus_hello_usd"], 8.0 - 2.0
+        )
+        self.assertAlmostEqual(
+            row_of(rows, "bare", "gif", "skill")["minus_hello_vs_baseline"],
+            (2.0 - 2.5) / (8.0 - 2.0),
         )
         self.assertIsNone(row_of(rows, "bare", "hello", "skill")["cost_minus_hello_usd"])
 
@@ -260,9 +283,13 @@ class OverallMachineTest(unittest.TestCase):
         self.assertAlmostEqual(full["skill"]["cost_vs_baseline"], 0.75)
 
     def test_empty_for_a_machine_without_rows(self) -> None:
-        full_only = summarize([r for r in two_machines() if r.get("machine") == "full"], prices=SIMPLE_PRICES)
+        full_only = summarize(
+            [r for r in two_machines() if r.get("machine") == "full"], prices=SIMPLE_PRICES
+        )
         self.assertEqual(overall(full_only, machine="bare"), [])
-        bare_only = summarize([r for r in two_machines() if r.get("machine") == "bare"], prices=SIMPLE_PRICES)
+        bare_only = summarize(
+            [r for r in two_machines() if r.get("machine") == "bare"], prices=SIMPLE_PRICES
+        )
         self.assertEqual(overall(bare_only), [])
         self.assertNotEqual(overall(bare_only, machine="bare"), [])
 
@@ -364,7 +391,8 @@ class RenderMachineTest(unittest.TestCase):
     def test_a_summary_of_bare_runs_only_has_no_full_sections(self) -> None:
         bare_only = self.render([r for r in two_machines() if r["machine"] == "bare"])
         self.assertEqual(
-            headings(bare_only), ["## All tasks, bare machine", "## hello, bare machine", "## gif, bare machine"]
+            headings(bare_only),
+            ["## All tasks, bare machine", "## hello, bare machine", "## gif, bare machine"],
         )
         self.assertNotIn("## All tasks\n", bare_only)
 
@@ -388,7 +416,9 @@ class RenderMachineTest(unittest.TestCase):
     def test_the_per_task_tables_hold_the_arms_of_their_machine(self) -> None:
         text = self.render()
         self.assertEqual([r[0] for r in table(text, "## gif")[1:]], ["baseline", "skill", "mcp"])
-        self.assertEqual([r[0] for r in table(text, "## gif, bare machine")[1:]], ["baseline", "skill"])
+        self.assertEqual(
+            [r[0] for r in table(text, "## gif, bare machine")[1:]], ["baseline", "skill"]
+        )
         for heading, expected in (("## gif", "$3.0000"), ("## gif, bare machine", "$2.0000")):
             self.assertEqual(cell(text, heading, "skill", "cost (passed)"), expected, heading)
 
@@ -422,12 +452,18 @@ class RenderMachineTest(unittest.TestCase):
         ]
         text = self.render(records)
         self.assertEqual(cell(text, "## All tasks", "skill", "unused, per session"), "$0.5000")
-        self.assertEqual(cell(text, "## All tasks, bare machine", "skill", "unused, per session"), "–")
+        self.assertEqual(
+            cell(text, "## All tasks, bare machine", "skill", "unused, per session"), "–"
+        )
         self.assertEqual(cell(text, "## All tasks, bare machine", "skill", "minus hello"), "–")
         self.assertNotIn("## hello, bare machine", headings(text))
 
     def test_old_records_render_under_the_plain_headings(self) -> None:
-        old = [{k: v for k, v in r.items() if k != "machine"} for r in two_machines() if r["machine"] == "full"]
+        old = [
+            {k: v for k, v in r.items() if k != "machine"}
+            for r in two_machines()
+            if r["machine"] == "full"
+        ]
         self.assertEqual(headings(self.render(old)), ["## All tasks", "## hello", "## gif"])
         explicit = self.render([r for r in two_machines() if r["machine"] == "full"])
         self.assertEqual(self.render(old), explicit)
@@ -538,7 +574,9 @@ class ResultsFolderMachineTest(unittest.TestCase):
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name)
 
-    def folder(self, name: str, records: list[dict[str, Any]], meta: dict[str, Any] | None = None) -> Path:
+    def folder(
+        self, name: str, records: list[dict[str, Any]], meta: dict[str, Any] | None = None
+    ) -> Path:
         path = self.root / name
         path.mkdir()
         path.joinpath("runs.jsonl").write_text("".join(json.dumps(r) + "\n" for r in records))
@@ -547,7 +585,9 @@ class ResultsFolderMachineTest(unittest.TestCase):
         return path
 
     def test_write_summary_splits_by_machine_and_shows_the_bare_arms(self) -> None:
-        folder = self.folder("a", two_machines(), {"bare_arms": ["baseline", "skill"], "model": "sonnet"})
+        folder = self.folder(
+            "a", two_machines(), {"bare_arms": ["baseline", "skill"], "model": "sonnet"}
+        )
         text = write_summary(folder).read_text()
         self.assertEqual(
             headings(text),
@@ -572,14 +612,21 @@ class ResultsFolderMachineTest(unittest.TestCase):
         self.assertIn("## gif, bare machine", out.getvalue())
 
     def test_a_folder_of_old_records_reports_as_before(self) -> None:
-        old = [{k: v for k, v in r.items() if k != "machine"} for r in two_machines() if r["machine"] == "full"]
+        old = [
+            {k: v for k, v in r.items() if k != "machine"}
+            for r in two_machines()
+            if r["machine"] == "full"
+        ]
         folder = self.folder("old", old)
         text = write_summary(folder).read_text()
         self.assertEqual(headings(text), ["## All tasks", "## hello", "## gif"])
         self.assertNotIn("bare", text.lower())
 
     def test_several_folders_keep_the_machines_of_the_runs_they_take(self) -> None:
-        old_run = [run("gif", "baseline", 9.0, machine="full"), run("gif", "skill", 9.0, machine="full")]
+        old_run = [
+            run("gif", "baseline", 9.0, machine="full"),
+            run("gif", "skill", 9.0, machine="full"),
+        ]
         a = self.folder("20261126T000000Z", old_run)
         b = self.folder("20261127T000000Z", two_machines())
         text = combined_summary([a, b])

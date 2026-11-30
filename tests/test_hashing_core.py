@@ -104,7 +104,9 @@ class StreamAndFileTests(TempFolderCase):
         self.assertGreater(len(data), CHUNK_SIZE)
         for name in ("sha256", "md5", "blake2b"):
             with self.subTest(algorithm=name):
-                self.assertEqual(hash_stream(io.BytesIO(data), name), REFERENCE[name](data).hexdigest())
+                self.assertEqual(
+                    hash_stream(io.BytesIO(data), name), REFERENCE[name](data).hexdigest()
+                )
 
     def test_stream_exactly_one_chunk_and_empty(self) -> None:
         data = b"z" * CHUNK_SIZE
@@ -351,7 +353,10 @@ class CheckSumsTests(TempFolderCase):
     def test_malformed_line_raises_with_file_name_and_line_number(self) -> None:
         self.write("a.txt", b"abc")
         sums = self.sum_file(
-            "# header", "", "this is not a checksum", format_sum_line(ABC_SHA256, "a.txt"),
+            "# header",
+            "",
+            "this is not a checksum",
+            format_sum_line(ABC_SHA256, "a.txt"),
             name="release.sha256",
         )
         with self.assertRaises(HashError) as caught:

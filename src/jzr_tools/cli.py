@@ -33,7 +33,10 @@ _COMMANDS: dict[str, tuple[str, str]] = {
     "file": ("jzr_tools.commands.file:app", "Rename and organise files."),
     "text": ("jzr_tools.commands.text:app", "Text utilities."),
     "uuid": ("jzr_tools.commands.generate:uuid_command", "Generate UUIDs (v4, or v7 with --v7)."),
-    "password": ("jzr_tools.commands.generate:password_command", "Generate passwords or passphrases."),
+    "password": (
+        "jzr_tools.commands.generate:password_command",
+        "Generate passwords or passphrases.",
+    ),
     "random": (
         "jzr_tools.commands.generate:random_group",
         "Pick random numbers or items, or shuffle a list.",
@@ -52,7 +55,10 @@ _COMMANDS: dict[str, tuple[str, str]] = {
     "port": ("jzr_tools.commands.network:app", "Inspect and free local ports."),
     "host": ("jzr_tools.commands.host:app", "Inspect and clean up this machine."),
     "bind": ("jzr_tools.commands.bind:app", "Save your own shortcuts for long commands."),
-    "completion": ("jzr_tools.commands.completion:app", "Set up shell completion, or print its script."),
+    "completion": (
+        "jzr_tools.commands.completion:app",
+        "Set up shell completion, or print its script.",
+    ),
     "agent": ("jzr_tools.commands.agent:app", "Connect jzr to AI agents (skill and MCP server)."),
     # The one shortcut: the same command as `jzr port kill`.
     "killport": (

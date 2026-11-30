@@ -100,7 +100,7 @@ class Converted:
 def decode(raw: bytes) -> str:
     """UTF-8 text without its BOM; empty or blank input is refused."""
     if raw.startswith(_BOM):
-        raw = raw[len(_BOM):]
+        raw = raw[len(_BOM) :]
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError:
@@ -184,4 +184,3 @@ def convert(
         raise ConvertError(TOO_DEEP) from None
     data, summary = writer(value, write, notes)
     return Converted(data, notes.texts(), summary)
-

@@ -327,9 +327,7 @@ def render_status(
     key_width = max(display_width(line.key) for line in readings)
     if framed:
         key_width = min(_KEY_LIMIT, key_width)
-    pair_width = max(
-        (len(line.pair) for line in readings if isinstance(line, _Usage)), default=0
-    )
+    pair_width = max((len(line.pair) for line in readings if isinstance(line, _Usage)), default=0)
 
     def text(line: _Line) -> str:
         if isinstance(line, str):
@@ -346,9 +344,7 @@ def render_status(
 
 
 @app.command()
-@click.option(
-    "-l", "--live", is_flag=True, help="Keep refreshing until interrupted with Ctrl+C."
-)
+@click.option("-l", "--live", is_flag=True, help="Keep refreshing until interrupted with Ctrl+C.")
 @click.option(
     "-n",
     "--interval",
@@ -360,9 +356,7 @@ def render_status(
 @click.option(
     "-d", "--detail", is_flag=True, help="Add per-core, swap, mount, network and sensor detail."
 )
-@click.option(
-    "--json", "as_json", is_flag=True, help="Print everything as JSON instead of text."
-)
+@click.option("--json", "as_json", is_flag=True, help="Print everything as JSON instead of text.")
 def status(live: bool, interval: float | None, detail: bool, as_json: bool) -> None:
     """Show host, CPU, memory, storage and GPU status.
 
@@ -406,8 +400,7 @@ def status(live: bool, interval: float | None, detail: bool, as_json: bool) -> N
             # Rewriting each line and clearing what is left avoids the flicker
             # of clearing the whole screen first.
             frame = "".join(
-                f"{line}{_CLEAR_LINE}\n"
-                for line in text(reading, fit_height=True).splitlines()
+                f"{line}{_CLEAR_LINE}\n" for line in text(reading, fit_height=True).splitlines()
             )
             click.echo(f"{_HOME}{frame}{_CLEAR_BELOW}", nl=False, color=True)
         else:

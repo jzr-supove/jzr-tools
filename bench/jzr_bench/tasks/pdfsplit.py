@@ -7,7 +7,9 @@ from pathlib import Path
 from ._pdfs import _labels, _pdf_with_pages
 from .base import CheckResult, Task, sources_unchanged
 
-PROMPT = "Split report.pdf into three PDFs: pages 1 to 3, pages 4 to 6, and the rest. Keep report.pdf."
+PROMPT = (
+    "Split report.pdf into three PDFs: pages 1 to 3, pages 4 to 6, and the rest. Keep report.pdf."
+)
 LABELS = tuple(f"P{n}" for n in range(1, 10))
 GROUPS = (["P1", "P2", "P3"], ["P4", "P5", "P6"], ["P7", "P8", "P9"])
 SOURCE = "report.pdf"
@@ -56,13 +58,17 @@ def _check(work_dir: Path, fixture_dir: Path, final_text: str) -> CheckResult:
         try:
             labels = _labels(path, LABELS)
         except Exception as error:  # pypdf raises many kinds for broken files
-            problems.append(f"{name} is not a valid PDF that can be read: {type(error).__name__}: {error}")
+            problems.append(
+                f"{name} is not a valid PDF that can be read: {type(error).__name__}: {error}"
+            )
             continue
         if labels in missing:
             missing.remove(labels)
             notes.append(f"{name} has {labels[0]}-{labels[-1]}")
         elif labels in GROUPS:
-            problems.append(f"{name} has pages {', '.join(labels)}, a group another PDF already holds (a duplicate)")
+            problems.append(
+                f"{name} has pages {', '.join(labels)}, a group another PDF already holds (a duplicate)"
+            )
         else:
             problems.append(_describe(name, labels))
     for group in missing:

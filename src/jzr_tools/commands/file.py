@@ -45,7 +45,7 @@ def app() -> None:
         "Name steps run in this order on the name without its extension: "
         "--replace, --regex, --case, --prefix/--suffix, --template. "
         "Template fields: {name} {n} {parent} {date} {ext}; {n:03} pads the number.\n\n"
-        "Example: jzr file rename -d photos --template \"{date}-{n:03}\" --lower-ext -y"
+        'Example: jzr file rename -d photos --template "{date}-{n:03}" --lower-ext -y'
     )
 )
 @click.argument("sources", nargs=-1, type=click.Path(path_type=Path))
@@ -88,7 +88,7 @@ def app() -> None:
 )
 @click.option("--prefix", default=None, help="Add text before the name.")
 @click.option("--suffix", default=None, help="Add text after the name, before the extension.")
-@click.option("--template", default=None, help="Build the name from fields, e.g. \"{date}-{n:02}\".")
+@click.option("--template", default=None, help='Build the name from fields, e.g. "{date}-{n:02}".')
 @click.option("--ext", default=None, metavar="EXT", help='New extension; --ext "" removes it.')
 @click.option("--lower-ext", is_flag=True, help="Lower-case the extension.")
 @click.option("--start", type=int, default=1, show_default=True, help="First {n}.")
@@ -99,7 +99,9 @@ def app() -> None:
     help="Order of files for {n}.  [default: listed order, or name for a scan]",
 )
 @click.option("--reverse", is_flag=True, help="Reverse the order.")
-@click.option("-y", "--apply", "apply", is_flag=True, help="Rename; without it only the plan is shown.")
+@click.option(
+    "-y", "--apply", "apply", is_flag=True, help="Rename; without it only the plan is shown."
+)
 @click.option("--dry-run", is_flag=True, hidden=True)
 @click.option("-v", "--verbose", is_flag=True, help="Also list files whose name stays.")
 @click.option("--json", "as_json", is_flag=True, help="Print the plan or result as JSON.")

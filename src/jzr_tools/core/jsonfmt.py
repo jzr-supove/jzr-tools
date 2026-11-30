@@ -18,12 +18,12 @@ _BOM = "﻿"
 # string, a number or a literal. Anything else is looked at character by
 # character to say what is wrong.
 _TOKEN = re.compile(
-    r'[ \t\n\r]*(?:'
-    r'([{}\[\],:])'
+    r"[ \t\n\r]*(?:"
+    r"([{}\[\],:])"
     r'|("(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*")'
-    r'|(-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)'
-    r'|(true|false|null)'
-    r')'
+    r"|(-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)"
+    r"|(true|false|null)"
+    r")"
 )
 _SPACE = re.compile(r"[ \t\n\r]*")
 _NUMBER_START = frozenset("-0123456789.")

@@ -70,17 +70,25 @@ def setUpModule() -> None:
     first = GOOD[STEMS[0]]
     v = VARIANT_DIR
     # one wrong thing each, all for IMG_0001
-    save_webp(first.resize((800, 600), Image.Resampling.LANCZOS), v / "small.webp")  # longest side 800
+    save_webp(
+        first.resize((800, 600), Image.Resampling.LANCZOS), v / "small.webp"
+    )  # longest side 800
     save_webp(PHOTOS[STEMS[0]], v / "fullsize.webp")  # not resized: 4032x3024
-    save_webp(first.resize((1600, 1000), Image.Resampling.LANCZOS), v / "short.webp")  # aspect squashed
+    save_webp(
+        first.resize((1600, 1000), Image.Resampling.LANCZOS), v / "short.webp"
+    )  # aspect squashed
     save_webp(first.resize((1600, 1600), Image.Resampling.LANCZOS), v / "square.webp")
     save_webp(first.resize((1600, 1202), Image.Resampling.LANCZOS), v / "h1202.webp")  # within +-2
     save_webp(first.resize((1600, 1198), Image.Resampling.LANCZOS), v / "h1198.webp")
     save_webp(first.resize((1600, 1203), Image.Resampling.LANCZOS), v / "h1203.webp")  # outside +-2
     save_webp(first.resize((1600, 1197), Image.Resampling.LANCZOS), v / "h1197.webp")
-    save_webp(first.transpose(Image.Transpose.ROTATE_90), v / "rotated.webp")  # 1200x1600: right sizes, wrong picture
+    save_webp(
+        first.transpose(Image.Transpose.ROTATE_90), v / "rotated.webp"
+    )  # 1200x1600: right sizes, wrong picture
     first.save(v / "png-named.webp", format="PNG")  # a PNG, right size and picture
-    save_webp(Image.new("RGB", (1600, 1200), (128, 128, 128)), v / "flat.webp")  # right size, no picture
+    save_webp(
+        Image.new("RGB", (1600, 1200), (128, 128, 128)), v / "flat.webp"
+    )  # right size, no picture
 
 
 def tearDownModule() -> None:
@@ -245,7 +253,9 @@ class HeicCheckTest(CheckCase):
         for variant in ("small.webp", "fullsize.webp"):
             with self.subTest(variant=variant):
                 self.install(IMG_0001=variant)
-                self.assert_fails_with(self.check(), "1600", "longest", "size", "dimension", reasons=1)
+                self.assert_fails_with(
+                    self.check(), "1600", "longest", "size", "dimension", reasons=1
+                )
 
     def test_wrong_aspect_fails(self) -> None:
         for variant in ("short.webp", "square.webp"):
@@ -304,7 +314,9 @@ class HeicCheckTest(CheckCase):
         shutil.copy(GOOD_DIR / "IMG_0002.webp", self.work / "IMG_0001.webp")
         shutil.copy(GOOD_DIR / "IMG_0001.webp", self.work / "IMG_0002.webp")
         result = self.check()
-        self.assert_fails_with(result, "content", "match", "source", "closer", "differ", "similar", "swap")
+        self.assert_fails_with(
+            result, "content", "match", "source", "closer", "differ", "similar", "swap"
+        )
         joined = " ".join(result.details).lower()
         self.assertIn("img_0001", joined)
         self.assertIn("img_0002", joined)

@@ -164,7 +164,11 @@ class RenderStatusPlainTests(PlainShapeCase):
                 self.assertTrue(any(line.startswith(f"  {mount}  ") for line in text.splitlines()))
                 self.assertNotIn("…", text)
                 usage = [line for line in text.splitlines() if re.search(r"\d+%", line)]
-                ends = {re.search(r"\d+%", line).end() for line in usage if "GiB" in line or "TiB" in line}
+                ends = {
+                    re.search(r"\d+%", line).end()
+                    for line in usage
+                    if "GiB" in line or "TiB" in line
+                }
                 self.assertEqual(len(ends), 1, usage)
 
     def test_a_blank_row_between_two_gpus_stays_one_empty_line(self) -> None:
@@ -181,17 +185,34 @@ class RenderStatusPlainTests(PlainShapeCase):
     def test_detail_adds_its_rows_under_the_same_titles(self) -> None:
         plain = render_status(make_full(), detail=True, framed=False)
 
-        for fact in ("kernel 6.15.10-200.fc42.x86_64", "Frequency", "Cores", "Swap", "Available",
-                     "/dev/nvme0n1p2", "eth0", "192.168.1.20", "Package id 0", "Charge"):
+        for fact in (
+            "kernel 6.15.10-200.fc42.x86_64",
+            "Frequency",
+            "Cores",
+            "Swap",
+            "Available",
+            "/dev/nvme0n1p2",
+            "eth0",
+            "192.168.1.20",
+            "Package id 0",
+            "Charge",
+        ):
             with self.subTest(fact=fact):
                 self.assertIn(fact, plain)
 
     def test_colour_width_and_ascii_are_ignored(self) -> None:
         baseline = render_status(make_full(), detail=True, framed=False)
 
-        for options in ({"color": True}, {"ascii": True}, {"width": 30}, {"color": True, "ascii": True, "width": 20}):
+        for options in (
+            {"color": True},
+            {"ascii": True},
+            {"width": 30},
+            {"color": True, "ascii": True, "width": 20},
+        ):
             with self.subTest(options=options):
-                self.assertEqual(render_status(make_full(), detail=True, framed=False, **options), baseline)
+                self.assertEqual(
+                    render_status(make_full(), detail=True, framed=False, **options), baseline
+                )
 
     def test_the_degree_sign_is_kept(self) -> None:
         self.assertIn("63°C", render_status(make_full(), framed=False))
@@ -239,8 +260,14 @@ class RenderProcsPlainTests(PlainShapeCase):
             with self.subTest(each=each):
                 rows = sample_rows(each)
                 self.assert_plain_shape(
-                    render_procs(rows, rows, procs_data.CLEAN_TOTALS, each=each,
-                                 outside=procs_data.OUTSIDE, framed=False)
+                    render_procs(
+                        rows,
+                        rows,
+                        procs_data.CLEAN_TOTALS,
+                        each=each,
+                        outside=procs_data.OUTSIDE,
+                        framed=False,
+                    )
                 )
 
     def test_sections_are_memory_the_table_and_the_total(self) -> None:
@@ -313,7 +340,15 @@ class RenderProcsPlainTests(PlainShapeCase):
         self.assertEqual(len(total), 4)
 
     def test_wide_characters_are_kept(self) -> None:
-        rows = [procs_data.make_proc(1, name="サーバー", exe="/opt/サーバー", user="管理者", command="/opt/サーバー --起動")]
+        rows = [
+            procs_data.make_proc(
+                1,
+                name="サーバー",
+                exe="/opt/サーバー",
+                user="管理者",
+                command="/opt/サーバー --起動",
+            )
+        ]
 
         text = render_procs(rows, rows, procs_data.CLEAN_TOTALS, each=True, framed=False)
 
@@ -361,7 +396,9 @@ class PipedStatusTests(StatusCommandCase, PlainShapeCase):
                 result = self.status(flag)
 
                 self.assertEqual(result.exit_code, 0, combined(result))
-                self.assertEqual(result.stdout, render_status(make_full(), detail=True, framed=False))
+                self.assertEqual(
+                    result.stdout, render_status(make_full(), detail=True, framed=False)
+                )
                 self.assert_plain_shape(result.stdout)
 
     def test_the_bare_machine_is_plain_too(self) -> None:
@@ -376,7 +413,8 @@ class PipedStatusTests(StatusCommandCase, PlainShapeCase):
     def test_a_mount_point_over_24_columns_is_not_shortened(self) -> None:
         mount = "/media/jzr/" + "b" * 29
         status = dataclasses.replace(
-            make_full(), storage=(StorageInfo(mount, "/dev/sdb1", "ext4", TIB, TIB // 2, TIB // 2, 50.0),)
+            make_full(),
+            storage=(StorageInfo(mount, "/dev/sdb1", "ext4", TIB, TIB // 2, TIB // 2, 50.0),),
         )
 
         result = self.status(readings=[status])
@@ -485,9 +523,7 @@ class ForcedStatusTests(StatusCommandCase):
 
     def test_a_forced_frame_in_an_encoding_without_the_glyphs_uses_ascii(self) -> None:
         with fake_sampler(make_full()):
-            result = CliRunner(charset="cp1252").invoke(
-                app, ["host", "status"], env=FRAME_ENV
-            )
+            result = CliRunner(charset="cp1252").invoke(app, ["host", "status"], env=FRAME_ENV)
 
         self.assertIsNone(result.exception, repr(result.exception))
         self.assertEqual(result.stdout, render_status(make_full(), ascii=True))
@@ -526,9 +562,7 @@ class PipedProcsTests(ProcsCommandCase, PlainShapeCase):
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(result.stdout, self.expected(framed=False))
         self.assert_plain_shape(result.stdout)
-        self.assertEqual(
-            unindented(result.stdout), ["Memory", "Applications (4 of 4)", "Total"]
-        )
+        self.assertEqual(unindented(result.stdout), ["Memory", "Applications (4 of 4)", "Total"])
 
     def test_each_is_the_plain_form_with_single_processes(self) -> None:
         result = self.procs("--each")
@@ -544,7 +578,9 @@ class PipedProcsTests(ProcsCommandCase, PlainShapeCase):
                 result = self.procs(*args)
 
                 self.assertEqual(result.exit_code, 0, result.output)
-                self.assertEqual(result.stdout, self.expected(each=each, pattern="firefox", framed=False))
+                self.assertEqual(
+                    result.stdout, self.expected(each=each, pattern="firefox", framed=False)
+                )
                 self.assert_plain_shape(result.stdout)
                 self.assertNotIn("editor", result.stdout)
                 self.assertNotIn("Outside processes", result.stdout)

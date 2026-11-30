@@ -21,9 +21,13 @@ from jzr_tools.terminal import Terminal, echo_cards
     default=None,
     help="Read VALUE as seconds or milliseconds (default: guessed from its size).",
 )
-@click.option("--tz", "tz_name", default=None, metavar="ZONE", help="Show this IANA zone, e.g. Europe/Berlin.")
+@click.option(
+    "--tz", "tz_name", default=None, metavar="ZONE", help="Show this IANA zone, e.g. Europe/Berlin."
+)
 @click.option("--utc", is_flag=True, help="Show UTC; the same as --tz UTC.")
-@click.option("--format", "pattern", default=None, metavar="STRFTIME", help="Print only this strftime format.")
+@click.option(
+    "--format", "pattern", default=None, metavar="STRFTIME", help="Print only this strftime format."
+)
 @click.option("--json", "as_json", is_flag=True, help="Print the result as JSON.")
 def timestamp_command(
     value: str | None,

@@ -26,9 +26,7 @@ from jzr_tools.core import image_compress as compress
 from jzr_tools.core import pillow_engine
 from jzr_tools.core.media import format_size
 
-ANIMATED_MESSAGE = (
-    "animated images are not compressed yet; jzr image convert keeps every frame"
-)
+ANIMATED_MESSAGE = "animated images are not compressed yet; jzr image convert keeps every frame"
 
 MAKE = "AcmeCamCo"
 XMP_MARK = b"XMPMARKER"
@@ -178,9 +176,7 @@ class CompressedNameTests(unittest.TestCase):
         )
 
     def test_only_the_last_extension_is_replaced(self) -> None:
-        self.assertEqual(
-            compress.compressed_name(Path("a.tar.png"), "png"), "a.tar_compressed.png"
-        )
+        self.assertEqual(compress.compressed_name(Path("a.tar.png"), "png"), "a.tar_compressed.png")
 
     def test_the_extension_is_used_as_given(self) -> None:
         self.assertEqual(compress.compressed_name(Path("IMG.JPG"), "JPG"), "IMG_compressed.JPG")
@@ -210,9 +206,7 @@ class CompressTargetsTests(TempDirCase):
 
     def test_outdir_without_root_is_flat(self) -> None:
         out = self.dir / "out"
-        result = self.targets(
-            [self.dir / "x" / "a.jpg", self.dir / "y" / "b.jpg"], outdir=out
-        )
+        result = self.targets([self.dir / "x" / "a.jpg", self.dir / "y" / "b.jpg"], outdir=out)
         self.assertEqual(result, [out / "a_compressed.jpg", out / "b_compressed.jpg"])
 
     def test_outdir_with_root_mirrors_the_folders_under_the_root(self) -> None:
@@ -250,15 +244,11 @@ class CompressTargetsTests(TempDirCase):
 
     def test_different_formats_with_one_stem_collide_under_an_extension(self) -> None:
         result = self.targets([self.dir / "a.jpg", self.dir / "a.png"], extension="webp")
-        self.assertEqual(
-            result, [self.dir / "a_compressed.webp", self.dir / "a_compressed-2.webp"]
-        )
+        self.assertEqual(result, [self.dir / "a_compressed.webp", self.dir / "a_compressed-2.webp"])
 
     def test_names_that_differ_only_by_case_collide(self) -> None:
         result = self.targets([self.dir / "a.jpg", self.dir / "A.jpg"], extension="webp")
-        self.assertEqual(
-            result, [self.dir / "a_compressed.webp", self.dir / "A_compressed-2.webp"]
-        )
+        self.assertEqual(result, [self.dir / "a_compressed.webp", self.dir / "A_compressed-2.webp"])
 
     def test_sources_with_different_names_are_not_numbered(self) -> None:
         result = self.targets([self.dir / "a.jpg", self.dir / "b.jpg"], extension="webp")
@@ -598,13 +588,17 @@ class FitToSizeTests(unittest.TestCase):
         self.assertEqual(len(encoder.calls), 4)
         self.assertTrue(all(quality is None for quality, _ in encoder.calls))
         self.assertEqual((attempt.width, attempt.height), encoder.sizes[-1])
-        self.assertEqual(len(attempt.data), min(1_000 + w * h // 1_000_000 for _, (w, h) in encoder.calls))
+        self.assertEqual(
+            len(attempt.data), min(1_000 + w * h // 1_000_000 for _, (w, h) in encoder.calls)
+        )
 
     def test_an_attempt_is_immutable(self) -> None:
         attempt = compress.Attempt(quality=50, width=3, height=2, data=b"ab")
         with self.assertRaises(Exception):
             attempt.quality = 60  # type: ignore[misc]
-        self.assertEqual((attempt.quality, attempt.width, attempt.height, attempt.data), (50, 3, 2, b"ab"))
+        self.assertEqual(
+            (attempt.quality, attempt.width, attempt.height, attempt.data), (50, 3, 2, b"ab")
+        )
 
 
 # --- the Pillow engine --------------------------------------------------------
@@ -794,9 +788,7 @@ class PrepareTests(TempDirCase):
             self.assertTrue(near(result.getpixel((20, 20)), (255, 255, 255)))
 
     def test_the_background_colour_fills_transparency_in_a_jpeg(self) -> None:
-        prepared = pillow_engine.prepare(
-            self.transparent_png(), "jpg", background=(0, 0, 255)
-        )
+        prepared = pillow_engine.prepare(self.transparent_png(), "jpg", background=(0, 0, 255))
         data = prepared.encode(90, (40, 40))
         with Image.open(io.BytesIO(data)) as result:
             self.assertTrue(near(result.getpixel((20, 20)), (0, 0, 255)), result.getpixel((20, 20)))
@@ -952,7 +944,9 @@ class CompressFileTests(TempDirCase):
         self.assertEqual(self.run_compress(source, low, quality=30).status, "compressed")
         self.assertEqual(self.run_compress(source, high, quality=90).status, "compressed")
         self.assertLess(low.stat().st_size, high.stat().st_size)
-        self.assertLess(abs(low.stat().st_size - self.jpeg_size(source, 30)), 0.05 * self.jpeg_size(source, 30))
+        self.assertLess(
+            abs(low.stat().st_size - self.jpeg_size(source, 30)), 0.05 * self.jpeg_size(source, 30)
+        )
 
     def test_no_quality_text_without_a_size_limit(self) -> None:
         result = self.run_compress(self.photo(), self.dir / "out.jpg")
@@ -1036,7 +1030,9 @@ class CompressFileTests(TempDirCase):
     def test_the_copy_size_in_the_skip_text_is_the_size_that_would_have_been_written(self) -> None:
         source = self.photo(quality=30)
         result = self.run_compress(source, self.dir / "photo_compressed.jpg")
-        match = re.fullmatch(r"already small \(compressed copy was (.+), source is .+\)", result.detail)
+        match = re.fullmatch(
+            r"already small \(compressed copy was (.+), source is .+\)", result.detail
+        )
         self.assertIsNotNone(match, result.detail)
         expected = format_size(self.jpeg_size(source, 82))
         self.assertEqual(match.group(1), expected)
@@ -1110,7 +1106,9 @@ class CompressFileTests(TempDirCase):
         self.assertEqual(result.status, "compressed")
         self.assertTrue(target.exists())
 
-    def test_a_max_side_that_shrinks_the_image_is_not_skipped_for_being_under_the_limit(self) -> None:
+    def test_a_max_side_that_shrinks_the_image_is_not_skipped_for_being_under_the_limit(
+        self,
+    ) -> None:
         source = self.photo()
         target = self.dir / "photo_compressed.jpg"
         result = self.run_compress(
@@ -1307,7 +1305,9 @@ class CompressFileTests(TempDirCase):
 
     def test_no_temporary_file_is_left_after_a_run(self) -> None:
         source = self.photo()
-        self.run_compress(source, self.dir / "photo_compressed.jpg", size_limit=self.jpeg_size(source, 40) // 3)
+        self.run_compress(
+            source, self.dir / "photo_compressed.jpg", size_limit=self.jpeg_size(source, 40) // 3
+        )
         self.assertEqual(self.listing(), ["photo.jpg", "photo_compressed.jpg"])
 
     # strip and background through the file API

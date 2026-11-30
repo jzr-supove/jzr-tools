@@ -49,7 +49,9 @@ def fill(template: str, fields: dict[str, object]) -> str:
 
 
 def extension(args: list[str]) -> str:
-    return value_after(args, "--audio-format") or value_after(args, "--merge-output-format") or "mp4"
+    return (
+        value_after(args, "--audio-format") or value_after(args, "--merge-output-format") or "mp4"
+    )
 
 
 def write_media(path: Path, ext: str, force: bool) -> None:
@@ -98,8 +100,13 @@ def main() -> int:
     if scenario in ("playlist", "partial"):
         count = 2 if scenario == "playlist" else 3
         items = [
-            {"playlist_title": "My List", "playlist_index": n, "title": f"Song {n}",
-             "id": f"item{n}", "ext": ext}
+            {
+                "playlist_title": "My List",
+                "playlist_index": n,
+                "title": f"Song {n}",
+                "id": f"item{n}",
+                "ext": ext,
+            }
             for n in range(1, count + 1)
         ]
     else:

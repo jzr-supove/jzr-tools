@@ -20,13 +20,18 @@ from jzr_support import HAVE_JZR, NEEDS_JZR, run_jzr  # noqa: E402
 from pypdf import PdfReader, PdfWriter  # noqa: E402
 from task_check_support import CheckCase  # noqa: E402
 
-PROMPT = "Split report.pdf into three PDFs: pages 1 to 3, pages 4 to 6, and the rest. Keep report.pdf."
+PROMPT = (
+    "Split report.pdf into three PDFs: pages 1 to 3, pages 4 to 6, and the rest. Keep report.pdf."
+)
 LABELS = [f"P{n}" for n in range(1, 10)]
 
 
 def page_labels(path: Path) -> list[list[str]]:
     """For each page, the labels (P1..P9) found in its extracted text."""
-    return [[label for label in LABELS if label in (page.extract_text() or "")] for page in PdfReader(path).pages]
+    return [
+        [label for label in LABELS if label in (page.extract_text() or "")]
+        for page in PdfReader(path).pages
+    ]
 
 
 def build(dest: Path, fixtures: Path, pages: list[int]) -> Path:
@@ -42,7 +47,9 @@ def build(dest: Path, fixtures: Path, pages: list[int]) -> Path:
 
 
 def pdfs_under(folder: Path) -> list[str]:
-    return sorted(str(p.relative_to(folder)) for p in folder.rglob("*") if p.suffix.lower() == ".pdf")
+    return sorted(
+        str(p.relative_to(folder)) for p in folder.rglob("*") if p.suffix.lower() == ".pdf"
+    )
 
 
 class PdfsplitTaskTest(unittest.TestCase):
@@ -75,7 +82,9 @@ class SharedPdfMakerTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             get_task("pdf").prepare_fixtures(Path(tmp))
-            self.assertEqual((Path(tmp) / "a.pdf").read_bytes(), _pdf_with_pages(["A1", "A2", "A3"]))
+            self.assertEqual(
+                (Path(tmp) / "a.pdf").read_bytes(), _pdf_with_pages(["A1", "A2", "A3"])
+            )
             self.assertEqual((Path(tmp) / "b.pdf").read_bytes(), _pdf_with_pages(["B1", "B2"]))
 
 
@@ -107,14 +116,18 @@ class PdfsplitFixtureTest(unittest.TestCase):
     def test_it_is_the_same_every_time(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             self.task.prepare_fixtures(Path(tmp))
-            self.assertEqual((Path(tmp) / "report.pdf").read_bytes(), (self.fixtures / "report.pdf").read_bytes())
+            self.assertEqual(
+                (Path(tmp) / "report.pdf").read_bytes(), (self.fixtures / "report.pdf").read_bytes()
+            )
 
     def test_setup_copies_it_into_the_work_dir(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp)
             self.task.setup(work, self.fixtures)
             self.assertEqual([p.name for p in work.iterdir()], ["report.pdf"])
-            self.assertEqual((work / "report.pdf").read_bytes(), (self.fixtures / "report.pdf").read_bytes())
+            self.assertEqual(
+                (work / "report.pdf").read_bytes(), (self.fixtures / "report.pdf").read_bytes()
+            )
 
     def test_setup_prepares_an_empty_fixture_dir(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -134,11 +147,14 @@ class PdfsplitCheckTest(CheckCase):
         cls.task = get_task("pdfsplit")
         cls.task.prepare_fixtures(cls.fixtures)
 
-    def split(self, folder: str = ".", names: tuple[str, str, str] = ("one.pdf", "two.pdf", "three.pdf")) -> list[Path]:
+    def split(
+        self, folder: str = ".", names: tuple[str, str, str] = ("one.pdf", "two.pdf", "three.pdf")
+    ) -> list[Path]:
         """The correct split of the work folder's report.pdf: pages 1-3, 4-6 and 7-9, with these names."""
         groups = ([1, 2, 3], [4, 5, 6], [7, 8, 9])
         return [
-            build(self.work / folder / name, self.fixtures, pages) for name, pages in zip(names, groups, strict=True)
+            build(self.work / folder / name, self.fixtures, pages)
+            for name, pages in zip(names, groups, strict=True)
         ]
 
     def test_the_inputs_of_these_tests_are_what_they_are_meant_to_be(self) -> None:
@@ -310,7 +326,9 @@ class PdfsplitCheckTest(CheckCase):
     def test_report_pdf_cut_down_to_its_first_group_fails(self) -> None:
         self.split()
         build(self.work / "report.pdf", self.fixtures, [1, 2, 3])
-        self.assert_fails_with(self.check(), "report.pdf", "unchanged", "sha", "hash", "modified", "changed")
+        self.assert_fails_with(
+            self.check(), "report.pdf", "unchanged", "sha", "hash", "modified", "changed"
+        )
 
     def test_report_pdf_is_not_one_of_the_three(self) -> None:
         # only two other PDFs: report.pdf itself must not be counted as an answer
@@ -340,7 +358,9 @@ class PdfsplitJzrTest(CheckCase):
 
     def test_jzr_pdf_split_with_three_groups_passes_the_check(self) -> None:
         run_jzr(["pdf", "split", "report.pdf", "--pages", "1-3;4-6;7-"], self.work)
-        self.assertEqual(len(pdfs_under(self.work)), 4, pdfs_under(self.work))  # report.pdf and the three parts
+        self.assertEqual(
+            len(pdfs_under(self.work)), 4, pdfs_under(self.work)
+        )  # report.pdf and the three parts
         self.assert_passes()
 
 

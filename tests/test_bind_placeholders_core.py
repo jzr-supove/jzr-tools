@@ -142,7 +142,9 @@ class FillTests(unittest.TestCase):
 
     def test_a_placeholder_may_stand_in_the_first_word(self) -> None:
         self.assertEqual(self.fill(["{1}", "--version"], ["python"]), ["python", "--version"])
-        self.assertEqual(self.fill(["{1}-config", "--cflags"], ["python3"]), ["python3-config", "--cflags"])
+        self.assertEqual(
+            self.fill(["{1}-config", "--cflags"], ["python3"]), ["python3-config", "--cflags"]
+        )
 
     def test_the_words_given_are_not_changed(self) -> None:
         words = ["git", "{1}"]
@@ -257,11 +259,17 @@ class CheckPlaceholdersTests(unittest.TestCase):
         self.assertEqual(self.message(["x", "{0}"]), "{0} is not a placeholder; they start at {1}.")
 
     def test_a_leading_zero_is_refused_and_named_as_written(self) -> None:
-        self.assertEqual(self.message(["x", "{01}"]), "{01} is not a placeholder; they start at {1}.")
-        self.assertEqual(self.message(["x", "{007}"]), "{007} is not a placeholder; they start at {1}.")
+        self.assertEqual(
+            self.message(["x", "{01}"]), "{01} is not a placeholder; they start at {1}."
+        )
+        self.assertEqual(
+            self.message(["x", "{007}"]), "{007} is not a placeholder; they start at {1}."
+        )
 
     def test_a_refused_number_inside_a_word_is_found(self) -> None:
-        self.assertEqual(self.message(["x", "a{0}b"]), "{0} is not a placeholder; they start at {1}.")
+        self.assertEqual(
+            self.message(["x", "a{0}b"]), "{0} is not a placeholder; they start at {1}."
+        )
 
     def test_good_placeholders_pass(self) -> None:
         self.ok(["git", "commit", "-m", "{1}", "--no-verify"])
@@ -349,7 +357,16 @@ class PowerShellScriptBlockTests(unittest.TestCase):
         return _bindings().powershell_script_block(words)
 
     def test_a_word_of_its_own_is_recognised(self) -> None:
-        words = ["python", "x.py", "-encodedCommand", "MQA=", "-inputFormat", "xml", "-outputFormat", "text"]
+        words = [
+            "python",
+            "x.py",
+            "-encodedCommand",
+            "MQA=",
+            "-inputFormat",
+            "xml",
+            "-outputFormat",
+            "text",
+        ]
         self.assertEqual(self.block(words), "{1}")
 
     def test_a_block_at_the_start_of_a_word_is_recognised(self) -> None:
@@ -357,7 +374,16 @@ class PowerShellScriptBlockTests(unittest.TestCase):
         self.assertEqual(self.block(words), "{1}")
 
     def test_a_block_in_the_middle_of_a_word_is_recognised(self) -> None:
-        words = ["x", "-encodedCommand", "MQA=", "y", "-inputFormat", "xml", "-outputFormat", "text"]
+        words = [
+            "x",
+            "-encodedCommand",
+            "MQA=",
+            "y",
+            "-inputFormat",
+            "xml",
+            "-outputFormat",
+            "text",
+        ]
         self.assertEqual(self.block(words), "{1}")
 
     def test_the_text_is_the_decoded_base64_in_braces(self) -> None:
@@ -392,8 +418,16 @@ class PowerShellScriptBlockTests(unittest.TestCase):
         self.assertIsNone(self.block(["x", *self.TAIL]))
 
     def test_the_trailing_words_must_have_the_values_powershell_writes(self) -> None:
-        self.assertIsNone(self.block(["x", "-encodedCommand", "MQA=", "-inputFormat", "text", "-outputFormat", "xml"]))
-        self.assertIsNone(self.block(["x", "-encodedCommand", "MQA=", "-outputFormat", "text", "-inputFormat", "xml"]))
+        self.assertIsNone(
+            self.block(
+                ["x", "-encodedCommand", "MQA=", "-inputFormat", "text", "-outputFormat", "xml"]
+            )
+        )
+        self.assertIsNone(
+            self.block(
+                ["x", "-encodedCommand", "MQA=", "-outputFormat", "text", "-inputFormat", "xml"]
+            )
+        )
 
 
 if __name__ == "__main__":

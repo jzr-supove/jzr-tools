@@ -160,7 +160,12 @@ def _currency_class() -> str:
     global _CURRENCY
     if _CURRENCY is None:
         found = []
-        for start, stop in ((0, 0x10000), (0x11FD0, 0x12000), (0x1E2F0, 0x1E300), (0x1ECB0, 0x1ECC0)):
+        for start, stop in (
+            (0, 0x10000),
+            (0x11FD0, 0x12000),
+            (0x1E2F0, 0x1E300),
+            (0x1ECB0, 0x1ECC0),
+        ):
             for code in range(start, stop):
                 if unicodedata.category(chr(code)) == "Sc":
                     found.append(re.escape(chr(code)))
@@ -376,7 +381,11 @@ def _table_seed(rows: list[list[TextLine]], start: int) -> list[TextLine]:
             previous = group[-1] if group else None
             bucket = js_round(run.x / tolerance)
             repeated = sum(1 for starts in nearby if bucket in starts) >= 2
-            if previous is not None and run.x - previous.x - previous.width >= size * 0.75 and repeated:
+            if (
+                previous is not None
+                and run.x - previous.x - previous.width >= size * 0.75
+                and repeated
+            ):
                 groups.append(group)
                 group = []
             group.append(run)
@@ -486,9 +495,7 @@ def _table_rows(rows: list[list[TextLine]]) -> tuple[list[list[TextLine]], bool]
                 last_column = best
             return cells
 
-        bold_header = all(
-            all(run.bold for run in cell.runs if run.text.strip()) for cell in seed
-        )
+        bold_header = all(all(run.bold for run in cell.runs if run.text.strip()) for cell in seed)
         numeric = [_numeric_cell(cell) for cell in seed]
         evidence: list[list[TextLine]] = []
         last_y = seed[0].y
@@ -524,11 +531,17 @@ def _table_rows(rows: list[list[TextLine]]) -> tuple[list[list[TextLine]], bool]
             and not numeric_column
             and any(any(prose(cell) for cell in row) for row in evidence)
         )
-        if len(evidence) < 2 or prose_columns or (not header and not (columns >= 3 and numeric_column)):
+        if (
+            len(evidence) < 2
+            or prose_columns
+            or (not header and not (columns >= 3 and numeric_column))
+        ):
             output.append(original)
             start += 1
             continue
-        scalar_columns = [all(_numeric_cell(row[column]) for row in evidence) for column in range(columns)]
+        scalar_columns = [
+            all(_numeric_cell(row[column]) for row in evidence) for column in range(columns)
+        ]
         row_spacing = min(
             row[0].y - (evidence[index - 1][0].y if index else seed[0].y)
             for index, row in enumerate(evidence)
@@ -603,7 +616,9 @@ def _table_rows(rows: list[list[TextLine]]) -> tuple[list[list[TextLine]], bool]
             output.append(original)
             start += 1
             continue
-        runs = [run for row in logical_rows for cell in row if cell is not None for run in cell.runs]
+        runs = [
+            run for row in logical_rows for cell in row if cell is not None for run in cell.runs
+        ]
         rtl = _mostly_rtl(runs)
         table = TextTable(
             rows=[list(reversed(row)) for row in logical_rows] if rtl else logical_rows,
@@ -682,7 +697,10 @@ def _whitespace_gaps(lines: list[TextLine], axis: str) -> list[tuple[float, floa
         intervals = [(line.x, line.right) for line in lines]
     else:
         intervals = [
-            (line.y - line.size * 0.8, line.bottom if line.bottom is not None else line.y + line.size * 0.2)
+            (
+                line.y - line.size * 0.8,
+                line.bottom if line.bottom is not None else line.y + line.size * 0.2,
+            )
             for line in lines
         ]
     intervals.sort(key=lambda interval: interval[0])
@@ -719,9 +737,11 @@ def _reading_order(lines: list[TextLine], depth: int = 0) -> tuple[list[TextLine
         after = [line for line in lines if (line.x if axis == "x" else line.y) >= cut]
         first, first_complex = _reading_order(before, depth + 1)
         second, second_complex = _reading_order(after, depth + 1)
-        rtl = axis == "x" and sum(
-            1 for line in lines for run in line.runs if run.rtl
-        ) > sum(len(line.runs) for line in lines) / 2
+        rtl = (
+            axis == "x"
+            and sum(1 for line in lines for run in line.runs if run.rtl)
+            > sum(len(line.runs) for line in lines) / 2
+        )
         ordered = [*second, *first] if rtl else [*first, *second]
         return ordered, axis == "x" or first_complex or second_complex
 
@@ -835,7 +855,9 @@ class _Group:
     bold: bool
 
 
-def _render_line(line: TextLine, skip: int = 0, keep_bold: bool = True, table_cell: bool = False) -> str:
+def _render_line(
+    line: TextLine, skip: int = 0, keep_bold: bool = True, table_cell: bool = False
+) -> str:
     """Runs as Markdown; neighbouring runs of one link become one link."""
     groups: list[_Group] = []
     for index, run in enumerate(line.runs):
@@ -1107,10 +1129,16 @@ def pages_to_markdown(
                 and not all(run.bold for run in line.runs)
             )
             join_paragraph = (
-                blocks and kind == "paragraph" and next_kind == "paragraph" and close and not standalone_bold
+                blocks
+                and kind == "paragraph"
+                and next_kind == "paragraph"
+                and close
+                and not standalone_bold
             )
             join_row = blocks and kind == "row" and next_kind == "row" and close
-            join_field = blocks and kind == "field" and next_kind in ("field", "paragraph") and close
+            join_field = (
+                blocks and kind == "field" and next_kind in ("field", "paragraph") and close
+            )
             field_break = next_kind == "field" or empty_field
             if join_paragraph:
                 blocks[-1] += f" {text}"

@@ -70,9 +70,7 @@ class CoreSummaryTests(unittest.TestCase):
         )
 
     def test_counts_above_one_are_plural_and_use_thousands_separators(self) -> None:
-        rows = json.dumps(
-            [{"n": i, "b": i % 2 == 0, "e": None, "t": "x"} for i in range(1204)]
-        )
+        rows = json.dumps([{"n": i, "b": i % 2 == 0, "e": None, "t": "x"} for i in range(1204)])
 
         self.assertEqual(
             summary_of("json", rows),
@@ -137,9 +135,7 @@ class CoreSummaryTests(unittest.TestCase):
             ]
         )
 
-        self.assertEqual(
-            summary_of("json", data), "1 sheet, 1 row; 1 number cell, 3 text cells"
-        )
+        self.assertEqual(summary_of("json", data), "1 sheet, 1 row; 1 number cell, 3 text cells")
 
     def test_nested_objects_count_by_the_values_inside_them(self) -> None:
         data = '[{"id": 1, "user": {"name": "Ann", "age": 30, "admin": false}}]'
@@ -152,9 +148,7 @@ class CoreSummaryTests(unittest.TestCase):
     def test_an_int_too_long_for_excel_counts_as_text(self) -> None:
         data = '[{"ok": 999999999999999, "big": 1234567890123456789, "neg": -1234567890123456}]'
 
-        self.assertEqual(
-            summary_of("json", data), "1 sheet, 1 row; 1 number cell, 2 text cells"
-        )
+        self.assertEqual(summary_of("json", data), "1 sheet, 1 row; 1 number cell, 2 text cells")
 
     def test_the_counts_are_summed_across_every_sheet(self) -> None:
         data = json.dumps(
@@ -210,7 +204,9 @@ class CoreSummaryTests(unittest.TestCase):
         )
 
     def test_other_targets_have_the_summaries_they_had(self) -> None:
-        data = '[{"a": 1, "b": true, "c": null, "d": "x"}, {"a": 2, "b": false, "c": null, "d": "y"}]'
+        data = (
+            '[{"a": 1, "b": true, "c": null, "d": "x"}, {"a": 2, "b": false, "c": null, "d": "y"}]'
+        )
         for target, expected in (
             ("csv", "2 rows"),
             ("jsonl", "2 lines"),
@@ -236,9 +232,7 @@ class CliLineTests(unittest.TestCase):
         old = os.getcwd()
         os.chdir(self.folder)
         self.addCleanup(os.chdir, old)
-        config = mock.patch.dict(
-            os.environ, {"JZR_CONFIG_DIR": str(self.folder / ".config")}
-        )
+        config = mock.patch.dict(os.environ, {"JZR_CONFIG_DIR": str(self.folder / ".config")})
         config.start()
         self.addCleanup(config.stop)
 
@@ -248,9 +242,7 @@ class CliLineTests(unittest.TestCase):
     def test_the_wrote_line_has_the_counts_between_the_rows_and_the_size(self) -> None:
         lines = ["id,qty,name,region"]
         lines += [f"{i},{i * 2},item {i},north" for i in range(40)]
-        (self.folder / "sales.csv").write_text(
-            "\n".join(lines) + "\n", encoding="utf-8"
-        )
+        (self.folder / "sales.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
         result = self.convert("sales.csv", "--types", "-o", "sales.xlsx")
 
@@ -279,9 +271,7 @@ class CliLineTests(unittest.TestCase):
 
     def test_json_with_every_kind_and_a_long_number(self) -> None:
         (self.folder / "d.json").write_text(
-            json.dumps(
-                [{"n": 1, "b": True, "e": None, "t": "x", "big": 12345678901234567890}]
-            ),
+            json.dumps([{"n": 1, "b": True, "e": None, "t": "x", "big": 12345678901234567890}]),
             encoding="utf-8",
         )
 
@@ -294,9 +284,7 @@ class CliLineTests(unittest.TestCase):
             "wrote d.xlsx (1 sheet, 1 row; 1 number cell, 1 true/false cell, 1 empty cell, "
             f"2 text cells, {size_text('d.xlsx')})",
         )
-        self.assertTrue(
-            lines[1].startswith("note: numbers with more than 15 digits"), lines
-        )
+        self.assertTrue(lines[1].startswith("note: numbers with more than 15 digits"), lines)
 
     def test_other_targets_wrote_lines_are_unchanged(self) -> None:
         (self.folder / "d.json").write_text('[{"a": 1, "b": true}]', encoding="utf-8")
@@ -304,9 +292,7 @@ class CliLineTests(unittest.TestCase):
         result = self.convert("d.json", "-o", "d.csv")
 
         self.assertEqual(result.exit_code, 0, result.output)
-        self.assertEqual(
-            result.stderr.splitlines(), [f"wrote d.csv (1 row, {size_text('d.csv')})"]
-        )
+        self.assertEqual(result.stderr.splitlines(), [f"wrote d.csv (1 row, {size_text('d.csv')})"])
 
 
 if __name__ == "__main__":

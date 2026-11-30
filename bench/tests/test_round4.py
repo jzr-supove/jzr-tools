@@ -56,7 +56,10 @@ PARTIAL_KEYS = {
     "cacheCreationEphemeral5mInputTokens",
     "cacheCreationEphemeral1hInputTokens",
 }
-PLAIN_PARTIAL_KEYS = PARTIAL_KEYS - {"cacheCreationEphemeral5mInputTokens", "cacheCreationEphemeral1hInputTokens"}
+PLAIN_PARTIAL_KEYS = PARTIAL_KEYS - {
+    "cacheCreationEphemeral5mInputTokens",
+    "cacheCreationEphemeral1hInputTokens",
+}
 MODEL = uf.MODEL  # "claude-sonnet-5-5", the model of the fixtures' init event and assistant events
 
 
@@ -84,7 +87,11 @@ def assistant_for(message_id: str, tokens: dict[str, int], **kwargs: Any) -> dic
 
 def words_at(wrapper: list[str], *words: str) -> list[int]:
     """The positions where the words occur next to each other, in this order."""
-    return [i for i in range(len(wrapper) - len(words) + 1) if wrapper[i : i + len(words)] == list(words)]
+    return [
+        i
+        for i in range(len(wrapper) - len(words) + 1)
+        if wrapper[i : i + len(words)] == list(words)
+    ]
 
 
 class PidNamespaceWrapperTest(unittest.TestCase):
@@ -111,8 +118,12 @@ class PidNamespaceWrapperTest(unittest.TestCase):
                     machine = wrapper.index("--dev-bind")
                     done = wrapper.index("--die-with-parent")
                     for word in ("--unshare-pid", "--proc"):
-                        self.assertGreater(wrapper.index(word), machine, f"{word} must follow the --dev-bind of /")
-                        self.assertLess(wrapper.index(word), done, f"{word} must come before --die-with-parent")
+                        self.assertGreater(
+                            wrapper.index(word), machine, f"{word} must follow the --dev-bind of /"
+                        )
+                        self.assertLess(
+                            wrapper.index(word), done, f"{word} must come before --die-with-parent"
+                        )
 
     def test_the_rest_of_the_wrapper_is_what_it_was(self) -> None:
         wrapper = self.wrapper("/var/tmp/wab12cd34")
@@ -128,7 +139,9 @@ class PipCacheWrapperTest(unittest.TestCase):
     EXTRA = PidNamespaceWrapperTest.EXTRA
     CACHE = Path("/var/tmp/shared cache/pip")  # a space: the path is one word of the wrapper
 
-    def wrapper(self, root: str, extra: list[str] | None = None, cache: Path | None = None) -> list[str]:
+    def wrapper(
+        self, root: str, extra: list[str] | None = None, cache: Path | None = None
+    ) -> list[str]:
         sandbox = Sandbox.at(Path(root))
         return arms.private_tmp_wrapper(ta.FAKE_BWRAP, sandbox, extra or (), pip_cache=cache)
 
@@ -138,7 +151,9 @@ class PipCacheWrapperTest(unittest.TestCase):
                 wrapper = self.wrapper(root, cache=self.CACHE)
                 home = Sandbox.at(Path(root)).home
                 self.assertIn((str(self.CACHE), f"{home}/.cache/pip"), ta.bind_pairs(wrapper))
-                self.assertEqual(len(words_at(wrapper, "--bind", str(self.CACHE), f"{home}/.cache/pip")), 1)
+                self.assertEqual(
+                    len(words_at(wrapper, "--bind", str(self.CACHE), f"{home}/.cache/pip")), 1
+                )
                 self.assertNotIn("--ro-bind", wrapper)
 
     def test_it_comes_before_the_extra_arguments_and_before_die_with_parent(self) -> None:
@@ -151,7 +166,9 @@ class PipCacheWrapperTest(unittest.TestCase):
                 self.assertLess(at + 2, wrapper.index("--die-with-parent"))
                 self.assertGreater(at, wrapper.index("--dev-bind"))
                 start = wrapper.index("--overlay-src")
-                self.assertEqual(wrapper[start : start + len(self.EXTRA)], self.EXTRA, "extra comes as it is")
+                self.assertEqual(
+                    wrapper[start : start + len(self.EXTRA)], self.EXTRA, "extra comes as it is"
+                )
 
     def test_the_other_binds_are_still_there(self) -> None:
         wrapper = self.wrapper("/tmp/wab12cd34", cache=self.CACHE)
@@ -165,11 +182,18 @@ class PipCacheWrapperTest(unittest.TestCase):
             for extra in (None, self.EXTRA):
                 with self.subTest(root=root, extra=bool(extra)):
                     wrapper = self.wrapper(root, extra)
-                    self.assertFalse([d for _, d in ta.bind_pairs(wrapper) if d.endswith(".cache/pip")])
-                    self.assertFalse([w for w in wrapper if "shared cache" in w or w.endswith("/.cache")])
+                    self.assertFalse(
+                        [d for _, d in ta.bind_pairs(wrapper) if d.endswith(".cache/pip")]
+                    )
+                    self.assertFalse(
+                        [w for w in wrapper if "shared cache" in w or w.endswith("/.cache")]
+                    )
                     self.assertEqual(wrapper, self.wrapper(root, extra, None))
                     self.assertEqual(
-                        wrapper, arms.private_tmp_wrapper(ta.FAKE_BWRAP, Sandbox.at(Path(root)), extra or ())
+                        wrapper,
+                        arms.private_tmp_wrapper(
+                            ta.FAKE_BWRAP, Sandbox.at(Path(root)), extra or ()
+                        ),
                     )
 
     def test_only_the_pip_bind_and_nothing_else_differs_from_the_wrapper_without_it(self) -> None:
@@ -208,7 +232,14 @@ class PrepareArmPipCacheTest(ta.ArmTestCase):
         if bare:
             extra["bare"] = self.machine
         return prepare_arm(
-            arm, root, self.source, self.auth, model="sonnet", max_turns=30, system_path=self.system_path, **extra
+            arm,
+            root,
+            self.source,
+            self.auth,
+            model="sonnet",
+            max_turns=30,
+            system_path=self.system_path,
+            **extra,
         )
 
     def bind_of(self, setup: arms.ArmSetup) -> list[str]:
@@ -255,8 +286,12 @@ class PrepareArmPipCacheTest(ta.ArmTestCase):
         for arm in ARMS:
             with self.subTest(arm=arm):
                 setup = self.prepare_with(arm, cache=None)
-                self.assertEqual(setup.wrapper, arms.private_tmp_wrapper(ta.FAKE_BWRAP, setup.sandbox))
-                self.assertFalse([d for _, d in ta.bind_pairs(setup.wrapper) if d.endswith(".cache/pip")])
+                self.assertEqual(
+                    setup.wrapper, arms.private_tmp_wrapper(ta.FAKE_BWRAP, setup.sandbox)
+                )
+                self.assertFalse(
+                    [d for _, d in ta.bind_pairs(setup.wrapper) if d.endswith(".cache/pip")]
+                )
 
     def test_the_environment_and_the_claude_arguments_do_not_depend_on_the_cache(self) -> None:
         for arm in ARMS:
@@ -327,7 +362,9 @@ class RealPidNamespaceTest(tpt.RealBwrapCase):
     def test_nothing_started_by_a_run_that_ends_normally_is_alive_afterwards(self) -> None:
         self.check_nothing_survives(finish=True)
 
-    def test_nothing_started_by_a_run_that_hangs_until_the_timeout_is_alive_afterwards(self) -> None:
+    def test_nothing_started_by_a_run_that_hangs_until_the_timeout_is_alive_afterwards(
+        self,
+    ) -> None:
         self.check_nothing_survives(finish=False)
 
     def test_the_sleeps_really_are_alive_while_the_run_lasts(self) -> None:
@@ -352,7 +389,9 @@ class RealPidNamespaceTest(tpt.RealBwrapCase):
         finally:
             watcher.join()
         self.assertIs(record["timed_out"], True)
-        self.assertEqual(set(seen), set(tokens), "the three sleeps were never all alive on the machine at once")
+        self.assertEqual(
+            set(seen), set(tokens), "the three sleeps were never all alive on the machine at once"
+        )
 
     def test_inside_the_wrapper_only_the_runs_own_processes_exist(self) -> None:
         outsider = subprocess.Popen(["/usr/bin/sleep", self.token()], stdin=subprocess.DEVNULL)
@@ -367,7 +406,9 @@ class RealPidNamespaceTest(tpt.RealBwrapCase):
         record, _ = self.run_private(claude, tpt.OUTSIDE_TMP)
         self.assertIs(record["passed"], True, record)
 
-        inside = sorted(int(name) for name in self.recorded("proc_listing.txt").split() if name.isdigit())
+        inside = sorted(
+            int(name) for name in self.recorded("proc_listing.txt").split() if name.isdigit()
+        )
         self.assertIn(1, inside)
         self.assertLess(len(inside), 30, f"the run sees {len(inside)} processes: {inside}")
         self.assertLess(max(inside), 200, f"pids of the machine are visible: {inside}")
@@ -378,7 +419,9 @@ class RealPidNamespaceTest(tpt.RealBwrapCase):
         ):
             self.assertNotIn(pid, inside, f"{name} (pid {pid}) is visible inside the run")
         self.assertIn(
-            "bwrap", self.recorded("pid1.txt"), "pid 1 of the run must be the wrapper's, not the machine's init"
+            "bwrap",
+            self.recorded("pid1.txt"),
+            "pid 1 of the run must be the wrapper's, not the machine's init",
         )
         if (self.rec / "ps.txt").exists():
             listed = sorted(int(word) for word in self.recorded("ps.txt").split())
@@ -412,7 +455,9 @@ class RealPipCacheTest(tpt.RealBwrapCase):
     def test_the_folder_is_writable_inside_and_what_is_written_is_on_the_machine(self) -> None:
         cache = self.new_cache()
         marker = self.new_marker()
-        record, _ = self.run_private(self.writing_claude(marker, "from-first"), tpt.OUTSIDE_TMP, pip_cache=cache)
+        record, _ = self.run_private(
+            self.writing_claude(marker, "from-first"), tpt.OUTSIDE_TMP, pip_cache=cache
+        )
         self.assertIs(record["passed"], True, record)
         self.assertEqual(self.recorded("is_dir.txt").strip(), "dir")
         self.assertEqual(self.recorded("writable.txt").strip(), "writable")
@@ -430,10 +475,18 @@ class RealPipCacheTest(tpt.RealBwrapCase):
         )
         self.assertIs(record["passed"], True, record)
 
-        self.assertEqual(self.recorded("from_first.txt"), "from-first\n", "the second run did not see the first's file")
+        self.assertEqual(
+            self.recorded("from_first.txt"),
+            "from-first\n",
+            "the second run did not see the first's file",
+        )
         self.assertIn("from-first", self.recorded("cache_listing.txt").split())
         self.assertEqual(sorted(p.name for p in cache.iterdir()), ["from-first", "from-second"])
-        self.assertNotIn(first_marker, self.recorded("tmp_listing.txt").split(), "/tmp is not shared, the cache is")
+        self.assertNotIn(
+            first_marker,
+            self.recorded("tmp_listing.txt").split(),
+            "/tmp is not shared, the cache is",
+        )
         self.assertTrue((first.sandbox.tmp / first_marker).exists())
         self.assertFalse((first.sandbox.tmp / second_marker).exists())
         self.assertTrue((second.sandbox.tmp / second_marker).exists())
@@ -471,7 +524,9 @@ class RealPipCacheRunAllTest(tpt.RealBwrapCase, tr.RunAllCase):
         self.assertTrue(self.pip_cache.is_dir())
         self.assertEqual(self.recorded("entries_seen.txt").split(), ["0", "1"])
         self.assertEqual(sorted(p.name for p in self.pip_cache.iterdir()), ["entry-0", "entry-1"])
-        self.assertEqual(list(self.sandboxes.iterdir()), [], "the sandboxes are removed; the cache is not theirs")
+        self.assertEqual(
+            list(self.sandboxes.iterdir()), [], "the sandboxes are removed; the cache is not theirs"
+        )
 
 
 # -- 3. run_all: the cache and its warm-up ----------------------------------------------------------
@@ -513,7 +568,9 @@ class RunAllPipCacheTest(tr.RunAllCase):
                 self.assertLess(command.index("--unshare-pid"), command.index("--die-with-parent"))
                 self.assertEqual(len(words_at(command, "--proc", "/proc")), 1)
 
-    def test_the_folder_is_made_when_it_is_missing_and_exists_when_the_first_run_starts(self) -> None:
+    def test_the_folder_is_made_when_it_is_missing_and_exists_when_the_first_run_starts(
+        self,
+    ) -> None:
         claude = self.fake_claude(
             'if [ "$1" != "-p" ]; then echo "9.9.9 (fake claude)"; exit 0; fi\n'
             f"if [ -d '{self.pip_cache}' ]; then echo yes > \"$REC/cache_existed.txt\"; fi\n"
@@ -530,7 +587,9 @@ class RunAllPipCacheTest(tr.RunAllCase):
         (self.pip_cache / "http-v2").write_text("a package an earlier invocation fetched\n")
         code, output, _ = self.run_private(arm_list="baseline")
         self.assertEqual(code, 0, output)
-        self.assertEqual((self.pip_cache / "http-v2").read_text(), "a package an earlier invocation fetched\n")
+        self.assertEqual(
+            (self.pip_cache / "http-v2").read_text(), "a package an earlier invocation fetched\n"
+        )
 
     def test_the_cache_is_also_given_to_the_mcp_arm(self) -> None:
         code, output, out = self.run_private(arm_list="mcp")
@@ -540,13 +599,21 @@ class RunAllPipCacheTest(tr.RunAllCase):
         [record] = self.records(out)
         [command] = self.bwrap_commands()
         self.assertEqual(
-            len(words_at(command, "--bind", str(self.pip_cache), f"{record['sandbox']}/home/.cache/pip")), 1
+            len(
+                words_at(
+                    command, "--bind", str(self.pip_cache), f"{record['sandbox']}/home/.cache/pip"
+                )
+            ),
+            1,
         )
 
     def test_shared_tmp_has_no_wrapper_and_no_cache_bind(self) -> None:
         folder = self.fake_bwrap_folder()
         code, output, out = self.run_all_with(
-            "--shared-tmp", "--keep-sandboxes", claude=self.good_claude(), path=self.path_with(folder)
+            "--shared-tmp",
+            "--keep-sandboxes",
+            claude=self.good_claude(),
+            path=self.path_with(folder),
         )
         self.assertEqual(code, 0, output)
         self.assertEqual(self.bwrap_calls(), [])
@@ -592,7 +659,9 @@ class RunAllWarmUpTest(tr.RunAllCase):
         self.addCleanup(patcher.stop)
         return mocked
 
-    def run_bare(self, *argv: str, arm_list: str = "baseline", bare: str = "baseline") -> tuple[int, str, str, Path]:
+    def run_bare(
+        self, *argv: str, arm_list: str = "baseline", bare: str = "baseline"
+    ) -> tuple[int, str, str, Path]:
         return self.run_all_streams(
             "--arms", arm_list, "--bare-arms", bare, "--keep-sandboxes", *argv,
             claude=self.marking_claude(), path=self.path_with(self.bwrap_folder),
@@ -608,7 +677,9 @@ class RunAllWarmUpTest(tr.RunAllCase):
         self.assertEqual(code, 0, stdout + stderr)
         self.assertEqual(len(self.records(out)), 6)
         self.assertEqual(warm.call_count, 1)
-        self.assertEqual(self.started_when_warmed, [False], "the first run had started before the warm-up")
+        self.assertEqual(
+            self.started_when_warmed, [False], "the first run had started before the warm-up"
+        )
 
     def test_it_is_given_the_cache_the_runs_use(self) -> None:
         warm = self.warm_with()
@@ -627,7 +698,9 @@ class RunAllWarmUpTest(tr.RunAllCase):
         for arm_list, bare in (("", "baseline"), ("baseline", "skill")):
             with self.subTest(arms=arm_list, bare=bare):
                 warm = self.warm_with()
-                with mock.patch.object(runner_module, "ensure_jzr_ffmpeg", return_value=self.tmp / "ffmpeg"):
+                with mock.patch.object(
+                    runner_module, "ensure_jzr_ffmpeg", return_value=self.tmp / "ffmpeg"
+                ):
                     code, stdout, stderr, _ = self.run_bare(arm_list=arm_list, bare=bare)
                 self.assertEqual(code, 0, stdout + stderr)
                 self.assertEqual(warm.call_count, 1)
@@ -636,7 +709,10 @@ class RunAllWarmUpTest(tr.RunAllCase):
     def test_it_is_not_called_when_no_arm_runs_on_the_bare_machine(self) -> None:
         warm = self.warm_with()
         code, output, _ = self.run_all_with(
-            "--arms", "baseline,skill", claude=self.marking_claude(), path=self.path_with(self.bwrap_folder)
+            "--arms",
+            "baseline,skill",
+            claude=self.marking_claude(),
+            path=self.path_with(self.bwrap_folder),
         )
         self.assertEqual(code, 0, output)
         warm.assert_not_called()
@@ -686,7 +762,9 @@ class WarmConstantsTest(unittest.TestCase):
     def test_the_bare_baseline_packages_are_the_six_it_was_seen_to_install(self) -> None:
         packages = runner_module.BARE_WARM_PACKAGES
         self.assertIsInstance(packages, tuple)
-        self.assertCountEqual(packages, ["imageio-ffmpeg", "pillow", "pillow-heif", "pypdf", "openpyxl", "mutagen"])
+        self.assertCountEqual(
+            packages, ["imageio-ffmpeg", "pillow", "pillow-heif", "pypdf", "openpyxl", "mutagen"]
+        )
         self.assertEqual(len(set(packages)), len(packages))
 
 
@@ -694,7 +772,9 @@ class WarmPipCacheTest(unittest.TestCase):
     """warm_pip_cache with a fake `python3` on a fake system path: it records its calls and fakes what pip does."""
 
     def setUp(self) -> None:
-        self._tmp = tempfile.TemporaryDirectory(dir="/var/tmp" if os.access("/var/tmp", os.W_OK) else None)
+        self._tmp = tempfile.TemporaryDirectory(
+            dir="/var/tmp" if os.access("/var/tmp", os.W_OK) else None
+        )
         self.addCleanup(self._tmp.cleanup)
         self.tmp = Path(self._tmp.name).resolve()
         self.rec = self.tmp / "rec"
@@ -769,16 +849,24 @@ class WarmPipCacheTest(unittest.TestCase):
         self.assertIsNone(self.warm(self.fake_python()))
         for call in self.calls():
             self.assertEqual(call["cache"], str(self.cache))
-        self.assertTrue((self.cache / "http" / "entry").exists(), "what pip cached must stay in the cache")
+        self.assertTrue(
+            (self.cache / "http" / "entry").exists(), "what pip cached must stay in the cache"
+        )
 
     def test_the_downloads_go_to_a_throwaway_folder_that_is_gone_afterwards(self) -> None:
         self.assertIsNone(self.warm(self.fake_python()))
         for call in self.calls():
             target = Path(call["dest"] or call["cwd"])
-            self.assertNotEqual(target, Path.cwd(), "pip must not download into the caller's folder")
-            self.assertFalse(target == self.cache or self.cache in target.parents, "not into the cache itself")
+            self.assertNotEqual(
+                target, Path.cwd(), "pip must not download into the caller's folder"
+            )
+            self.assertFalse(
+                target == self.cache or self.cache in target.parents, "not into the cache itself"
+            )
             self.assertFalse(target.exists(), f"{target} was left behind")
-        self.assertEqual([p.name for p in self.cache.rglob("*.whl")], [], "the packages themselves are not kept")
+        self.assertEqual(
+            [p.name for p in self.cache.rglob("*.whl")], [], "the packages themselves are not kept"
+        )
         self.assertEqual([p.name for p in Path.cwd().glob("package-*.whl")], [])
 
     def test_a_failing_pip_is_a_problem_text_and_the_folder_is_still_gone(self) -> None:
@@ -818,7 +906,9 @@ class WarmPipCacheTest(unittest.TestCase):
             self.assertGreater(timeout, 0)
 
         def hang(*args: Any, **kwargs: Any) -> Any:
-            raise subprocess.TimeoutExpired(args[0] if args else "pip", kwargs.get("timeout") or 1800)
+            raise subprocess.TimeoutExpired(
+                args[0] if args else "pip", kwargs.get("timeout") or 1800
+            )
 
         with mock.patch.object(runner_module.subprocess, "run", side_effect=hang):
             problem = self.warm(system_path)
@@ -860,7 +950,9 @@ class PartialUsageTest(unittest.TestCase):
         self.assertEqual(set(entry), PARTIAL_KEYS)
         self.assertNotIn("costUSD", entry)
 
-    def test_the_ephemeral_keys_only_when_the_usage_has_a_cache_creation_object_with_them(self) -> None:
+    def test_the_ephemeral_keys_only_when_the_usage_has_a_cache_creation_object_with_them(
+        self,
+    ) -> None:
         plain = self.usage(fx.assistant_usage_event("msg_1", ephemeral=None))
         self.assertEqual(set(plain[MODEL]), PLAIN_PARTIAL_KEYS)
         self.assertEqual(plain[MODEL]["cacheCreationInputTokens"], 5777)
@@ -869,7 +961,9 @@ class PartialUsageTest(unittest.TestCase):
         self.assertEqual(set(self.usage(event)[MODEL]), PLAIN_PARTIAL_KEYS)
 
     def test_the_ephemeral_split_is_the_streams_not_derived(self) -> None:
-        got = self.usage(fx.assistant_usage_event("msg_1", cache_creation=900, ephemeral=(400, 500)))
+        got = self.usage(
+            fx.assistant_usage_event("msg_1", cache_creation=900, ephemeral=(400, 500))
+        )
         self.assertEqual(got[MODEL]["cacheCreationEphemeral5mInputTokens"], 400)
         self.assertEqual(got[MODEL]["cacheCreationEphemeral1hInputTokens"], 500)
         self.assertEqual(got[MODEL]["cacheCreationInputTokens"], 900)
@@ -877,7 +971,9 @@ class PartialUsageTest(unittest.TestCase):
     def test_a_message_in_several_events_is_counted_once_with_its_last_usage(self) -> None:
         got = self.usage(
             fx.assistant_usage_event("msg_1", output_tokens=16, blocks=(fx.text_block("a"),)),
-            fx.assistant_usage_event("msg_1", output_tokens=57, blocks=(fx.tool_use("Read", file_path="a"),)),
+            fx.assistant_usage_event(
+                "msg_1", output_tokens=57, blocks=(fx.tool_use("Read", file_path="a"),)
+            ),
             fx.assistant_usage_event("msg_1", output_tokens=120, blocks=(fx.bash("ls"),)),
         )
         self.assertEqual(got[MODEL]["outputTokens"], 120)
@@ -896,11 +992,21 @@ class PartialUsageTest(unittest.TestCase):
     def test_different_messages_add_up(self) -> None:
         got = self.usage(
             fx.assistant_usage_event(
-                "msg_1", input_tokens=2, cache_creation=5777, cache_read=11837, output_tokens=16, ephemeral=(0, 5777)
+                "msg_1",
+                input_tokens=2,
+                cache_creation=5777,
+                cache_read=11837,
+                output_tokens=16,
+                ephemeral=(0, 5777),
             ),
             fx.user_tool_result("done"),
             fx.assistant_usage_event(
-                "msg_2", input_tokens=1, cache_creation=300, cache_read=17614, output_tokens=40, ephemeral=(100, 200)
+                "msg_2",
+                input_tokens=1,
+                cache_creation=300,
+                cache_read=17614,
+                output_tokens=40,
+                ephemeral=(100, 200),
             ),
         )
         self.assertEqual(
@@ -927,7 +1033,9 @@ class PartialUsageTest(unittest.TestCase):
     def test_each_model_has_its_own_entry(self) -> None:
         got = self.usage(
             fx.assistant_usage_event("msg_1", model="claude-sonnet-5-5", output_tokens=16),
-            fx.assistant_usage_event("msg_2", model="claude-haiku-4-5", output_tokens=7, input_tokens=9),
+            fx.assistant_usage_event(
+                "msg_2", model="claude-haiku-4-5", output_tokens=7, input_tokens=9
+            ),
             fx.assistant_usage_event("msg_3", model="claude-sonnet-5-5", output_tokens=4),
         )
         self.assertEqual(set(got), {"claude-sonnet-5-5", "claude-haiku-4-5"})
@@ -958,7 +1066,11 @@ class PartialUsageTest(unittest.TestCase):
         self.assertEqual(self.usage(anonymous), {})
 
     def test_without_assistant_events_it_is_an_empty_dict(self) -> None:
-        for events in ([], [fx.init_for_arm("baseline")], [fx.init_for_arm("baseline"), fx.user_tool_result("x")]):
+        for events in (
+            [],
+            [fx.init_for_arm("baseline")],
+            [fx.init_for_arm("baseline"), fx.user_tool_result("x")],
+        ):
             with self.subTest(events=len(events)):
                 self.assertEqual(self.usage(*events), {})
         self.assertEqual(parse_stream([]).partial_usage, {})
@@ -968,7 +1080,13 @@ class PartialUsageTest(unittest.TestCase):
         got = self.usage(
             fx.init_for_arm("baseline"),
             fx.assistant_usage_event("msg_1", output_tokens=16),
-            fx.result_event(text="ok", input_tokens=9000, cache_creation=9000, cache_read=9000, output_tokens=9000),
+            fx.result_event(
+                text="ok",
+                input_tokens=9000,
+                cache_creation=9000,
+                cache_read=9000,
+                output_tokens=9000,
+            ),
         )
         self.assertEqual(got[MODEL]["outputTokens"], 16)
         self.assertEqual(got[MODEL]["inputTokens"], 2)
@@ -978,7 +1096,11 @@ class PartialUsageTest(unittest.TestCase):
             fx.to_lines(
                 fx.init_for_arm("skill"),
                 fx.assistant_usage_event(
-                    "msg_1", blocks=(fx.tool_use("Skill", skill="jzr-media"), fx.bash("jzr video gif a.mp4"))
+                    "msg_1",
+                    blocks=(
+                        fx.tool_use("Skill", skill="jzr-media"),
+                        fx.bash("jzr video gif a.mp4"),
+                    ),
                 ),
             )
         )
@@ -1005,7 +1127,12 @@ class PartialUsageInRecordsTest(tr.RunnerCase):
             fx.assistant_usage_event("msg_1", output_tokens=16, blocks=(fx.bash("echo two"),)),
             fx.user_tool_result("one"),
             fx.assistant_usage_event(
-                "msg_2", input_tokens=1, cache_creation=100, cache_read=20000, output_tokens=1000, ephemeral=(100, 0)
+                "msg_2",
+                input_tokens=1,
+                cache_creation=100,
+                cache_read=20000,
+                output_tokens=1000,
+                ephemeral=(100, 0),
             ),
             *([fx.result_event(text="ok")] if finish else []),
         ]
@@ -1034,7 +1161,9 @@ class PartialUsageInRecordsTest(tr.RunnerCase):
         json.dumps(record)
 
     def test_a_run_whose_child_died_without_a_result_has_it_too(self) -> None:
-        body = f"/usr/bin/cat '{self.canned(*self.events(finish=False))}'\necho 'killed' >&2\nexit 137"
+        body = (
+            f"/usr/bin/cat '{self.canned(*self.events(finish=False))}'\necho 'killed' >&2\nexit 137"
+        )
         record, _ = self.run_it(self.fake_claude(body))
         self.assertIs(record["timed_out"], False)
         self.assertIn("no result event", record["error"])
@@ -1054,7 +1183,10 @@ class PartialUsageInRecordsTest(tr.RunnerCase):
         self.assertNotIn("partial_model_usage", record)
 
     def test_an_error_result_is_a_result_event_too(self) -> None:
-        events = [*self.events(finish=False), fx.result_event(text="Invalid API key", is_error=True, cost=0)]
+        events = [
+            *self.events(finish=False),
+            fx.result_event(text="Invalid API key", is_error=True, cost=0),
+        ]
         record, _ = self.run_it(self.printing_claude(*events))
         self.assertIs(record["passed"], False)
         self.assertNotIn("partial_model_usage", record)
@@ -1069,7 +1201,11 @@ class EstimateCostTest(unittest.TestCase):
     PRICES_1H = {MODEL: uf.PRICES_1H}
 
     def record(self, partial: Any = ..., **extra: Any) -> dict[str, Any]:
-        base: dict[str, Any] = {"run_id": "r01-gif-baseline", "total_cost_usd": None, "model_usage": {}}
+        base: dict[str, Any] = {
+            "run_id": "r01-gif-baseline",
+            "total_cost_usd": None,
+            "model_usage": {},
+        }
         if partial is not ...:
             base["partial_model_usage"] = partial
         return {**base, **extra}
@@ -1080,7 +1216,9 @@ class EstimateCostTest(unittest.TestCase):
                 tokens = uf.tokens_1h(row)
                 record = self.record({MODEL: partial_entry(tokens)})
                 self.assertAlmostEqual(
-                    runner_module.estimate_cost(record, self.PRICES_1H), uf.cost_of(tokens, uf.PRICES_1H), places=9
+                    runner_module.estimate_cost(record, self.PRICES_1H),
+                    uf.cost_of(tokens, uf.PRICES_1H),
+                    places=9,
                 )
 
     def test_a_zero_count_of_a_kind_without_a_price_costs_nothing(self) -> None:
@@ -1088,11 +1226,19 @@ class EstimateCostTest(unittest.TestCase):
         tokens = uf.tokens_1h((10, 3000, 20000, 100))
         self.assertEqual(tokens["cache_write_5m"], 0)
         self.assertNotIn("cache_write_5m", uf.PRICES_1H)
-        estimate = runner_module.estimate_cost(self.record({MODEL: partial_entry(tokens)}), self.PRICES_1H)
+        estimate = runner_module.estimate_cost(
+            self.record({MODEL: partial_entry(tokens)}), self.PRICES_1H
+        )
         self.assertIsNotNone(estimate)
 
     def test_the_five_minute_kind_is_priced_when_there_are_tokens_of_it(self) -> None:
-        tokens = {"input": 5, "cache_write_5m": 1000, "cache_write_1h": 2000, "cache_read": 10, "output": 7}
+        tokens = {
+            "input": 5,
+            "cache_write_5m": 1000,
+            "cache_write_1h": 2000,
+            "cache_read": 10,
+            "output": 7,
+        }
         prices = {MODEL: uf.PRICES_5M_1H}
         estimate = runner_module.estimate_cost(self.record({MODEL: partial_entry(tokens)}), prices)
         self.assertAlmostEqual(estimate, uf.cost_of(tokens, uf.PRICES_5M_1H), places=12)
@@ -1101,7 +1247,9 @@ class EstimateCostTest(unittest.TestCase):
         tokens = uf.tokens_plain(uf.ROWS_4[1])
         entry = partial_entry(tokens)
         self.assertEqual(set(entry), PLAIN_PARTIAL_KEYS)
-        estimate = runner_module.estimate_cost(self.record({MODEL: entry}), {MODEL: uf.PRICES_PLAIN})
+        estimate = runner_module.estimate_cost(
+            self.record({MODEL: entry}), {MODEL: uf.PRICES_PLAIN}
+        )
         self.assertAlmostEqual(estimate, uf.cost_of(tokens, uf.PRICES_PLAIN), places=12)
 
     def test_models_add_up_each_at_its_own_prices(self) -> None:
@@ -1112,7 +1260,9 @@ class EstimateCostTest(unittest.TestCase):
         self.assertAlmostEqual(runner_module.estimate_cost(record, prices), expected, places=12)
 
     def test_no_usage_is_none(self) -> None:
-        self.assertIsNone(runner_module.estimate_cost(self.record(), self.PRICES_1H))  # an old record: no key
+        self.assertIsNone(
+            runner_module.estimate_cost(self.record(), self.PRICES_1H)
+        )  # an old record: no key
         self.assertIsNone(runner_module.estimate_cost(self.record({}), self.PRICES_1H))
         self.assertIsNone(runner_module.estimate_cost(self.record(None), self.PRICES_1H))
 
@@ -1122,14 +1272,25 @@ class EstimateCostTest(unittest.TestCase):
 
     def test_no_prices_for_a_model_is_none_not_a_partial_sum(self) -> None:
         record = self.record(
-            {MODEL: partial_entry(uf.tokens_1h(ROW_FIRST)), uf.OTHER_MODEL: partial_entry(uf.tokens_1h(ROW_FIRST))}
+            {
+                MODEL: partial_entry(uf.tokens_1h(ROW_FIRST)),
+                uf.OTHER_MODEL: partial_entry(uf.tokens_1h(ROW_FIRST)),
+            }
         )
         self.assertIsNone(runner_module.estimate_cost(record, self.PRICES_1H))
         self.assertIsNone(runner_module.estimate_cost(record, {uf.OTHER_MODEL: uf.PRICES_1H}))
 
     def test_a_kind_with_tokens_and_no_price_is_none(self) -> None:
-        tokens = {"input": 5, "cache_write_5m": 1000, "cache_write_1h": 2000, "cache_read": 10, "output": 7}
-        self.assertIsNone(runner_module.estimate_cost(self.record({MODEL: partial_entry(tokens)}), self.PRICES_1H))
+        tokens = {
+            "input": 5,
+            "cache_write_5m": 1000,
+            "cache_write_1h": 2000,
+            "cache_read": 10,
+            "output": 7,
+        }
+        self.assertIsNone(
+            runner_module.estimate_cost(self.record({MODEL: partial_entry(tokens)}), self.PRICES_1H)
+        )
 
     def test_it_does_not_change_the_record(self) -> None:
         record = self.record({MODEL: partial_entry(uf.tokens_1h(ROW_FIRST))})
@@ -1146,7 +1307,13 @@ class RunAllTimeoutCostTest(tr.RunAllCase):
     then used HANG tokens, which the fitted prices price at HANG_COST. No bubblewrap is needed: --shared-tmp.
     """
 
-    HANG = {"input": 3, "cache_write_5m": 0, "cache_write_1h": 20000, "cache_read": 50000, "output": 2000}
+    HANG = {
+        "input": 3,
+        "cache_write_5m": 0,
+        "cache_write_1h": 20000,
+        "cache_read": 50000,
+        "output": 2000,
+    }
     HANG_COST = uf.cost_of(HANG, uf.PRICES_1H)  # 0.105006
     FINISHED = [uf.tokens_1h(row) for row in uf.ROWS_4[:4]]
     FINISHED_COSTS = [uf.cost_of(tokens, uf.PRICES_1H) for tokens in FINISHED]
@@ -1161,8 +1328,20 @@ class RunAllTimeoutCostTest(tr.RunAllCase):
 
     def hanging(self) -> list[dict[str, Any]]:
         """Two messages, the first in two events, adding up to HANG."""
-        first = {"input": 2, "cache_write_5m": 0, "cache_write_1h": 12000, "cache_read": 20000, "output": 1000}
-        second = {"input": 1, "cache_write_5m": 0, "cache_write_1h": 8000, "cache_read": 30000, "output": 1000}
+        first = {
+            "input": 2,
+            "cache_write_5m": 0,
+            "cache_write_1h": 12000,
+            "cache_read": 20000,
+            "output": 1000,
+        }
+        second = {
+            "input": 1,
+            "cache_write_5m": 0,
+            "cache_write_1h": 8000,
+            "cache_read": 30000,
+            "output": 1000,
+        }
         early = dict(first, output=10)
         assert {k: first[k] + second[k] for k in first} == self.HANG
         return [
@@ -1192,9 +1371,13 @@ class RunAllTimeoutCostTest(tr.RunAllCase):
     def starts(self) -> int:
         return int((self.rec / "count").read_text())
 
-    def run_scripted(self, runs: list[tuple[list[dict[str, Any]], bool]], *argv: str) -> tuple[int, str, Path]:
+    def run_scripted(
+        self, runs: list[tuple[list[dict[str, Any]], bool]], *argv: str
+    ) -> tuple[int, str, Path]:
         claude = self.scripted(runs)
-        return self.run_all_with("--shared-tmp", "--runs", str(len(runs)), "--timeout", "2", *argv, claude=claude)
+        return self.run_all_with(
+            "--shared-tmp", "--runs", str(len(runs)), "--timeout", "2", *argv, claude=claude
+        )
 
     def four_then_a_hang(self, *, then: int = 0) -> list[tuple[list[dict[str, Any]], bool]]:
         runs: list[tuple[list[dict[str, Any]], bool]] = [
@@ -1243,7 +1426,9 @@ class RunAllTimeoutCostTest(tr.RunAllCase):
         code, output, out = self.run_scripted(self.four_then_a_hang())
         self.assertEqual(code, 0, output)
         meta = self.meta(out)
-        self.assertAlmostEqual(meta["spent_usd"], sum(self.FINISHED_COSTS) + self.HANG_COST, places=5)
+        self.assertAlmostEqual(
+            meta["spent_usd"], sum(self.FINISHED_COSTS) + self.HANG_COST, places=5
+        )
         self.assertAlmostEqual(meta["spent_estimated_usd"], self.HANG_COST, places=5)
         self.assertIsNone(meta["stopped"])
 
@@ -1259,22 +1444,30 @@ class RunAllTimeoutCostTest(tr.RunAllCase):
         # 4 finished runs cost 0.0817; the hung one is estimated at 0.1050: 0.1867 is over the ceiling of 0.15
         self.assertLess(sum(self.FINISHED_COSTS), 0.15)
         self.assertGreater(sum(self.FINISHED_COSTS) + self.HANG_COST, 0.15)
-        code, output, out = self.run_scripted(self.four_then_a_hang(then=2), "--max-cost-usd", "0.15")
+        code, output, out = self.run_scripted(
+            self.four_then_a_hang(then=2), "--max-cost-usd", "0.15"
+        )
         self.assertEqual(code, 2, output)
         self.assertEqual(len(self.records(out)), 5, "the sixth run must not be started")
         self.assertEqual(self.starts(), 5)
         meta = self.meta(out)
         self.assertIn("cost ceiling", meta["stopped"])
         self.assertIn("5 runs", meta["stopped"])
-        self.assertAlmostEqual(meta["spent_usd"], sum(self.FINISHED_COSTS) + self.HANG_COST, places=5)
+        self.assertAlmostEqual(
+            meta["spent_usd"], sum(self.FINISHED_COSTS) + self.HANG_COST, places=5
+        )
 
     def test_without_the_ceiling_being_reached_the_runs_after_it_go_on(self) -> None:
-        code, output, out = self.run_scripted(self.four_then_a_hang(then=2), "--max-cost-usd", "0.25")
+        code, output, out = self.run_scripted(
+            self.four_then_a_hang(then=2), "--max-cost-usd", "0.25"
+        )
         self.assertEqual(code, 0, output)
         self.assertEqual(len(self.records(out)), 7)
         extra = [uf.cost_of(uf.tokens_1h(row), uf.PRICES_1H) for row in uf.ROWS_4[4:6]]
         self.assertAlmostEqual(
-            self.meta(out)["spent_usd"], sum(self.FINISHED_COSTS) + self.HANG_COST + sum(extra), places=5
+            self.meta(out)["spent_usd"],
+            sum(self.FINISHED_COSTS) + self.HANG_COST + sum(extra),
+            places=5,
         )
         self.assertAlmostEqual(self.meta(out)["spent_estimated_usd"], self.HANG_COST, places=5)
 
@@ -1294,7 +1487,11 @@ class RunAllTimeoutCostTest(tr.RunAllCase):
         self.assertIs(first["timed_out"], True)
         self.assertIsNone(first["total_cost_usd"])
         self.assertIsNone(first.get("estimated_cost_usd"))
-        self.assertEqual(first["partial_model_usage"][MODEL]["outputTokens"], 2000, "the usage is kept for the report")
+        self.assertEqual(
+            first["partial_model_usage"][MODEL]["outputTokens"],
+            2000,
+            "the usage is kept for the report",
+        )
         self.assertEqual(second["passed"], True)
         meta = self.meta(out)
         self.assertAlmostEqual(meta["spent_usd"], self.FINISHED_COSTS[0], places=6)
@@ -1321,7 +1518,8 @@ class RunAllTimeoutCostTest(tr.RunAllCase):
             f"${statistics.median([*self.FINISHED_COSTS, self.HANG_COST]):.4f}",
         )
         self.assertEqual(
-            r3.cell(text, "## hello", "baseline", "cost (passed)"), f"${statistics.median(self.FINISHED_COSTS):.4f}"
+            r3.cell(text, "## hello", "baseline", "cost (passed)"),
+            f"${statistics.median(self.FINISHED_COSTS):.4f}",
         )
         self.assertEqual(r3.cell(text, "## hello", "baseline", "passed / runs"), "4 / 5")
         self.assertRegex(text.split("##")[0], r"(?i)lower bound")
@@ -1349,7 +1547,9 @@ def unfinished(
     isolation_ok: bool = True,
 ) -> dict[str, Any]:
     """A run that timed out: no cost, no tokens, and what round 4 records for it."""
-    record = uf.usage_record({}, task=task, arm=arm, round=round, passed=False, isolation_ok=isolation_ok, cost=None)
+    record = uf.usage_record(
+        {}, task=task, arm=arm, round=round, passed=False, isolation_ok=isolation_ok, cost=None
+    )
     for key in (
         "input_tokens",
         "cache_creation_input_tokens",
@@ -1361,7 +1561,12 @@ def unfinished(
         record[key] = None
     record.update(timed_out=True, error="timed out after 600 s", model_usage={})
     if partial_k is not None:
-        tokens = {"input": partial_k, "cache_write": 2 * partial_k, "cache_read": 4 * partial_k, "output": partial_k}
+        tokens = {
+            "input": partial_k,
+            "cache_write": 2 * partial_k,
+            "cache_read": 4 * partial_k,
+            "output": partial_k,
+        }
         record["partial_model_usage"] = {MODEL: partial_entry(tokens)}
     if estimated is not None:
         record["estimated_cost_usd"] = estimated
@@ -1370,7 +1575,11 @@ def unfinished(
 
 class CostAllWithEstimatesTest(unittest.TestCase):
     def row(
-        self, records: list[dict[str, Any]], arm: str = "baseline", task: str = "gif", prices: Any = ...
+        self,
+        records: list[dict[str, Any]],
+        arm: str = "baseline",
+        task: str = "gif",
+        prices: Any = ...,
     ) -> dict[str, Any]:
         rows = summarize(records, SIMPLE_PRICES if prices is ... else prices)
         [found] = [r for r in rows if r["task"] == task and r["arm"] == arm]
@@ -1383,10 +1592,14 @@ class CostAllWithEstimatesTest(unittest.TestCase):
             unfinished("gif", "baseline", estimated=10.0),
         ]
         row = self.row(records)
-        self.assertEqual(row["median_cost_usd"], 3.0, "median of 1, 3 and 10; without the estimate it would be 2")
+        self.assertEqual(
+            row["median_cost_usd"], 3.0, "median of 1, 3 and 10; without the estimate it would be 2"
+        )
         self.assertEqual(row["runs"], 3)
 
-    def test_without_an_estimate_it_is_estimated_from_the_partial_usage_with_the_prices_of_the_summary(self) -> None:
+    def test_without_an_estimate_it_is_estimated_from_the_partial_usage_with_the_prices_of_the_summary(
+        self,
+    ) -> None:
         # k = 2 tokens-units cost 22 at SIMPLE prices (see report_round2)
         records = [
             finished("gif", "baseline", 1.0),
@@ -1394,7 +1607,11 @@ class CostAllWithEstimatesTest(unittest.TestCase):
             unfinished("gif", "baseline", partial_k=2),
         ]
         self.assertEqual(self.row(records)["median_cost_usd"], 5.0, "median of 1, 5 and 22")
-        self.assertEqual(self.row(records, prices={})["median_cost_usd"], 3.0, "no prices: nothing to estimate with")
+        self.assertEqual(
+            self.row(records, prices={})["median_cost_usd"],
+            3.0,
+            "no prices: nothing to estimate with",
+        )
 
     def test_the_fitted_prices_are_used_when_the_summary_is_given_none(self) -> None:
         fitted = uf.fit_records(task="gif", arm="baseline")
@@ -1404,7 +1621,9 @@ class CostAllWithEstimatesTest(unittest.TestCase):
         expected = uf.cost_of({**row_tokens, "output": 5000}, uf.PRICES_1H)
         costs = [r["total_cost_usd"] for r in fitted]
         [row] = [r for r in summarize([*fitted, partial]) if r["arm"] == "baseline"]
-        self.assertAlmostEqual(row["median_cost_usd"], statistics.median([*costs, expected]), places=9)
+        self.assertAlmostEqual(
+            row["median_cost_usd"], statistics.median([*costs, expected]), places=9
+        )
         self.assertNotAlmostEqual(row["median_cost_usd"], statistics.median(costs), places=6)
 
     def test_an_estimated_cost_wins_over_the_partial_usage(self) -> None:
@@ -1416,9 +1635,15 @@ class CostAllWithEstimatesTest(unittest.TestCase):
         self.assertEqual(self.row(records)["median_cost_usd"], 7.0, "not 9 (which 22 would give)")
 
     def test_a_run_with_nothing_to_go_by_stays_out_of_cost_all_as_before(self) -> None:
-        old_timeout = unfinished("gif", "baseline")  # no partial usage, no estimate: a record of an earlier round
+        old_timeout = unfinished(
+            "gif", "baseline"
+        )  # no partial usage, no estimate: a record of an earlier round
         self.assertNotIn("partial_model_usage", old_timeout)
-        records = [finished("gif", "baseline", 1.0), finished("gif", "baseline", 3.0, round=2), old_timeout]
+        records = [
+            finished("gif", "baseline", 1.0),
+            finished("gif", "baseline", 3.0, round=2),
+            old_timeout,
+        ]
         row = self.row(records)
         self.assertEqual(row["median_cost_usd"], 2.0)
         self.assertEqual(row["runs"], 3)
@@ -1480,19 +1705,30 @@ class CostPassedIsUntouchedTest(unittest.TestCase):
     def test_every_figure_but_the_runs_and_cost_all_is_the_same(self) -> None:
         plain = summarize(self.base(), SIMPLE_PRICES)
         counted = summarize(self.with_estimates(), SIMPLE_PRICES)
-        self.assertEqual([(r["task"], r["arm"]) for r in plain], [(r["task"], r["arm"]) for r in counted])
+        self.assertEqual(
+            [(r["task"], r["arm"]) for r in plain], [(r["task"], r["arm"]) for r in counted]
+        )
         self.assertGreater(sum(r["runs"] for r in counted), sum(r["runs"] for r in plain))
         for before, after in zip(plain, counted, strict=True):
             with self.subTest(task=after["task"], arm=after["arm"]):
-                self.assertEqual(set(self.OLD_KEYS) - set(before), set(), "OLD_KEYS must be keys of a row")
-                self.assertEqual({k: before[k] for k in self.OLD_KEYS}, {k: after[k] for k in self.OLD_KEYS})
+                self.assertEqual(
+                    set(self.OLD_KEYS) - set(before), set(), "OLD_KEYS must be keys of a row"
+                )
+                self.assertEqual(
+                    {k: before[k] for k in self.OLD_KEYS}, {k: after[k] for k in self.OLD_KEYS}
+                )
 
     def test_cost_all_does_change_where_there_is_an_estimate(self) -> None:
         plain = {(r["task"], r["arm"]): r for r in summarize(self.base(), SIMPLE_PRICES)}
-        counted = {(r["task"], r["arm"]): r for r in summarize(self.with_estimates(), SIMPLE_PRICES)}
+        counted = {
+            (r["task"], r["arm"]): r for r in summarize(self.with_estimates(), SIMPLE_PRICES)
+        }
         for key in (("gif", "skill"), ("gif", "baseline"), ("hello", "baseline")):
             self.assertNotEqual(plain[key]["median_cost_usd"], counted[key]["median_cost_usd"], key)
-        self.assertEqual(plain[("hello", "skill")]["median_cost_usd"], counted[("hello", "skill")]["median_cost_usd"])
+        self.assertEqual(
+            plain[("hello", "skill")]["median_cost_usd"],
+            counted[("hello", "skill")]["median_cost_usd"],
+        )
 
     def test_the_all_tasks_sums_are_the_same(self) -> None:
         plain = overall(summarize(self.base(), SIMPLE_PRICES))
@@ -1502,7 +1738,9 @@ class CostPassedIsUntouchedTest(unittest.TestCase):
 
     def test_the_rendered_all_tasks_table_and_the_passed_columns_are_the_same(self) -> None:
         plain = render_markdown(summarize(self.base(), SIMPLE_PRICES), None, SIMPLE_PRICES)
-        counted = render_markdown(summarize(self.with_estimates(), SIMPLE_PRICES), None, SIMPLE_PRICES)
+        counted = render_markdown(
+            summarize(self.with_estimates(), SIMPLE_PRICES), None, SIMPLE_PRICES
+        )
         self.assertEqual(r3.section(plain, "## All tasks"), r3.section(counted, "## All tasks"))
         for heading in ("## hello", "## gif"):
             for arm in ("baseline", "skill"):
@@ -1517,11 +1755,18 @@ class CostPassedIsUntouchedTest(unittest.TestCase):
                     "output $",
                 ):
                     with self.subTest(heading=heading, arm=arm, column=column):
-                        self.assertEqual(r3.cell(plain, heading, arm, column), r3.cell(counted, heading, arm, column))
+                        self.assertEqual(
+                            r3.cell(plain, heading, arm, column),
+                            r3.cell(counted, heading, arm, column),
+                        )
 
     def test_a_passed_run_never_borrows_an_estimate(self) -> None:
         records = [*self.base(), unfinished("gif", "skill", estimated=1000.0, round=3)]
-        [row] = [r for r in summarize(records, SIMPLE_PRICES) if r["task"] == "gif" and r["arm"] == "skill"]
+        [row] = [
+            r
+            for r in summarize(records, SIMPLE_PRICES)
+            if r["task"] == "gif" and r["arm"] == "skill"
+        ]
         self.assertEqual(row["median_cost_passed_usd"], 3.0)
         self.assertEqual((row["min_cost_passed_usd"], row["max_cost_passed_usd"]), (3.0, 3.0))
         self.assertEqual(row["passed"], 1)
@@ -1551,16 +1796,22 @@ class LowerBoundNoteTest(unittest.TestCase):
             finished("gif", "baseline", 2.0, round=2),
             unfinished("gif", "baseline"),
         ]
-        text = render_markdown(summarize(records, SIMPLE_PRICES), {"model": "sonnet"}, SIMPLE_PRICES)
+        text = render_markdown(
+            summarize(records, SIMPLE_PRICES), {"model": "sonnet"}, SIMPLE_PRICES
+        )
         self.assertNotRegex(text, r"(?i)lower bound")
 
     def test_it_is_not_in_the_summary_of_a_folder_without_unfinished_runs(self) -> None:
-        text = render_markdown(summarize([finished("gif", "baseline", 1.0)], SIMPLE_PRICES), None, SIMPLE_PRICES)
+        text = render_markdown(
+            summarize([finished("gif", "baseline", 1.0)], SIMPLE_PRICES), None, SIMPLE_PRICES
+        )
         self.assertNotRegex(text, r"(?i)lower bound")
 
 
 class FolderSummaryWithEstimatesTest(trc.FolderTestCase):
-    def test_write_summary_prices_a_partial_usage_with_the_prices_fitted_from_the_folder(self) -> None:
+    def test_write_summary_prices_a_partial_usage_with_the_prices_fitted_from_the_folder(
+        self,
+    ) -> None:
         fitted = uf.fit_records(task="gif", arm="baseline")
         tokens = uf.tokens_1h((4, 9000, 40000, 3000))
         hung = unfinished("gif", "baseline")
@@ -1571,7 +1822,9 @@ class FolderSummaryWithEstimatesTest(trc.FolderTestCase):
         expected = statistics.median([*costs, uf.cost_of(tokens, uf.PRICES_1H)])
         self.assertEqual(r3.cell(text, "## gif", "baseline", "cost (all)"), f"${expected:.4f}")
         self.assertNotEqual(
-            f"${expected:.4f}", f"${statistics.median(costs):.4f}", "the fixture must make a difference"
+            f"${expected:.4f}",
+            f"${statistics.median(costs):.4f}",
+            "the fixture must make a difference",
         )
         self.assertRegex(text, r"(?i)lower bound")
 
@@ -1579,7 +1832,9 @@ class FolderSummaryWithEstimatesTest(trc.FolderTestCase):
 # -- 7. several folders, per machine -----------------------------------------------------------------------
 
 
-def machine_run(task: str, arm: str, cost: float, machine: Any, *, round: int = 1, src: str = "") -> dict[str, Any]:
+def machine_run(
+    task: str, arm: str, cost: float, machine: Any, *, round: int = 1, src: str = ""
+) -> dict[str, Any]:
     record = trc.run(task, arm, cost, round=round, src=src)
     if machine is not None:  # None: an old record, without the key
         record["machine"] = machine
@@ -1592,14 +1847,22 @@ class CombinePerMachineTest(trc.FolderTestCase):
     def ids(self, records: list[dict]) -> list[tuple[str, str, str, str]]:
         return sorted((r.get("machine", "full"), r["task"], r["arm"], r["src"]) for r in records)
 
-    def test_the_full_runs_of_a_task_and_its_bare_runs_may_come_from_different_folders(self) -> None:
+    def test_the_full_runs_of_a_task_and_its_bare_runs_may_come_from_different_folders(
+        self,
+    ) -> None:
         a = self.folder(
             "20261126T131420Z",
-            [machine_run("gif", "baseline", 1.0, "full", src="a"), machine_run("gif", "skill", 1.1, "full", src="a")],
+            [
+                machine_run("gif", "baseline", 1.0, "full", src="a"),
+                machine_run("gif", "skill", 1.1, "full", src="a"),
+            ],
         )
         b = self.folder(
             "20261127T151425Z",
-            [machine_run("gif", "baseline", 2.0, "bare", src="b"), machine_run("gif", "skill", 2.1, "bare", src="b")],
+            [
+                machine_run("gif", "baseline", 2.0, "bare", src="b"),
+                machine_run("gif", "skill", 2.1, "bare", src="b"),
+            ],
         )
         records, sources = combine_records([a, b])
         self.assertEqual(
@@ -1613,7 +1876,9 @@ class CombinePerMachineTest(trc.FolderTestCase):
         )
         self.assertEqual(sources, {"gif": a.name, "gif, bare machine": b.name})
 
-    def test_a_later_folder_with_only_the_bare_runs_of_a_task_does_not_drop_the_earlier_full_runs(self) -> None:
+    def test_a_later_folder_with_only_the_bare_runs_of_a_task_does_not_drop_the_earlier_full_runs(
+        self,
+    ) -> None:
         a = self.folder(
             "20261126T131420Z",
             [
@@ -1636,10 +1901,15 @@ class CombinePerMachineTest(trc.FolderTestCase):
         )
         self.assertEqual(sources, {"hello": a.name, "gif": a.name, "gif, bare machine": b.name})
 
-    def test_the_last_folder_that_has_a_machine_and_task_gives_all_of_it_and_the_earlier_gives_none(self) -> None:
+    def test_the_last_folder_that_has_a_machine_and_task_gives_all_of_it_and_the_earlier_gives_none(
+        self,
+    ) -> None:
         a = self.folder(
             "a1",
-            [machine_run("gif", "baseline", 1.0, "bare", src="a"), machine_run("gif", "skill", 1.1, "bare", src="a")],
+            [
+                machine_run("gif", "baseline", 1.0, "bare", src="a"),
+                machine_run("gif", "skill", 1.1, "bare", src="a"),
+            ],
         )
         b = self.folder(
             "b1",
@@ -1649,7 +1919,9 @@ class CombinePerMachineTest(trc.FolderTestCase):
             ],
         )
         records, sources = combine_records([a, b])
-        self.assertEqual(self.ids(records), [("bare", "gif", "baseline", "b"), ("bare", "gif", "baseline", "b")])
+        self.assertEqual(
+            self.ids(records), [("bare", "gif", "baseline", "b"), ("bare", "gif", "baseline", "b")]
+        )
         self.assertEqual(sources, {"gif, bare machine": b.name})
 
     def test_the_order_of_the_folders_decides_per_machine(self) -> None:
@@ -1662,16 +1934,23 @@ class CombinePerMachineTest(trc.FolderTestCase):
         )
         b = self.folder("b2", [machine_run("gif", "baseline", 2.0, "full", src="b")])
         records, sources = combine_records([b, a])
-        self.assertEqual(self.ids(records), [("bare", "gif", "baseline", "a"), ("full", "gif", "baseline", "a")])
+        self.assertEqual(
+            self.ids(records), [("bare", "gif", "baseline", "a"), ("full", "gif", "baseline", "a")]
+        )
         self.assertEqual(sources, {"gif": a.name, "gif, bare machine": a.name})
         records, sources = combine_records([a, b])
-        self.assertEqual(self.ids(records), [("bare", "gif", "baseline", "a"), ("full", "gif", "baseline", "b")])
+        self.assertEqual(
+            self.ids(records), [("bare", "gif", "baseline", "a"), ("full", "gif", "baseline", "b")]
+        )
         self.assertEqual(sources, {"gif": b.name, "gif, bare machine": a.name})
 
     def test_old_records_without_a_machine_are_full_ones(self) -> None:
         a = self.folder(
             "old1",
-            [machine_run("gif", "baseline", 1.0, None, src="a"), machine_run("hello", "baseline", 0.5, None, src="a")],
+            [
+                machine_run("gif", "baseline", 1.0, None, src="a"),
+                machine_run("hello", "baseline", 0.5, None, src="a"),
+            ],
         )
         b = self.folder("new1", [machine_run("gif", "baseline", 2.0, "bare", src="b")])
         records, sources = combine_records([a, b])
@@ -1691,12 +1970,17 @@ class CombinePerMachineTest(trc.FolderTestCase):
     def test_a_folder_of_old_records_only_keeps_the_keys_there_have_always_been(self) -> None:
         a = self.folder(
             "old3",
-            [machine_run("gif", "baseline", 1.0, None, src="a"), machine_run("hello", "skill", 0.5, None, src="a")],
+            [
+                machine_run("gif", "baseline", 1.0, None, src="a"),
+                machine_run("hello", "skill", 0.5, None, src="a"),
+            ],
         )
         b = self.folder("old4", [machine_run("gif", "baseline", 2.0, None, src="b")])
         records, sources = combine_records([a, b])
         self.assertEqual(sources, {"hello": a.name, "gif": b.name})
-        self.assertFalse([k for r in records for k in r if k == "machine"], "records are returned as written")
+        self.assertFalse(
+            [k for r in records for k in r if k == "machine"], "records are returned as written"
+        )
         self.assertFalse([k for k in sources if "bare" in k])
 
     def test_both_machines_of_one_folder_stay_together(self) -> None:
@@ -1754,7 +2038,9 @@ class ReportSeveralFoldersPerMachineTest(trc.FolderTestCase):
         self.assertEqual(code, 0, err)
         self.assertEqual(r3.cell(out, "## gif", "baseline", "cost (passed)"), "$1.0000")
         self.assertEqual(r3.cell(out, "## gif", "skill", "cost (passed)"), "$1.1000")
-        self.assertEqual(r3.cell(out, "## gif, bare machine", "baseline", "cost (passed)"), "$2.0000")
+        self.assertEqual(
+            r3.cell(out, "## gif, bare machine", "baseline", "cost (passed)"), "$2.0000"
+        )
         self.assertEqual(r3.cell(out, "## gif, bare machine", "skill", "cost (passed)"), "$1.5000")
         self.assertNotIn("## hello, bare machine", r3.headings(out))
 
@@ -1763,13 +2049,23 @@ class ReportSeveralFoldersPerMachineTest(trc.FolderTestCase):
         self.assertEqual(combined_summary([self.a, self.b]).strip(), out.strip())
 
     def test_the_folders_are_not_written_into(self) -> None:
-        before = (sorted(p.name for p in self.a.iterdir()), sorted(p.name for p in self.b.iterdir()))
+        before = (
+            sorted(p.name for p in self.a.iterdir()),
+            sorted(p.name for p in self.b.iterdir()),
+        )
         self.report(str(self.a), str(self.b))
-        self.assertEqual((sorted(p.name for p in self.a.iterdir()), sorted(p.name for p in self.b.iterdir())), before)
+        self.assertEqual(
+            (sorted(p.name for p in self.a.iterdir()), sorted(p.name for p in self.b.iterdir())),
+            before,
+        )
 
     def test_folders_without_a_machine_are_reported_as_before(self) -> None:
         old_a = self.folder(
-            "old-a", [machine_run("hello", "baseline", 0.5, None), machine_run("gif", "baseline", 1.0, None)]
+            "old-a",
+            [
+                machine_run("hello", "baseline", 0.5, None),
+                machine_run("gif", "baseline", 1.0, None),
+            ],
         )
         old_b = self.folder("old-b", [machine_run("gif", "baseline", 2.0, None)])
         code, out, err = self.report(str(old_a), str(old_b))

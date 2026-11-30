@@ -77,16 +77,26 @@ def targets(home: Path, *, agent: str | None = None, project: Path | None = None
     return _targets(SKILL_NAMES, home, agent, project)
 
 
-def old_targets(home: Path, *, agent: str | None = None, project: Path | None = None) -> list[Target]:
+def old_targets(
+    home: Path, *, agent: str | None = None, project: Path | None = None
+) -> list[Target]:
     """Where the single skill of earlier versions would be, in the same folders as `targets`."""
     return _targets(OLD_SKILL_NAMES, home, agent, project)
 
 
-def _targets(names: tuple[str, ...], home: Path, agent: str | None, project: Path | None) -> list[Target]:
-    return [Target(agents, folder / name) for agents, folder in _folders(home, agent, project) for name in names]
+def _targets(
+    names: tuple[str, ...], home: Path, agent: str | None, project: Path | None
+) -> list[Target]:
+    return [
+        Target(agents, folder / name)
+        for agents, folder in _folders(home, agent, project)
+        for name in names
+    ]
 
 
-def _folders(home: Path, agent: str | None, project: Path | None) -> list[tuple[tuple[str, ...], Path]]:
+def _folders(
+    home: Path, agent: str | None, project: Path | None
+) -> list[tuple[tuple[str, ...], Path]]:
     """Each skills folder to use, with the agents that read it."""
     if project is not None:
         return [_folder(agent or "claude", project)]
@@ -173,7 +183,9 @@ def remove(target: Target, *, overwrite: bool = False, dry_run: bool = False) ->
 def remove_old(target: Target, *, overwrite: bool = False, dry_run: bool = False) -> Outcome:
     """Delete an earlier version's skill in ``target``; one jzr did not install is "foreign" and stays."""
     try:
-        if os.path.lexists(target.path) and (_not_a_folder(target.path) or _read_marker(target.path) is None):
+        if os.path.lexists(target.path) and (
+            _not_a_folder(target.path) or _read_marker(target.path) is None
+        ):
             return Outcome(target, "foreign")
     except OSError as error:
         return Outcome(target, "failed", _reason(error))

@@ -164,8 +164,10 @@ def trim_command(kind: str) -> click.Command:
             raise click.exceptions.Exit(1)
 
         tools = ffmpeg.Tools(*require_tools("ffmpeg", "ffprobe"))
-        targets = [output] if output is not None else trim.trim_targets(
-            selected, outdir=outdir, root=root
+        targets = (
+            [output]
+            if output is not None
+            else trim.trim_targets(selected, outdir=outdir, root=root)
         )
 
         counts: Counter[str] = Counter()
@@ -177,8 +179,15 @@ def trim_command(kind: str) -> click.Command:
                 )
             else:
                 result = _trim_one(
-                    source, target, extension, rng, video=video, mode=mode,
-                    tools=tools, overwrite=overwrite, dry_run=dry_run,
+                    source,
+                    target,
+                    extension,
+                    rng,
+                    video=video,
+                    mode=mode,
+                    tools=tools,
+                    overwrite=overwrite,
+                    dry_run=dry_run,
                 )
             counts[result.status] += 1
             report(result)
@@ -214,9 +223,7 @@ def _trim_one(
             def keyframe(info: media.MediaInfo) -> float | None:
                 if info.video is None:
                     return None
-                return ffmpeg.keyframe_before(
-                    source, tools.ffprobe, rng.start, info.video.index
-                )
+                return ffmpeg.keyframe_before(source, tools.ffprobe, rng.start, info.video.index)
 
     else:
 

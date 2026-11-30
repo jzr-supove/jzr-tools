@@ -98,7 +98,9 @@ class HelpTests(unittest.TestCase):
 
     def test_the_group_lists_text_with_its_short_help(self) -> None:
         self.assertIn("Print the text of a PDF, or convert it to Markdown.", self.help_of("pdf"))
-        self.assertIn("Print the text of a PDF, or convert it to Markdown.", self.help_of("pdf", "text"))
+        self.assertIn(
+            "Print the text of a PDF, or convert it to Markdown.", self.help_of("pdf", "text")
+        )
 
     def test_the_command_help_lists_its_options_and_the_limits(self) -> None:
         text = self.help_of("pdf", "text")
@@ -124,7 +126,9 @@ class PlainTextTests(TextCase):
     def test_pages_selects_pages_and_keeps_the_order_of_the_file(self) -> None:
         self.put("a.pdf", tx.build(TWO_PAGES))
         self.assertEqual(self.text("a.pdf", "--pages", "2").stdout_bytes, b"Page two\n")
-        self.assertEqual(self.text("a.pdf", "--pages", "1").stdout_bytes, b"First page\nSecond line\n")
+        self.assertEqual(
+            self.text("a.pdf", "--pages", "1").stdout_bytes, b"First page\nSecond line\n"
+        )
         self.assertEqual(
             self.text("a.pdf", "--pages", "1-2").stdout_bytes, self.text("a.pdf").stdout_bytes
         )
@@ -241,7 +245,9 @@ class MarkdownTests(TextCase):
             Line("• Second item", 40, 226),
             Line("Example link", 40, 270),
         ]
-        self.put("a.pdf", tx.build([lines], {0: [Link(38, 258, 140, 274, "https://example.com/page")]}))
+        self.put(
+            "a.pdf", tx.build([lines], {0: [Link(38, 258, 140, 274, "https://example.com/page")]})
+        )
         result = self.text("a.pdf", "--markdown")
         self.assert_ok(result)
         self.assertEqual(
@@ -252,7 +258,10 @@ class MarkdownTests(TextCase):
         self.assertEqual(result.stderr, "")
 
     def test_text_in_one_size_gets_no_headings(self) -> None:
-        self.put("a.pdf", tx.build([[Line("Plain first line.", 40, 100), Line("Plain second line.", 40, 114)]]))
+        self.put(
+            "a.pdf",
+            tx.build([[Line("Plain first line.", 40, 100), Line("Plain second line.", 40, 114)]]),
+        )
         result = self.text("a.pdf", "--markdown")
         self.assert_ok(result)
         self.assertEqual(result.stdout_bytes, b"Plain first line. Plain second line.\n")
@@ -260,7 +269,10 @@ class MarkdownTests(TextCase):
     def test_a_link_to_an_unsafe_address_leaves_plain_text(self) -> None:
         self.put(
             "a.pdf",
-            tx.build([[Line("Click here", 40, 100)]], {0: [Link(38, 88, 120, 104, "javascript:alert(1)")]}),
+            tx.build(
+                [[Line("Click here", 40, 100)]],
+                {0: [Link(38, 88, 120, 104, "javascript:alert(1)")]},
+            ),
         )
         result = self.text("a.pdf", "--markdown")
         self.assert_ok(result)
@@ -281,7 +293,9 @@ class MarkdownTests(TextCase):
         self.assertEqual(without.stdout_bytes, b"Page one\n\nPage two\n")
 
     def test_pages_without_text_get_the_note_and_no_rule(self) -> None:
-        self.put("a.pdf", tx.build([[Line("Page one", 40, 100)], [], [Line("Page three", 40, 100)]]))
+        self.put(
+            "a.pdf", tx.build([[Line("Page one", 40, 100)], [], [Line("Page three", 40, 100)]])
+        )
         result = self.text("a.pdf", "--markdown", "--page-breaks")
         self.assert_ok(result)
         self.assertEqual(result.stdout_bytes, b"Page one\n\n---\n\nPage three\n")
@@ -289,7 +303,9 @@ class MarkdownTests(TextCase):
 
     def test_pages_limits_what_is_converted(self) -> None:
         self.put("a.pdf", tx.build([[Line("Page one", 40, 100)], [Line("Page two", 40, 100)]]))
-        self.assertEqual(self.text("a.pdf", "--markdown", "--pages", "2").stdout_bytes, b"Page two\n")
+        self.assertEqual(
+            self.text("a.pdf", "--markdown", "--pages", "2").stdout_bytes, b"Page two\n"
+        )
 
     def test_a_table_with_a_bold_header_becomes_a_markdown_table(self) -> None:
         rows = [["Product", "Units", "State"], ["Adapter", "2", "Ready"], ["Cable", "4", "Pending"]]
@@ -373,8 +389,12 @@ class OutputFileTests(TextCase):
             with self.subTest(name=name):
                 result = self.text("a.pdf", "--markdown", "-o", name)
                 self.assert_ok(result)
-                self.assertEqual((self.root / name).read_bytes(), b"First page\n\nSecond line\n\nPage two\n")
-                self.assertRegex(result.stderr, rf"^wrote {re.escape(name)} \(2 pages, \d+ characters\)")
+                self.assertEqual(
+                    (self.root / name).read_bytes(), b"First page\n\nSecond line\n\nPage two\n"
+                )
+                self.assertRegex(
+                    result.stderr, rf"^wrote {re.escape(name)} \(2 pages, \d+ characters\)"
+                )
 
     def test_notes_follow_the_wrote_line(self) -> None:
         self.put("gap.pdf", tx.build([[Line("One", 40, 100)], [], [Line("Three", 40, 100)]]))
@@ -395,7 +415,9 @@ class OutputFileTests(TextCase):
         self.put("out.txt", b"old")
         result = self.text("a.pdf", "-o", "out.txt", "--overwrite")
         self.assert_ok(result)
-        self.assertEqual((self.root / "out.txt").read_bytes(), b"First page\nSecond line\n\f\nPage two\n")
+        self.assertEqual(
+            (self.root / "out.txt").read_bytes(), b"First page\nSecond line\n\f\nPage two\n"
+        )
         self.assertRegex(self.stderr_lines(result)[0], r"^wrote out\.txt \(")
 
     def test_the_output_may_not_be_the_input_under_any_spelling(self) -> None:
@@ -405,7 +427,9 @@ class OutputFileTests(TextCase):
                 with self.subTest(spelling=spelling, extra=extra):
                     result = self.text("a.pdf", "-o", spelling, *extra)
                     self.assertEqual(result.exit_code, 2, self.describe(result))
-                    self.assertIn("the output would replace a.pdf; give another -o", flat(result.stderr))
+                    self.assertIn(
+                        "the output would replace a.pdf; give another -o", flat(result.stderr)
+                    )
                     self.assertEqual((self.root / "a.pdf").read_bytes(), before)
 
     def test_no_temporary_files_are_left_behind(self) -> None:
@@ -416,7 +440,9 @@ class OutputFileTests(TextCase):
         (self.root / "sub").mkdir()
         result = self.text("a.pdf", "-o", str(Path("sub") / "out.txt"))
         self.assert_ok(result)
-        self.assertEqual((self.root / "sub" / "out.txt").read_bytes(), b"First page\nSecond line\n\f\nPage two\n")
+        self.assertEqual(
+            (self.root / "sub" / "out.txt").read_bytes(), b"First page\nSecond line\n\f\nPage two\n"
+        )
 
 
 # ---- arguments and bad files

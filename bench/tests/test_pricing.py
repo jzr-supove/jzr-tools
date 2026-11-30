@@ -46,7 +46,13 @@ ROWS_5 = [
 
 def tokens_5(row: tuple[int, int, int, int, int]) -> dict[str, int]:
     inp, w5, w1, cr, out = row
-    return {"input": inp, "cache_write_5m": w5, "cache_write_1h": w1, "cache_read": cr, "output": out}
+    return {
+        "input": inp,
+        "cache_write_5m": w5,
+        "cache_write_1h": w1,
+        "cache_read": cr,
+        "output": out,
+    }
 
 
 class PricesCloseMixin(unittest.TestCase):
@@ -63,7 +69,13 @@ class UsageByKindTest(unittest.TestCase):
     def test_real_entry_with_ephemeral_keys(self) -> None:
         self.assertEqual(
             usage_by_kind(REAL_ENTRY),
-            {"input": 2, "cache_read": 11837, "output": 4, "cache_write_5m": 0, "cache_write_1h": 5712},
+            {
+                "input": 2,
+                "cache_read": 11837,
+                "output": 4,
+                "cache_write_5m": 0,
+                "cache_write_1h": 5712,
+            },
         )
 
     def test_both_ephemeral_kinds_are_kept_apart(self) -> None:
@@ -91,7 +103,10 @@ class UsageByKindTest(unittest.TestCase):
     def test_the_ephemeral_split_replaces_the_total(self) -> None:
         # the total is not a price kind of its own once the split is there
         kinds = usage_by_kind(uf.entry(uf.tokens_1h((1, 10, 20, 3)), 0.0))
-        self.assertEqual(kinds, {"input": 1, "cache_read": 20, "output": 3, "cache_write_5m": 0, "cache_write_1h": 10})
+        self.assertEqual(
+            kinds,
+            {"input": 1, "cache_read": 20, "output": 3, "cache_write_5m": 0, "cache_write_1h": 10},
+        )
 
     def test_ignores_everything_that_is_not_a_token_count(self) -> None:
         kinds = usage_by_kind(REAL_ENTRY)
@@ -115,7 +130,9 @@ class FitPricesTest(PricesCloseMixin):
     def test_kinds_without_tokens_in_any_row_are_left_out(self) -> None:
         rows = [(i, w, r, 0) for i, w, r, _ in uf.ROWS_4]  # output never used
         fitted = fit_prices(uf.fit_records(rows=rows))
-        self.assert_prices(fitted[uf.MODEL], {k: v for k, v in uf.PRICES_1H.items() if k != "output"})
+        self.assert_prices(
+            fitted[uf.MODEL], {k: v for k, v in uf.PRICES_1H.items() if k != "output"}
+        )
 
     def test_a_kind_used_in_one_row_only_stays_in(self) -> None:
         rows = [(i, w, r, 0) for i, w, r, _ in uf.ROWS_4]
@@ -125,7 +142,8 @@ class FitPricesTest(PricesCloseMixin):
 
     def test_both_cache_write_kinds_when_the_ephemeral_keys_are_present(self) -> None:
         records = [
-            uf.usage_record({uf.MODEL: (tokens_5(row), uf.PRICES_5M_1H)}, round=i + 1) for i, row in enumerate(ROWS_5)
+            uf.usage_record({uf.MODEL: (tokens_5(row), uf.PRICES_5M_1H)}, round=i + 1)
+            for i, row in enumerate(ROWS_5)
         ]
         fitted = fit_prices(records)
         self.assert_prices(fitted[uf.MODEL], uf.PRICES_5M_1H)
@@ -162,7 +180,9 @@ class FitPricesTest(PricesCloseMixin):
     def test_one_cost_off_by_a_thousandth_of_a_dollar_gives_no_prices(self) -> None:
         # with more rows than kinds the fit is over-determined, so a wrong cost cannot be absorbed
         rows = [*uf.ROWS_4, (4, 2500, 7000, 40), (9, 900, 9000, 900)]
-        self.assertIn(uf.MODEL, fit_prices(uf.fit_records(rows=rows)))  # the same rows are fine when exact
+        self.assertIn(
+            uf.MODEL, fit_prices(uf.fit_records(rows=rows))
+        )  # the same rows are fine when exact
         for bad in range(len(rows)):
             with self.subTest(row=bad):
                 records = uf.fit_records(rows=rows)
@@ -207,13 +227,17 @@ class FitPricesTest(PricesCloseMixin):
 
     def test_a_cost_of_none_is_ignored_not_read_as_zero(self) -> None:
         records = uf.fit_records()
-        extra = uf.usage_record({uf.MODEL: (uf.tokens_1h((4, 4000, 40000, 400)), uf.PRICES_1H)}, round=9)
+        extra = uf.usage_record(
+            {uf.MODEL: (uf.tokens_1h((4, 4000, 40000, 400)), uf.PRICES_1H)}, round=9
+        )
         extra["model_usage"][uf.MODEL]["costUSD"] = None
         self.assert_prices(fit_prices([*records, extra])[uf.MODEL], uf.PRICES_1H)
 
     def test_a_missing_cost_usd_key_is_ignored_too(self) -> None:
         records = uf.fit_records()
-        extra = uf.usage_record({uf.MODEL: (uf.tokens_1h((4, 4000, 40000, 400)), uf.PRICES_1H)}, round=9)
+        extra = uf.usage_record(
+            {uf.MODEL: (uf.tokens_1h((4, 4000, 40000, 400)), uf.PRICES_1H)}, round=9
+        )
         del extra["model_usage"][uf.MODEL]["costUSD"]
         self.assert_prices(fit_prices([*records, extra])[uf.MODEL], uf.PRICES_1H)
 
@@ -244,7 +268,10 @@ class FitPricesTest(PricesCloseMixin):
             uf.usage_record(
                 {
                     uf.MODEL: (uf.tokens_1h(row), uf.PRICES_1H),
-                    uf.OTHER_MODEL: (uf.tokens_1h(uf.ROWS_4[0]), uf.PRICES_1H),  # same tokens every time
+                    uf.OTHER_MODEL: (
+                        uf.tokens_1h(uf.ROWS_4[0]),
+                        uf.PRICES_1H,
+                    ),  # same tokens every time
                 },
                 round=i + 1,
             )
@@ -269,7 +296,9 @@ class SplitCostTest(PricesCloseMixin):
     PRICES: dict[str, dict[str, float]] = {uf.MODEL: uf.PRICES_1H}
 
     def record(self, **kwargs: Any) -> dict[str, Any]:
-        return uf.usage_record({uf.MODEL: (uf.tokens_1h((2, 5712, 11837, 4)), uf.PRICES_1H)}, **kwargs)
+        return uf.usage_record(
+            {uf.MODEL: (uf.tokens_1h((2, 5712, 11837, 4)), uf.PRICES_1H)}, **kwargs
+        )
 
     def test_written_is_uncached_input_plus_cache_writes(self) -> None:
         parts = split_cost(self.record(), self.PRICES)
@@ -291,12 +320,16 @@ class SplitCostTest(PricesCloseMixin):
         record = uf.usage_record({uf.MODEL: (tokens, uf.PRICES_5M_1H)})
         parts = split_cost(record, {uf.MODEL: uf.PRICES_5M_1H})
         assert parts is not None
-        self.assertAlmostEqual(parts["written"], 10 * 1e-6 + 1000 * 1.25e-6 + 2000 * 2e-6, places=12)
+        self.assertAlmostEqual(
+            parts["written"], 10 * 1e-6 + 1000 * 1.25e-6 + 2000 * 2e-6, places=12
+        )
         self.assertAlmostEqual(parts["reread"], 5000 * 0.1e-6, places=12)
         self.assertAlmostEqual(parts["output"], 20 * 5e-6, places=12)
 
     def test_a_single_cache_write_kind_counts_as_written(self) -> None:
-        record = uf.usage_record({uf.MODEL: (uf.tokens_plain((10, 1000, 5000, 20)), uf.PRICES_PLAIN)})
+        record = uf.usage_record(
+            {uf.MODEL: (uf.tokens_plain((10, 1000, 5000, 20)), uf.PRICES_PLAIN)}
+        )
         parts = split_cost(record, {uf.MODEL: uf.PRICES_PLAIN})
         assert parts is not None
         self.assertAlmostEqual(parts["written"], 10 * 3e-6 + 1000 * 3.75e-6, places=12)
@@ -311,7 +344,9 @@ class SplitCostTest(PricesCloseMixin):
         parts = split_cost(record, prices)
         assert parts is not None
         self.assertAlmostEqual(
-            parts["written"], (2 * 2e-6 + 5712 * 4e-6) + (10 * 1e-6 + 1000 * 1.25e-6 + 2000 * 2e-6), places=12
+            parts["written"],
+            (2 * 2e-6 + 5712 * 4e-6) + (10 * 1e-6 + 1000 * 1.25e-6 + 2000 * 2e-6),
+            places=12,
         )
         self.assertAlmostEqual(parts["reread"], 11837 * 0.1e-6 + 5000 * 0.1e-6, places=12)
         self.assertAlmostEqual(parts["output"], 4 * 10e-6 + 20 * 5e-6, places=12)
@@ -336,7 +371,9 @@ class SplitCostTest(PricesCloseMixin):
         records = uf.fit_records()
         prices = fit_prices(records)
         self.assertNotIn("cache_write_5m", prices[uf.MODEL])
-        self.assertEqual(records[0]["model_usage"][uf.MODEL]["cacheCreationEphemeral5mInputTokens"], 0)
+        self.assertEqual(
+            records[0]["model_usage"][uf.MODEL]["cacheCreationEphemeral5mInputTokens"], 0
+        )
         self.assertIsNotNone(split_cost(records[0], prices))
 
     def test_none_when_the_model_has_no_prices(self) -> None:
@@ -351,7 +388,9 @@ class SplitCostTest(PricesCloseMixin):
             }
         )
         self.assertIsNone(split_cost(record, {uf.MODEL: uf.PRICES_1H}))
-        self.assertIsNotNone(split_cost(record, {uf.MODEL: uf.PRICES_1H, uf.OTHER_MODEL: uf.PRICES_5M_1H}))
+        self.assertIsNotNone(
+            split_cost(record, {uf.MODEL: uf.PRICES_1H, uf.OTHER_MODEL: uf.PRICES_5M_1H})
+        )
 
     def test_none_without_model_usage(self) -> None:
         record = self.record()

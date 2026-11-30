@@ -6,7 +6,10 @@ import click
 
 from jzr_tools.core.network import PortOwner, kill_ports, list_listening, list_port_owners
 from jzr_tools.core.windows_network import (
-    PortExclusion, check_port_bindings, get_port_exclusions, is_windows,
+    PortExclusion,
+    check_port_bindings,
+    get_port_exclusions,
+    is_windows,
     restart_hns as restart_hns_service,
 )
 from jzr_tools.terminal import echo_status, echo_table
@@ -22,7 +25,9 @@ def _describe_exclusions(exclusions: list[PortExclusion]) -> list[str]:
 
     descriptions = []
     for (protocol, start, end, administered), families in groups.items():
-        names = " and ".join({"ipv4": "IPv4", "ipv6": "IPv6"}[family] for family in sorted(families))
+        names = " and ".join(
+            {"ipv4": "IPv4", "ipv6": "IPv6"}[family] for family in sorted(families)
+        )
         suffix = "; administered" if administered else ""
         descriptions.append(f"{protocol.upper()} on {names} (range {start}-{end}{suffix})")
     return descriptions
@@ -186,7 +191,9 @@ def killport(ports: tuple[int, ...], restart_hns: bool) -> None:
         raise click.exceptions.Exit(1)
 
 
-def _recover(excluded: list[int], exclusions: dict[int, list[PortExclusion]], restart_hns: bool) -> None:
+def _recover(
+    excluded: list[int], exclusions: dict[int, list[PortExclusion]], restart_hns: bool
+) -> None:
     """Restart HNS once for all excluded ports, or say why it is not done."""
     if any(exclusion.administered for port in excluded for exclusion in exclusions[port]):
         raise RuntimeError(
@@ -206,7 +213,9 @@ def _recover(excluded: list[int], exclusions: dict[int, list[PortExclusion]], re
     for port in excluded:
         remaining = get_port_exclusions(port)
         if remaining:
-            still.append(f"port {port} is still excluded: " + ", ".join(_describe_exclusions(remaining)))
+            still.append(
+                f"port {port} is still excluded: " + ", ".join(_describe_exclusions(remaining))
+            )
     if still:
         raise RuntimeError(
             f"HNS restarted, but {'; '.join(still)}. "

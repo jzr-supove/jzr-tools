@@ -50,15 +50,11 @@ class FolderCase(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory(prefix="jzr-cmp-dims-")
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name).resolve()
-        config = mock.patch.dict(
-            os.environ, {"JZR_CONFIG_DIR": str(self.root / ".config")}
-        )
+        config = mock.patch.dict(os.environ, {"JZR_CONFIG_DIR": str(self.root / ".config")})
         config.start()
         self.addCleanup(config.stop)
 
-    def photo(
-        self, name: str = "photo.jpg", size: tuple[int, int] = (240, 180), **save
-    ) -> Path:  # noqa: ANN003
+    def photo(self, name: str = "photo.jpg", size: tuple[int, int] = (240, 180), **save) -> Path:  # noqa: ANN003
         path = self.root / name
         options = {"quality": 95} if path.suffix == ".jpg" else {}
         noise(*size).save(path, **{**options, **save})
@@ -93,14 +89,10 @@ class CoreDetailTests(FolderCase):
         self.assertEqual(result.status, "compressed", result.detail)
         width, height = dimensions(target)
         self.assertEqual((width, height), (240, 180))
-        self.assertTrue(
-            result.detail.endswith(f", kept {width}x{height}"), result.detail
-        )
+        self.assertTrue(result.detail.endswith(f", kept {width}x{height}"), result.detail)
         before, after = source.stat().st_size, target.stat().st_size
         self.assertTrue(
-            result.detail.startswith(
-                f"{format_size(before)} -> {format_size(after)}, -"
-            ),
+            result.detail.startswith(f"{format_size(before)} -> {format_size(after)}, -"),
             result.detail,
         )
 
@@ -133,9 +125,7 @@ class CoreDetailTests(FolderCase):
         self.assertEqual(result.status, "compressed", result.detail)
         width, height = dimensions(target)
         self.assertEqual((width, height), (20, 40))
-        self.assertTrue(
-            result.detail.endswith(f", kept {width}x{height}"), result.detail
-        )
+        self.assertTrue(result.detail.endswith(f", kept {width}x{height}"), result.detail)
 
     def test_a_format_change_to_a_larger_file_still_ends_with_kept(self) -> None:
         source = self.photo(quality=30)
@@ -282,9 +272,7 @@ class CliLineTests(FolderCase):
             f"{big} -> {self.root / 'big_compressed.jpg'}",
         )
         self.assertIn(f"skip {small}: already small", skipped.stderr)
-        self.assertRegex(
-            failed.stderr, r"^fail .*big\.jpg: could not get under 100 B; "
-        )
+        self.assertRegex(failed.stderr, r"^fail .*big\.jpg: could not get under 100 B; ")
         for result in (planned, skipped, failed):
             self.assertNotIn("kept", result.output)
 
@@ -293,9 +281,7 @@ class McpToolTextTests(FolderCase):
     def test_the_image_compress_tool_text_has_the_kept_dimensions(self) -> None:
         source = self.photo()
 
-        result = _mcp_tools.call(
-            "image_compress", {"sources": [str(source)], "quality": 40}
-        )
+        result = _mcp_tools.call("image_compress", {"sources": [str(source)], "quality": 40})
 
         self.assertFalse(result.is_error, result.text)
         target = self.root / "photo_compressed.jpg"

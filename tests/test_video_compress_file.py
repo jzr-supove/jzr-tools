@@ -116,9 +116,14 @@ class CompressFileTestCase(unittest.TestCase):
         run = FakeRun(outcomes)
         if info is None:
             info = make_info(source, source.stat().st_size)
-        probe = mock.Mock(side_effect=info) if isinstance(info, MediaError) else mock.Mock(return_value=info)
-        with mock.patch("jzr_tools.core.ffmpeg.probe", probe), mock.patch(
-            "jzr_tools.core.ffmpeg.run", run
+        probe = (
+            mock.Mock(side_effect=info)
+            if isinstance(info, MediaError)
+            else mock.Mock(return_value=info)
+        )
+        with (
+            mock.patch("jzr_tools.core.ffmpeg.probe", probe),
+            mock.patch("jzr_tools.core.ffmpeg.run", run),
         ):
             result = compress_file(
                 source,
@@ -180,9 +185,7 @@ class SkipTests(CompressFileTestCase):
 class FailureBeforeEncodingTests(CompressFileTestCase):
     def test_an_unreadable_source_fails_with_the_reason(self) -> None:
         source = self.make_source()
-        result, run, _ = self.compress(
-            source, [], info=MediaError("not a readable media file")
-        )
+        result, run, _ = self.compress(source, [], info=MediaError("not a readable media file"))
         self.assertEqual(result.result.status, "failed")
         self.assertEqual(result.result.detail, "not a readable media file")
         self.assertEqual(run.jobs, [])
@@ -200,9 +203,7 @@ class FailureBeforeEncodingTests(CompressFileTestCase):
     def test_a_size_that_cannot_be_reached_fails_before_encoding(self) -> None:
         source = self.make_source(size=150_000)
         info = make_info(source, 150_000, duration=600.0)
-        result, run, _ = self.compress(
-            source, [], options=CompressOptions(size=100_000), info=info
-        )
+        result, run, _ = self.compress(source, [], options=CompressOptions(size=100_000), info=info)
         self.assertEqual(result.result.status, "failed")
         self.assertTrue(result.result.detail.startswith("too small for a 10:00 video"))
         self.assertEqual(run.jobs, [])
@@ -465,9 +466,7 @@ class SizeModeTests(CompressFileTestCase):
 
     def test_a_failed_retry_encode_fails_the_file_without_a_target(self) -> None:
         source = self.make_source()
-        result, _, _ = self.compress(
-            source, [950_000, MediaError("encoder crashed")], options=SIZE
-        )
+        result, _, _ = self.compress(source, [950_000, MediaError("encoder crashed")], options=SIZE)
         self.assertEqual(result.result.status, "failed")
         self.assertEqual(result.result.detail, "encoder crashed")
         self.assertEqual(self.names(), ["clip.mov"])

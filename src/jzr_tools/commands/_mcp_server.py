@@ -43,7 +43,9 @@ def build_server() -> Server:
     ) -> ListToolsResult:
         return ListToolsResult(tools=listed)
 
-    async def call_tool(_ctx: ServerRequestContext, params: CallToolRequestParams) -> CallToolResult:
+    async def call_tool(
+        _ctx: ServerRequestContext, params: CallToolRequestParams
+    ) -> CallToolResult:
         async with one_at_a_time:
             result = await anyio.to_thread.run_sync(
                 partial(_mcp_tools.call, params.name, params.arguments)

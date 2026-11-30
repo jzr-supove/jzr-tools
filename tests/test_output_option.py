@@ -136,8 +136,13 @@ class OutputUsageErrorTests(unittest.TestCase):
         for command in (
             ["png2jpg", str(self.source), str(self.other), "-o", str(self.root / "out.jpg")],
             [
-                "convert", "--to", "jpg", str(self.source), str(self.other),
-                "--output", str(self.root / "out.jpg"),
+                "convert",
+                "--to",
+                "jpg",
+                str(self.source),
+                str(self.other),
+                "--output",
+                str(self.root / "out.jpg"),
             ],
         ):
             with self.subTest(command=command[0]):
@@ -145,8 +150,12 @@ class OutputUsageErrorTests(unittest.TestCase):
 
     def test_output_together_with_outdir_is_rejected(self) -> None:
         result = run(
-            "png2jpg", str(self.source),
-            "-o", str(self.root / "out.jpg"), "--outdir", str(self.root / "dir"),
+            "png2jpg",
+            str(self.source),
+            "-o",
+            str(self.root / "out.jpg"),
+            "--outdir",
+            str(self.root / "dir"),
         )
         self.assert_usage_error(result, "--output", "--outdir")
 
@@ -226,9 +235,7 @@ class OutputDryRunTests(unittest.TestCase):
             result = run("png2jpg", str(source), "-o", str(target), "--dry-run")
             self.assertEqual(result.exit_code, 0, combined(result))
             lines = [line.strip() for line in result.stdout.splitlines()]
-            self.assertTrue(
-                any(line.endswith("-> " + os.fspath(target)) for line in lines), lines
-            )
+            self.assertTrue(any(line.endswith("-> " + os.fspath(target)) for line in lines), lines)
             self.assertEqual(listing(root), ["a.png"])
 
 

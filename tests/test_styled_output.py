@@ -276,7 +276,10 @@ class PdfBatchTests(Styled):
         self.assertEqual("5 pages", detail)
         self.expect(
             self.styled(args),
-            T.result("plan", "three.pdf + 1 more", "y.pdf") + f"  {detail}\n" + T.summary({"planned": 1}) + "\n",
+            T.result("plan", "three.pdf + 1 more", "y.pdf")
+            + f"  {detail}\n"
+            + T.summary({"planned": 1})
+            + "\n",
         )
 
     def test_merge_bad_file(self) -> None:
@@ -332,7 +335,10 @@ class MediaBatchTests(Styled):
         _, _, detail = parse_done(self.piped_in_copy(args).stdout)
         self.expect(
             self.styled(args),
-            T.result("ok", "tagged.mp3", "tagged.wav", detail) + "\n" + T.summary({"converted": 1}) + "\n",
+            T.result("ok", "tagged.mp3", "tagged.wav", detail)
+            + "\n"
+            + T.summary({"converted": 1})
+            + "\n",
         )
         self.expect(
             self.styled(args),
@@ -424,7 +430,9 @@ class DownloadStyledTests(Styled):
     def test_ytdlp_remove_without_a_copy(self) -> None:
         text = self.piped(["ytdlp", "remove"], env=self.tool_env).stdout.strip()
         self.assertTrue(text.startswith("jzr has no yt-dlp"))
-        self.expect(self.styled(["ytdlp", "remove"], env=self.tool_env), T.status("info", text) + "\n")
+        self.expect(
+            self.styled(["ytdlp", "remove"], env=self.tool_env), T.status("info", text) + "\n"
+        )
 
 
 # --- cards and tables -------------------------------------------------------
@@ -478,9 +486,12 @@ class TimeAndTokenStyledTests(Styled):
 
 class FfmpegStyledTests(Styled):
     def run_status(self, found: dict[str, str]):  # noqa: ANN201
-        with mock.patch.object(core_ffmpeg, "version", return_value="1.2.3"), mock.patch(
-            "jzr_tools.core.ffmpeg.shutil.which",
-            side_effect=lambda tool, *a, **k: found.get(Path(tool).stem),
+        with (
+            mock.patch.object(core_ffmpeg, "version", return_value="1.2.3"),
+            mock.patch(
+                "jzr_tools.core.ffmpeg.shutil.which",
+                side_effect=lambda tool, *a, **k: found.get(Path(tool).stem),
+            ),
         ):
             return self.piped(["ffmpeg", "status"]), self.styled(["ffmpeg", "status"])
 
@@ -506,8 +517,9 @@ class PortStyledTests(Styled):
     OWNERS = po.PortTests.OWNERS
 
     def run_port(self, args: list[str]):  # noqa: ANN201
-        with mock.patch("jzr_tools.commands.network.list_listening", return_value=self.OWNERS), mock.patch(
-            "jzr_tools.commands.network.list_port_owners", return_value=self.OWNERS
+        with (
+            mock.patch("jzr_tools.commands.network.list_listening", return_value=self.OWNERS),
+            mock.patch("jzr_tools.commands.network.list_port_owners", return_value=self.OWNERS),
         ):
             return self.styled(args)
 
@@ -539,8 +551,9 @@ class PortStyledTests(Styled):
 
     @contextlib.contextmanager
     def killing(self, results: dict):  # noqa: ANN201
-        with mock.patch("jzr_tools.commands.network.get_port_exclusions", return_value=[]), mock.patch(
-            "jzr_tools.commands.network.kill_ports", return_value=results
+        with (
+            mock.patch("jzr_tools.commands.network.get_port_exclusions", return_value=[]),
+            mock.patch("jzr_tools.commands.network.kill_ports", return_value=results),
         ):
             yield
 
@@ -637,7 +650,9 @@ class HashStyledTests(Styled):
 
     def test_expect(self) -> None:
         digest = self.piped(["hash", "one.txt"]).stdout.split()[0]
-        self.expect(self.styled(["hash", "one.txt", "--expect", digest]), T.status("ok", "OK") + "\n")
+        self.expect(
+            self.styled(["hash", "one.txt", "--expect", digest]), T.status("ok", "OK") + "\n"
+        )
         self.expect(
             self.styled(["hash", "one.txt", "--expect", "00" * 32]),
             T.status("fail", "MISMATCH") + "\n",

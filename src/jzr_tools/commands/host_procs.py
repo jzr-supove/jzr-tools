@@ -227,9 +227,7 @@ def _describe(process: Proc) -> str:
 
 def _end(rows: list[Row], force: bool) -> None:
     """Let the user tick rows, then end their processes."""
-    entries = [
-        prompts.Choice(value=row, label=_label(row), disabled=row.protected) for row in rows
-    ]
+    entries = [prompts.Choice(value=row, label=_label(row), disabled=row.protected) for row in rows]
     picked = prompts.choose("Which should be ended?", entries)
     if picked is None:
         click.echo("Cancelled. Nothing was ended.", err=True)

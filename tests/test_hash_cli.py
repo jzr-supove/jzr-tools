@@ -286,9 +286,7 @@ class HashCheckTests(HashCliCase):
     def test_names_are_resolved_against_the_sum_file_folder(self) -> None:
         self.write("box/a.txt", b"inside")
         self.write("box/deep/b.txt", b"deeper")
-        self.sum_file(
-            "box/SUMS", [(sha256(b"inside"), "a.txt"), (sha256(b"deeper"), "deep/b.txt")]
-        )
+        self.sum_file("box/SUMS", [(sha256(b"inside"), "a.txt"), (sha256(b"deeper"), "deep/b.txt")])
         elsewhere = self.folder / "elsewhere"
         elsewhere.mkdir()
         os.chdir(elsewhere)
@@ -398,7 +396,13 @@ class HashJsonTests(HashCliCase):
         self.assert_exit(result, 0)
         self.assertEqual(
             json.loads(result.stdout),
-            [{"file": "a.txt", "algorithm": "sha3-256", "hash": hashlib.sha3_256(b"abc").hexdigest()}],
+            [
+                {
+                    "file": "a.txt",
+                    "algorithm": "sha3-256",
+                    "hash": hashlib.sha3_256(b"abc").hexdigest(),
+                }
+            ],
         )
 
     def test_text_has_a_null_file(self) -> None:
@@ -422,9 +426,7 @@ class HashJsonTests(HashCliCase):
         self.write("changed", b"2")
         self.write(
             "sums.txt",
-            (
-                f"{sha256(b'1')}  good\n{sha256(b'old')}  changed\n{sha256(b'3')}  lost\n"
-            ).encode(),
+            (f"{sha256(b'1')}  good\n{sha256(b'old')}  changed\n{sha256(b'3')}  lost\n").encode(),
         )
         result = self.run_hash("--check", "sums.txt", "--json")
         self.assert_exit(result, 1)

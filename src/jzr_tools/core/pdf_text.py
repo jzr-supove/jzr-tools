@@ -19,7 +19,15 @@ from jzr_tools.core.pdf_markdown import NoText, TextRun, safe_url
 if TYPE_CHECKING:
     from jzr_tools.core.pdf_markdown import TextPage
 
-__all__ = ["NoText", "PageRuns", "PlainText", "markdown_pages", "plain_text", "safe_url", "text_runs"]
+__all__ = [
+    "NoText",
+    "PageRuns",
+    "PlainText",
+    "markdown_pages",
+    "plain_text",
+    "safe_url",
+    "text_runs",
+]
 
 _DROPPED = {"\r", "\n", "￾", "\x02"}
 _FORCE_BOLD = 0x40000
@@ -233,7 +241,9 @@ def text_runs(page) -> PageRuns:  # noqa: ANN001
             font_handle = pdfium_c.FPDFTextObj_GetFont(text_object) if text_object else None
             if (
                 font_handle
-                and pdfium_c.FPDFFont_GetGlyphWidth(font_handle, code, ctypes.c_float(font_size), glyph_width)
+                and pdfium_c.FPDFFont_GetGlyphWidth(
+                    font_handle, code, ctypes.c_float(font_size), glyph_width
+                )
                 and glyph_width.value > 0
             ):
                 advance = glyph_width.value * across
@@ -248,7 +258,11 @@ def text_runs(page) -> PageRuns:  # noqa: ANN001
             if angle >= 0 and abs(place.angle(angle)) > _ROTATED and not text.isspace():
                 rotated = True
             x, y = place.point(origin_x.value, origin_y.value)
-            edge = x + advance if advance is not None else place.box(box.left, box.bottom, box.right, box.top)[2]
+            edge = (
+                x + advance
+                if advance is not None
+                else place.box(box.left, box.bottom, box.right, box.top)[2]
+            )
             chars.append(
                 _Char(
                     text,
@@ -280,7 +294,11 @@ def text_runs(page) -> PageRuns:  # noqa: ANN001
                 rtl = strong.count("R") > len(strong) / 2 if strong else False
                 if rtl:
                     text = text[::-1]
-                runs.append(TextRun(text, first.x, first.y, max(width, 0.0), first.size, rtl, None, first.bold))
+                runs.append(
+                    TextRun(
+                        text, first.x, first.y, max(width, 0.0), first.size, rtl, None, first.bold
+                    )
+                )
             group.clear()
         direction = None
 

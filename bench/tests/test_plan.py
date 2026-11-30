@@ -31,7 +31,12 @@ class PlanRunsTest(unittest.TestCase):
     def test_run_id_format(self) -> None:
         for p in self.plan:
             self.assertEqual(p.run_id, f"r{p.round:02d}-{p.task}-{p.arm}")
-        self.assertTrue(all(re.fullmatch(r"r0[123]-(hello|gif)-(baseline|skill|mcp)", p.run_id) for p in self.plan))
+        self.assertTrue(
+            all(
+                re.fullmatch(r"r0[123]-(hello|gif)-(baseline|skill|mcp)", p.run_id)
+                for p in self.plan
+            )
+        )
 
     def test_run_ids_are_unique(self) -> None:
         self.assertEqual(len({p.run_id for p in self.plan}), 18)
@@ -69,7 +74,9 @@ class PlanRunsTest(unittest.TestCase):
         # Across many rounds and both tasks the arm order must not be one fixed order.
         plan = plan_runs(TASKS, ARMS, 12, 7)
         orders = {
-            tuple(p.arm for p in plan if p.round == rnd and p.task == task) for rnd in range(1, 13) for task in TASKS
+            tuple(p.arm for p in plan if p.round == rnd and p.task == task)
+            for rnd in range(1, 13)
+            for task in TASKS
         }
         self.assertGreater(len(orders), 1)
 
@@ -113,9 +120,30 @@ class OldPlanUnchangedTest(unittest.TestCase):
     """
 
     OLD_1234 = [
-        *("r01-hello-mcp", "r01-hello-skill", "r01-hello-baseline", "r01-gif-mcp", "r01-gif-skill", "r01-gif-baseline"),
-        *("r02-hello-baseline", "r02-hello-skill", "r02-hello-mcp", "r02-gif-mcp", "r02-gif-skill", "r02-gif-baseline"),
-        *("r03-hello-baseline", "r03-hello-skill", "r03-hello-mcp", "r03-gif-skill", "r03-gif-baseline", "r03-gif-mcp"),
+        *(
+            "r01-hello-mcp",
+            "r01-hello-skill",
+            "r01-hello-baseline",
+            "r01-gif-mcp",
+            "r01-gif-skill",
+            "r01-gif-baseline",
+        ),
+        *(
+            "r02-hello-baseline",
+            "r02-hello-skill",
+            "r02-hello-mcp",
+            "r02-gif-mcp",
+            "r02-gif-skill",
+            "r02-gif-baseline",
+        ),
+        *(
+            "r03-hello-baseline",
+            "r03-hello-skill",
+            "r03-hello-mcp",
+            "r03-gif-skill",
+            "r03-gif-baseline",
+            "r03-gif-mcp",
+        ),
     ]
     OLD_0 = [
         *("r01-gif-baseline", "r01-gif-skill", "r01-compress-skill", "r01-compress-baseline"),
@@ -124,7 +152,10 @@ class OldPlanUnchangedTest(unittest.TestCase):
 
     def test_the_old_call_gives_the_old_ids_in_the_old_order(self) -> None:
         self.assertEqual([p.run_id for p in plan_runs(TASKS, ARMS, 3, 1234)], self.OLD_1234)
-        self.assertEqual([p.run_id for p in plan_runs(["gif", "compress"], ["baseline", "skill"], 2, 0)], self.OLD_0)
+        self.assertEqual(
+            [p.run_id for p in plan_runs(["gif", "compress"], ["baseline", "skill"], 2, 0)],
+            self.OLD_0,
+        )
 
     def test_empty_bare_arms_give_exactly_that_plan(self) -> None:
         for bare_arms in ((), []):
@@ -180,7 +211,10 @@ class BarePlanTest(unittest.TestCase):
         self.assertEqual(self.plan, plan_runs(TASKS, ARMS, 3, 1234, bare_arms=tuple(self.BARE)))
 
     def test_the_seed_drives_the_order(self) -> None:
-        orders = {tuple(p.run_id for p in plan_runs(TASKS, ARMS, 3, seed, bare_arms=self.BARE)) for seed in range(20)}
+        orders = {
+            tuple(p.run_id for p in plan_runs(TASKS, ARMS, 3, seed, bare_arms=self.BARE))
+            for seed in range(20)
+        }
         self.assertGreater(len(orders), 1)
 
     def test_machines_are_shuffled_together_not_one_after_the_other(self) -> None:
@@ -210,22 +244,38 @@ class BarePlanTest(unittest.TestCase):
         self.assertTrue(all(p.run_id.endswith("-bare") for p in plan))
         for rnd in (1, 2):
             for task in ("gif", "hello"):
-                self.assertCountEqual([p.arm for p in plan if (p.round, p.task) == (rnd, task)], self.BARE)
+                self.assertCountEqual(
+                    [p.arm for p in plan if (p.round, p.task) == (rnd, task)], self.BARE
+                )
         self.assertEqual([p.task for p in plan[:4]], ["gif", "gif", "hello", "hello"])
 
     def test_a_bare_arm_the_full_machine_does_not_run_still_plans(self) -> None:
         plan = plan_runs(["gif"], ["baseline"], 1, 3, bare_arms=["mcp"])
-        self.assertCountEqual([(p.machine, p.arm) for p in plan], [("full", "baseline"), ("bare", "mcp")])
+        self.assertCountEqual(
+            [(p.machine, p.arm) for p in plan], [("full", "baseline"), ("bare", "mcp")]
+        )
         self.assertCountEqual([p.run_id for p in plan], ["r01-gif-baseline", "r01-gif-mcp-bare"])
 
     def test_planned_run_carries_its_machine(self) -> None:
-        run = PlannedRun(run_id="r01-hello-baseline-bare", round=1, task="hello", arm="baseline", machine="bare")
+        run = PlannedRun(
+            run_id="r01-hello-baseline-bare", round=1, task="hello", arm="baseline", machine="bare"
+        )
         self.assertEqual((run.machine, run.arm), ("bare", "baseline"))
         for p in self.plan:
             self.assertIn(p.machine, arms_module.MACHINES)
 
     def test_the_acceptance_plan_has_135_runs(self) -> None:
-        tasks = ["hello", "gif", "compress", "videosize", "tags", "pdfsplit", "batch", "xlsxjson", "rename"]
+        tasks = [
+            "hello",
+            "gif",
+            "compress",
+            "videosize",
+            "tags",
+            "pdfsplit",
+            "batch",
+            "xlsxjson",
+            "rename",
+        ]
         plan = plan_runs(tasks, ["baseline", "skill", "mcp"], 3, 0, bare_arms=["baseline", "skill"])
         self.assertEqual(len(plan), 135)
 

@@ -47,8 +47,23 @@ class ParseTimeTests(unittest.TestCase):
 
     def test_rejects_malformed_times_and_names_the_input(self) -> None:
         bad = [
-            "", " ", "abc", "-5", "+5", "inf", "nan", "-inf", ":30", "1:", "1::5",
-            "1:60", "1:2:60", "1:2:3:4", "1:-5", "0:00:61", "1,5",
+            "",
+            " ",
+            "abc",
+            "-5",
+            "+5",
+            "inf",
+            "nan",
+            "-inf",
+            ":30",
+            "1:",
+            "1::5",
+            "1:60",
+            "1:2:60",
+            "1:2:3:4",
+            "1:-5",
+            "0:00:61",
+            "1,5",
         ]
         for text in bad:
             with self.subTest(text=text):
@@ -126,7 +141,21 @@ class ParseSizeTests(unittest.TestCase):
         self.assertEqual(parse_size("1 kib"), 1024)
 
     def test_rejections(self) -> None:
-        bad = ["", "MB", "abc", "-5MB", "0", "0MB", "0.5", "0.5B", "5XB", "5 TB?", "1.2.3MB", "inf", "nan"]
+        bad = [
+            "",
+            "MB",
+            "abc",
+            "-5MB",
+            "0",
+            "0MB",
+            "0.5",
+            "0.5B",
+            "5XB",
+            "5 TB?",
+            "1.2.3MB",
+            "inf",
+            "nan",
+        ]
         for text in bad:
             with self.subTest(text=text):
                 with self.assertRaises(ValueError):
@@ -312,7 +341,9 @@ class FrameRateTests(unittest.TestCase):
         self.assertAlmostEqual(self.fps(avg_frame_rate="25/1", r_frame_rate="50/1"), 25.0)
 
     def test_falls_back_to_the_base_rate_when_average_is_zero_over_zero(self) -> None:
-        self.assertAlmostEqual(self.fps(avg_frame_rate="0/0", r_frame_rate="24000/1001"), 23.976, places=2)
+        self.assertAlmostEqual(
+            self.fps(avg_frame_rate="0/0", r_frame_rate="24000/1001"), 23.976, places=2
+        )
 
     def test_no_rate_at_all_is_none(self) -> None:
         self.assertIsNone(self.fps(avg_frame_rate="0/0", r_frame_rate="0/0"))
@@ -374,8 +405,13 @@ class HdrTests(unittest.TestCase):
 class CoverArtTests(unittest.TestCase):
     def cover(self) -> dict:
         return video_stream(
-            1, codec_name="mjpeg", width=500, height=500, avg_frame_rate="0/0",
-            r_frame_rate="90000/1", disposition={"attached_pic": 1},
+            1,
+            codec_name="mjpeg",
+            width=500,
+            height=500,
+            avg_frame_rate="0/0",
+            r_frame_rate="90000/1",
+            disposition={"attached_pic": 1},
         )
 
     def test_attached_picture_is_cover_art_not_the_video_stream(self) -> None:
@@ -427,9 +463,7 @@ class TagTests(unittest.TestCase):
         self.assertEqual(info.tags["album"], "stream album")
 
     def test_only_the_first_audio_stream_is_consulted(self) -> None:
-        data = probe_json(
-            [audio_stream(0), audio_stream(1, tags={"title": "second track"})]
-        )
+        data = probe_json([audio_stream(0), audio_stream(1, tags={"title": "second track"})])
         self.assertNotIn("title", parse_probe(data, PATH).tags)
 
     def test_no_tags_is_an_empty_mapping(self) -> None:
@@ -442,8 +476,12 @@ class ExtraStreamTests(unittest.TestCase):
             [
                 video_stream(0),
                 audio_stream(1),
-                {"index": 2, "codec_type": "subtitle", "codec_name": "mov_text",
-                 "tags": {"language": "eng"}},
+                {
+                    "index": 2,
+                    "codec_type": "subtitle",
+                    "codec_name": "mov_text",
+                    "tags": {"language": "eng"},
+                },
                 video_stream(3, codec_name="h264"),
                 {"index": 4, "codec_type": "data"},
             ]
@@ -486,8 +524,17 @@ class InfoAsDictTests(unittest.TestCase):
         self.assertEqual(
             set(document),
             {
-                "file", "container", "container_name", "duration", "size", "bitrate",
-                "video", "audio", "extra", "tags", "cover_art",
+                "file",
+                "container",
+                "container_name",
+                "duration",
+                "size",
+                "bitrate",
+                "video",
+                "audio",
+                "extra",
+                "tags",
+                "cover_art",
             },
         )
         self.assertEqual(document["file"], str(PATH))
@@ -504,8 +551,18 @@ class InfoAsDictTests(unittest.TestCase):
         video = document["video"]
         self.assertEqual(
             set(video),
-            {"index", "codec", "width", "height", "fps", "pixel_format", "rotation",
-             "transfer", "bitrate", "hdr"},
+            {
+                "index",
+                "codec",
+                "width",
+                "height",
+                "fps",
+                "pixel_format",
+                "rotation",
+                "transfer",
+                "bitrate",
+                "hdr",
+            },
         )
         self.assertEqual((video["width"], video["height"]), (1920, 1080))
         self.assertEqual(video["fps"], 29.97)
@@ -565,7 +622,10 @@ class InfoRowsTests(unittest.TestCase):
         )
 
     def test_hdr_row_names_the_transfer(self) -> None:
-        for transfer, text in (("smpte2084", "PQ (smpte2084)"), ("arib-std-b67", "HLG (arib-std-b67)")):
+        for transfer, text in (
+            ("smpte2084", "PQ (smpte2084)"),
+            ("arib-std-b67", "HLG (arib-std-b67)"),
+        ):
             with self.subTest(transfer=transfer):
                 stream = VideoStream(0, "hevc", 3840, 2160, 24.0, "yuv420p10le", 0, transfer, None)
                 self.assertIn(("hdr", text), info_rows(sample_info(video=stream), tags=False))
@@ -583,7 +643,9 @@ class InfoRowsTests(unittest.TestCase):
         self.assertNotIn("audio", [label for label, _ in rows])
 
     def test_extra_streams_get_extra_rows(self) -> None:
-        rows = info_rows(sample_info(extra=("subtitle stream 2 (mov_text, eng)", "data stream 3")), tags=False)
+        rows = info_rows(
+            sample_info(extra=("subtitle stream 2 (mov_text, eng)", "data stream 3")), tags=False
+        )
         self.assertEqual(
             [value for label, value in rows if label == "extra"],
             ["subtitle stream 2 (mov_text, eng)", "data stream 3"],
@@ -597,7 +659,13 @@ class InfoRowsTests(unittest.TestCase):
     def test_tag_rows_only_with_tags(self) -> None:
         info = sample_info(
             video=None,
-            tags={"title": "Song", "artist": "Band", "album": "Disc", "date": "2020-05-04", "track": "3"},
+            tags={
+                "title": "Song",
+                "artist": "Band",
+                "album": "Disc",
+                "date": "2020-05-04",
+                "track": "3",
+            },
             cover_art=True,
         )
         without = dict(info_rows(info, tags=False))
@@ -630,7 +698,13 @@ class InfoRowsTests(unittest.TestCase):
 
 
 class BatchModuleTests(unittest.TestCase):
-    NAMES = ("normalize_extension", "target_for", "plan_targets", "find_sources", "ConversionResult")
+    NAMES = (
+        "normalize_extension",
+        "target_for",
+        "plan_targets",
+        "find_sources",
+        "ConversionResult",
+    )
 
     def test_the_moved_names_live_in_batch(self) -> None:
         for name in self.NAMES:

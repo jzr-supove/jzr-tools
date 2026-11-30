@@ -90,7 +90,16 @@ class HelpTests(unittest.TestCase):
         result = runner.invoke(app, ["pdf", "images", "-h"])
         self.assertEqual(result.exit_code, 0, result.output)
         text = flat(result.stdout)
-        for word in ("--to", "--dpi", "--quality", "-q", "--pages", "--outdir", "--overwrite", "--dry-run"):
+        for word in (
+            "--to",
+            "--dpi",
+            "--quality",
+            "-q",
+            "--pages",
+            "--outdir",
+            "--overwrite",
+            "--dry-run",
+        ):
             self.assertIn(word, text)
         for word in ("150", "90", "_page-001"):
             self.assertIn(word, text)
@@ -123,7 +132,9 @@ class RenderTests(CliCase):
         self.put("report.pdf", fx.blank([A4]))
         images("report.pdf")
         picture = self.picture("report_page-001.jpg")
-        self.assertEqual((picture.format, picture.mode, picture.size), ("JPEG", "RGB", (1241, 1754)))
+        self.assertEqual(
+            (picture.format, picture.mode, picture.size), ("JPEG", "RGB", (1241, 1754))
+        )
         dpi = picture.info["dpi"]
         self.assertEqual((round(dpi[0]), round(dpi[1])), (150, 150))
 
@@ -188,7 +199,11 @@ class RenderTests(CliCase):
         images("black.pdf")
         images("red.pdf", "--to", "png", "--dpi", "72")
         black = self.picture("black_page-001.jpg")
-        for point in ((3, 3), (black.width // 2, black.height // 2), (black.width - 4, black.height - 4)):
+        for point in (
+            (3, 3),
+            (black.width // 2, black.height // 2),
+            (black.width - 4, black.height - 4),
+        ):
             self.assertTrue(all(value < 20 for value in black.getpixel(point)), point)
         red = self.picture("red_page-001.png")
         self.assertEqual(red.getpixel((150, 25)), (255, 0, 0))
@@ -409,8 +424,12 @@ class OutputTests(CliCase):
 class ErrorTests(CliCase):
     def test_quality_with_png_is_a_usage_error(self) -> None:
         self.put("a.pdf", fx.blank([(200, 100)]))
-        self.assertUsageError(images("a.pdf", "--to", "png", "-q", "75"), "--quality only applies to jpg.")
-        self.assertUsageError(images("a.pdf", "--to", "png", "--quality", "75"), "--quality only applies to jpg.")
+        self.assertUsageError(
+            images("a.pdf", "--to", "png", "-q", "75"), "--quality only applies to jpg."
+        )
+        self.assertUsageError(
+            images("a.pdf", "--to", "png", "--quality", "75"), "--quality only applies to jpg."
+        )
         self.assertEqual(self.tree(), ["a.pdf"])
 
     def test_values_out_of_range_are_usage_errors(self) -> None:

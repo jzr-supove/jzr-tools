@@ -38,7 +38,12 @@ def app() -> None:
 
 @app.command()
 @click.argument("name", required=False, metavar="[NAME]")
-@click.option("--path", "show_path", is_flag=True, help="Print the folder of the packaged skills (or of NAME) instead.")
+@click.option(
+    "--path",
+    "show_path",
+    is_flag=True,
+    help="Print the folder of the packaged skills (or of NAME) instead.",
+)
 def skill(name: str | None, show_path: bool) -> None:
     """List the skills that `jzr agent install` installs, or print the one called NAME."""
     from jzr_tools.core import skill as core
@@ -97,9 +102,17 @@ def _target_options(overwrite_help: str, dry_run_help: str, mcp_help: str):  # n
             click.option("--dry-run", is_flag=True, help=dry_run_help),
             click.option("--mcp", "with_mcp", is_flag=True, help=mcp_help),
             click.option("--overwrite", is_flag=True, help=overwrite_help),
-            click.option("--project", is_flag=True, help="Use the current folder instead of your home folder."),
-            click.option("--agent", type=click.Choice(_AGENTS), help="Only this agent, found or not."),
-            click.option("--client", type=click.Choice(_CLIENTS), help="With --mcp, only this MCP client."),
+            click.option(
+                "--project",
+                is_flag=True,
+                help="Use the current folder instead of your home folder.",
+            ),
+            click.option(
+                "--agent", type=click.Choice(_AGENTS), help="Only this agent, found or not."
+            ),
+            click.option(
+                "--client", type=click.Choice(_CLIENTS), help="With --mcp, only this MCP client."
+            ),
         ):
             command = option(command)
         return command
@@ -142,7 +155,9 @@ def install(
         return core.install(target, __version__, overwrite=overwrite, dry_run=dry_run)
 
     outcomes = _run(agent, project, dry_run, run, overwrite)
-    if not dry_run and any(outcome.status in ("installed", "updated", "removed") for outcome in outcomes):
+    if not dry_run and any(
+        outcome.status in ("installed", "updated", "removed") for outcome in outcomes
+    ):
         echo_status("info", "Restart the agent, or start a new session, to use it.")
     registered = _register(dry_run, client) if with_mcp else True
     _exit(outcomes, registered)
@@ -191,7 +206,11 @@ def _run(agent: str | None, project: bool, dry_run: bool, run, overwrite: bool) 
     for target in targets:
         outcomes.append(_report(run(target), dry_run))
     for target in old_targets:
-        outcomes.append(_report(core.remove_old(target, overwrite=overwrite, dry_run=dry_run), dry_run, old=True))
+        outcomes.append(
+            _report(
+                core.remove_old(target, overwrite=overwrite, dry_run=dry_run), dry_run, old=True
+            )
+        )
     return outcomes
 
 
@@ -203,7 +222,9 @@ def _report(outcome: Outcome, dry_run: bool, *, old: bool = False) -> Outcome:
     elif outcome.status == "failed":
         echo_status("fail", f"{path}: {outcome.detail}", err=True, prefix="error: ")
     elif outcome.status == "foreign":
-        echo_status("warn", f"{path} was not installed by jzr; it is left as it is", prefix="note: ")
+        echo_status(
+            "warn", f"{path} was not installed by jzr; it is left as it is", prefix="note: "
+        )
     elif old:
         if outcome.status == "removed":
             verb = "would remove" if dry_run else "removed"
@@ -229,7 +250,9 @@ def _line(outcome: Outcome, dry_run: bool) -> str:
     if outcome.status == "removed":
         return f"{'would remove' if dry_run else 'removed'} {name} skill -> {where}"
     if outcome.status == "installed":
-        return f"{'would install' if dry_run else 'installed'} {name} skill {__version__} -> {where}"
+        return (
+            f"{'would install' if dry_run else 'installed'} {name} skill {__version__} -> {where}"
+        )
     if outcome.detail == __version__:
         change = __version__
     elif outcome.detail[:1].isdigit():
@@ -271,19 +294,33 @@ def _register(dry_run: bool, client: str | None) -> bool:
     if client in (None, "claude"):
         ok = _register_claude(server, dry_run) and ok
     if client in (None, "codex"):
-        ok = _run_client(
-            "Codex", "codex", client == "codex", dry_run, "to register there",
-            lambda program: mcp_setup.codex_add_command(program, server),
-            lambda program: mcp_setup.register_codex(program, server),
-            {"added": "registered the jzr MCP server with Codex"},
-        ) and ok
+        ok = (
+            _run_client(
+                "Codex",
+                "codex",
+                client == "codex",
+                dry_run,
+                "to register there",
+                lambda program: mcp_setup.codex_add_command(program, server),
+                lambda program: mcp_setup.register_codex(program, server),
+                {"added": "registered the jzr MCP server with Codex"},
+            )
+            and ok
+        )
     if client in (None, "vscode"):
-        ok = _run_client(
-            "VS Code", "code", client == "vscode", dry_run, "to register there",
-            lambda program: mcp_setup.vscode_add_command(program, server),
-            lambda program: mcp_setup.register_vscode(program, server),
-            {"added": "registered the jzr MCP server with VS Code"},
-        ) and ok
+        ok = (
+            _run_client(
+                "VS Code",
+                "code",
+                client == "vscode",
+                dry_run,
+                "to register there",
+                lambda program: mcp_setup.vscode_add_command(program, server),
+                lambda program: mcp_setup.register_vscode(program, server),
+                {"added": "registered the jzr MCP server with VS Code"},
+            )
+            and ok
+        )
     if client in (None, "cursor"):
         click.echo(
             "Cursor: add this to ~/.cursor/mcp.json (or %USERPROFILE%\\.cursor\\mcp.json on Windows), "
@@ -335,7 +372,9 @@ def _run_client(  # noqa: PLR0913
     found = shutil.which(program)
     if found is None:
         if asked:
-            echo_status("warn", f"{label} is not on PATH; {purpose}, run: {_shown(command(program))}")
+            echo_status(
+                "warn", f"{label} is not on PATH; {purpose}, run: {_shown(command(program))}"
+            )
         return True
     if dry_run:
         echo_status("info", f"would run: {_shown(command(found))}")
@@ -356,15 +395,22 @@ def _unregister(dry_run: bool, client: str | None) -> bool:
     if client in (None, "claude"):
         ok = _unregister_claude(dry_run) and ok
     if client in (None, "codex"):
-        ok = _run_client(
-            "Codex", "codex", client == "codex", dry_run, "to remove it there",
-            mcp_setup.codex_remove_command,
-            mcp_setup.unregister_codex,
-            {
-                "removed": "removed the jzr MCP server from Codex",
-                "absent": "the jzr MCP server is not registered with Codex",
-            },
-        ) and ok
+        ok = (
+            _run_client(
+                "Codex",
+                "codex",
+                client == "codex",
+                dry_run,
+                "to remove it there",
+                mcp_setup.codex_remove_command,
+                mcp_setup.unregister_codex,
+                {
+                    "removed": "removed the jzr MCP server from Codex",
+                    "absent": "the jzr MCP server is not registered with Codex",
+                },
+            )
+            and ok
+        )
     if client == "vscode" or (client is None and shutil.which("code") is not None):
         click.echo(
             f"VS Code: remove the jzr entry from {mcp_setup.vscode_path(sys.platform)} "

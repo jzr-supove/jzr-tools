@@ -90,20 +90,67 @@ TOTALS = {
 
 def sample_processes():
     return [
-        make_proc(10, name="firefox", exe="/usr/lib/firefox/firefox", memory_bytes=1000 * MIB,
-                  swap_bytes=300 * KIB, command="/usr/lib/firefox/firefox --new-window"),
-        make_proc(11, name="firefox", exe="/usr/lib/firefox/firefox", memory_bytes=400 * MIB,
-                  swap_bytes=200 * KIB, command="/usr/lib/firefox/firefox -contentproc tab"),
-        make_proc(12, name="firefox", exe="/usr/lib/firefox/firefox", memory_bytes=136 * MIB,
-                  swap_bytes=100 * KIB, command="/usr/lib/firefox/firefox -contentproc gpu"),
-        make_proc(20, name="editor", exe="/usr/bin/editor", memory_bytes=512 * MIB,
-                  swap_bytes=50 * KIB, user="bob", command="/usr/bin/editor notes.txt"),
-        make_proc(1, name="systemd", exe="/usr/lib/systemd/systemd", memory_bytes=60 * MIB,
-                  swap_bytes=10 * KIB, user="root", protected="system", command="/sbin/init"),
-        make_proc(2, name="systemd", exe="/usr/lib/systemd/systemd", memory_bytes=38 * MIB + MIB // 2,
-                  swap_bytes=20 * KIB, user="root", protected="system", command="/lib/systemd --user"),
-        make_proc(30, name="tiny", exe="/usr/bin/tiny", memory_bytes=64 * MIB,
-                  swap_bytes=70 * KIB, command="/usr/bin/tiny"),
+        make_proc(
+            10,
+            name="firefox",
+            exe="/usr/lib/firefox/firefox",
+            memory_bytes=1000 * MIB,
+            swap_bytes=300 * KIB,
+            command="/usr/lib/firefox/firefox --new-window",
+        ),
+        make_proc(
+            11,
+            name="firefox",
+            exe="/usr/lib/firefox/firefox",
+            memory_bytes=400 * MIB,
+            swap_bytes=200 * KIB,
+            command="/usr/lib/firefox/firefox -contentproc tab",
+        ),
+        make_proc(
+            12,
+            name="firefox",
+            exe="/usr/lib/firefox/firefox",
+            memory_bytes=136 * MIB,
+            swap_bytes=100 * KIB,
+            command="/usr/lib/firefox/firefox -contentproc gpu",
+        ),
+        make_proc(
+            20,
+            name="editor",
+            exe="/usr/bin/editor",
+            memory_bytes=512 * MIB,
+            swap_bytes=50 * KIB,
+            user="bob",
+            command="/usr/bin/editor notes.txt",
+        ),
+        make_proc(
+            1,
+            name="systemd",
+            exe="/usr/lib/systemd/systemd",
+            memory_bytes=60 * MIB,
+            swap_bytes=10 * KIB,
+            user="root",
+            protected="system",
+            command="/sbin/init",
+        ),
+        make_proc(
+            2,
+            name="systemd",
+            exe="/usr/lib/systemd/systemd",
+            memory_bytes=38 * MIB + MIB // 2,
+            swap_bytes=20 * KIB,
+            user="root",
+            protected="system",
+            command="/lib/systemd --user",
+        ),
+        make_proc(
+            30,
+            name="tiny",
+            exe="/usr/bin/tiny",
+            memory_bytes=64 * MIB,
+            swap_bytes=70 * KIB,
+            command="/usr/bin/tiny",
+        ),
     ]
 
 
@@ -165,7 +212,9 @@ class FakedCommand(unittest.TestCase):
     def setUp(self) -> None:
         self.procs = importlib.import_module("jzr_tools.core.procs")
         importlib.import_module("jzr_tools.prompts")
-        self.snapshot = self.patch(self.procs, "snapshot", return_value=list(self.processes or sample_processes()))
+        self.snapshot = self.patch(
+            self.procs, "snapshot", return_value=list(self.processes or sample_processes())
+        )
         self.totals = self.patch(self.procs, "memory_totals", return_value=dict(TOTALS))
         self.end = self.patch(self.procs, "end_processes", side_effect=self._end)
         self.kill = self.patch(self.procs, "kill_processes", side_effect=self._kill)
@@ -273,7 +322,9 @@ class GroupTableTests(FakedCommand):
     def test_row_shows_count_summed_memory_swap_and_user(self) -> None:
         result = self.run_cli()
 
-        self.assertRegex(self.row(result, "firefox"), r"^firefox\s+3\s+1\.5 GiB\s+600\.0 KiB\s+alice$")
+        self.assertRegex(
+            self.row(result, "firefox"), r"^firefox\s+3\s+1\.5 GiB\s+600\.0 KiB\s+alice$"
+        )
         self.assertRegex(self.row(result, "editor"), r"^editor\s+1\s+512\.0 MiB\s+50\.0 KiB\s+bob$")
 
     def test_numbers_are_right_aligned(self) -> None:
@@ -287,7 +338,9 @@ class GroupTableTests(FakedCommand):
     def test_protected_group_ends_with_its_reason_in_parentheses(self) -> None:
         result = self.run_cli()
 
-        self.assertTrue(self.row(result, "systemd").endswith("root (system)"), self.row(result, "systemd"))
+        self.assertTrue(
+            self.row(result, "systemd").endswith("root (system)"), self.row(result, "systemd")
+        )
         self.assertNotIn("(", self.row(result, "firefox"))
 
     def test_group_with_a_mix_of_protected_and_free_processes_is_not_marked(self) -> None:
@@ -345,7 +398,10 @@ class EachTableTests(FakedCommand):
 
         rows = self.rows(result)
         self.assertEqual([int(r.split()[0]) for r in rows], [10, 20, 11, 12, 30, 1, 2])
-        self.assertRegex(rows[0], r"^\s*10\s+firefox\s+1000\.0 MiB\s+300\.0 KiB\s+alice\s+/usr/lib/firefox/firefox --new-window$")
+        self.assertRegex(
+            rows[0],
+            r"^\s*10\s+firefox\s+1000\.0 MiB\s+300\.0 KiB\s+alice\s+/usr/lib/firefox/firefox --new-window$",
+        )
 
     def test_protected_process_ends_with_its_reason_after_the_command(self) -> None:
         result = self.run_cli("--each")
@@ -436,7 +492,9 @@ class SelectionTests(FakedCommand):
 
     def test_default_top_is_fifteen(self) -> None:
         self.snapshot.return_value = [
-            make_proc(100 + i, name=f"prog{i:02d}", exe=f"/bin/prog{i:02d}", memory_bytes=(100 - i) * MIB)
+            make_proc(
+                100 + i, name=f"prog{i:02d}", exe=f"/bin/prog{i:02d}", memory_bytes=(100 - i) * MIB
+            )
             for i in range(20)
         ]
 
@@ -460,7 +518,9 @@ class JsonTests(FakedCommand):
         data = json.loads(result.stdout)
         self.assertEqual(set(data), {"memory", "rows", "totals"})
         self.assertEqual(data["memory"], TOTALS)
-        self.assertEqual([r["name"] for r in data["rows"]], ["firefox", "editor", "systemd", "tiny"])
+        self.assertEqual(
+            [r["name"] for r in data["rows"]], ["firefox", "editor", "systemd", "tiny"]
+        )
         for row in data["rows"]:
             self.assertEqual(
                 set(row),
@@ -602,7 +662,12 @@ class JsonTests(FakedCommand):
         )
         self.assertEqual(
             totals["all"],
-            {"rows": 7, "processes": 7, "memory_bytes": 2210 * MIB + MIB // 2, "swap_bytes": 750 * KIB},
+            {
+                "rows": 7,
+                "processes": 7,
+                "memory_bytes": 2210 * MIB + MIB // 2,
+                "swap_bytes": 750 * KIB,
+            },
         )
 
     def test_all_follows_the_pattern_and_shown_follows_top(self) -> None:
@@ -614,7 +679,12 @@ class JsonTests(FakedCommand):
         )
         self.assertEqual(
             totals["all"],
-            {"rows": 3, "processes": 6, "memory_bytes": 2146 * MIB + MIB // 2, "swap_bytes": 680 * KIB},
+            {
+                "rows": 3,
+                "processes": 6,
+                "memory_bytes": 2146 * MIB + MIB // 2,
+                "swap_bytes": 680 * KIB,
+            },
         )
 
     def test_totals_agree_with_the_rows(self) -> None:
@@ -692,7 +762,15 @@ class RenderFrameTests(unittest.TestCase):
                     self.assertTrue(line.endswith("  " + v), line)
 
     def test_wide_characters_do_not_push_the_right_border_out(self) -> None:
-        procs = [make_proc(1, name="サーバー", exe="/opt/サーバー", user="管理者", command="/opt/サーバー --起動")]
+        procs = [
+            make_proc(
+                1,
+                name="サーバー",
+                exe="/opt/サーバー",
+                user="管理者",
+                command="/opt/サーバー --起動",
+            )
+        ]
         groups = importlib.import_module("jzr_tools.core.procs").group_processes(procs)
         for each, rows in ((False, groups), (True, procs)):
             with self.subTest(each=each):
@@ -730,8 +808,8 @@ class RenderMemoryTests(unittest.TestCase):
             with self.subTest(ascii=ascii):
                 ram, swap = self.memory_lines(ascii=ascii)
 
-                (_, ram_cells), = find_bars(ram, ascii)
-                (_, swap_cells), = find_bars(swap, ascii)
+                ((_, ram_cells),) = find_bars(ram, ascii)
+                ((_, swap_cells),) = find_bars(swap, ascii)
                 self.assertEqual((len(ram_cells), bar_fill(ram_cells, ascii)), (20, 5))
                 self.assertEqual((len(swap_cells), bar_fill(swap_cells, ascii)), (20, 15))
 
@@ -741,7 +819,7 @@ class RenderMemoryTests(unittest.TestCase):
         for totals, fill, pct in ((empty, 0, "0%"), (full, 20, "100%")):
             with self.subTest(percent=pct):
                 for line in self.memory_lines(totals=totals):
-                    (_, cells), = find_bars(line)
+                    ((_, cells),) = find_bars(line)
                     self.assertEqual(bar_fill(cells), fill, line)
                     self.assertRegex(line, rf"\s{pct}\s")
 
@@ -785,11 +863,15 @@ class RenderTableTests(unittest.TestCase):
             with self.subTest(ascii=ascii):
                 parsed = self.parsed(ascii=ascii)
 
-                self.assertRegex(table_header(parsed), r"^Application\s+Procs\s+Memory\s+Swap\s+User$")
+                self.assertRegex(
+                    table_header(parsed), r"^Application\s+Procs\s+Memory\s+Swap\s+User$"
+                )
                 rows = table_rows(parsed)
                 self.assertRegex(rows[0], r"^firefox\s+3\s+1\.5 GiB\s+600\.0 KiB\s+alice$")
                 self.assertRegex(rows[1], r"^editor\s+1\s+512\.0 MiB\s+50\.0 KiB\s+bob$")
-                self.assertRegex(rows[2], r"^systemd\s+2\s+98\.5 MiB\s+30\.0 KiB\s+root \(system\)$")
+                self.assertRegex(
+                    rows[2], r"^systemd\s+2\s+98\.5 MiB\s+30\.0 KiB\s+root \(system\)$"
+                )
                 self.assertRegex(rows[3], r"^tiny\s+1\s+64\.0 MiB\s+70\.0 KiB\s+alice$")
                 self.assertEqual(len(rows), 4)
 
@@ -798,7 +880,9 @@ class RenderTableTests(unittest.TestCase):
             with self.subTest(ascii=ascii):
                 parsed = self.parsed(each=True, ascii=ascii)
 
-                self.assertRegex(table_header(parsed), r"^\s*PID\s+Name\s+Memory\s+Swap\s+User\s+Command$")
+                self.assertRegex(
+                    table_header(parsed), r"^\s*PID\s+Name\s+Memory\s+Swap\s+User\s+Command$"
+                )
                 rows = table_rows(parsed)
                 self.assertEqual([int(r.split()[0]) for r in rows], [10, 20, 11, 12, 30, 1, 2])
                 self.assertRegex(
@@ -832,7 +916,10 @@ class RenderTableTests(unittest.TestCase):
             with self.subTest(each=each):
                 text = frame_text(render_procs(rows, rows, CLEAN_TOTALS, each=each))
 
-                table = {r.split()[0 if not each else 1]: r for r in table_rows(Parsed(self, text, False))}
+                table = {
+                    r.split()[0 if not each else 1]: r
+                    for r in table_rows(Parsed(self, text, False))
+                }
                 self.assertTrue(table["one"].endswith("(this terminal)"), table["one"])
                 self.assertTrue(table["two"].endswith("(another user)"), table["two"])
                 self.assertNotIn("(", table["free"])
@@ -863,7 +950,9 @@ def size_edges(body: str) -> tuple[int, int]:
 
 class RenderTotalTests(unittest.TestCase):
     def total(self, rows, matching, each, ascii=False, outside=None) -> list[str]:
-        text = frame_text(render_procs(rows, matching, CLEAN_TOTALS, each=each, ascii=ascii, outside=outside))
+        text = frame_text(
+            render_procs(rows, matching, CLEAN_TOTALS, each=each, ascii=ascii, outside=outside)
+        )
         return Parsed(self, text, ascii).section("Total")
 
     # -- Top N / All M ---------------------------------------------------
@@ -969,7 +1058,9 @@ class RenderTotalTests(unittest.TestCase):
             with self.subTest(shown=len(shown)):
                 rows = self.total(shown, groups, each=False, outside=OUTSIDE)
 
-                labels = [re.match(r"Top \d+|All \d+|Outside processes|In use", r).group(0) for r in rows]
+                labels = [
+                    re.match(r"Top \d+|All \d+|Outside processes|In use", r).group(0) for r in rows
+                ]
                 expected = ["All 4"] if shown is groups else ["Top 2", "All 4"]
                 self.assertEqual(labels, expected + ["Outside processes", "In use"])
 
@@ -978,7 +1069,9 @@ class RenderTotalTests(unittest.TestCase):
             with self.subTest(ascii=ascii):
                 groups = sample_groups()
 
-                *_, outside, in_use = self.total(groups, groups, each=False, ascii=ascii, outside=OUTSIDE)
+                *_, outside, in_use = self.total(
+                    groups, groups, each=False, ascii=ascii, outside=OUTSIDE
+                )
 
                 self.assertRegex(outside, r"^Outside processes\s+5\.5 GiB\s+3\.5 GiB$")
                 self.assertRegex(in_use, r"^In use\s+8\.0 GiB\s+6\.0 GiB$")  # CLEAN_TOTALS
@@ -1007,8 +1100,11 @@ class RenderTotalTests(unittest.TestCase):
             for ascii in (False, True):
                 with self.subTest(each=each, ascii=ascii):
                     rows = sample_singles() if each else sample_groups()
-                    text = frame_text(render_procs(rows[:3], rows, CLEAN_TOTALS, each=each,
-                                                   ascii=ascii, outside=OUTSIDE))
+                    text = frame_text(
+                        render_procs(
+                            rows[:3], rows, CLEAN_TOTALS, each=each, ascii=ascii, outside=OUTSIDE
+                        )
+                    )
                     parsed = Parsed(self, text, ascii)
                     table = size_edges(table_rows(parsed)[0])
 
@@ -1022,7 +1118,9 @@ class RenderTotalTests(unittest.TestCase):
         groups = importlib.import_module("jzr_tools.core.procs").group_processes(procs)
         for each, rows in ((False, groups), (True, procs)):
             with self.subTest(each=each):
-                text = frame_text(render_procs(rows, rows, CLEAN_TOTALS, each=each, outside=OUTSIDE))
+                text = frame_text(
+                    render_procs(rows, rows, CLEAN_TOTALS, each=each, outside=OUTSIDE)
+                )
                 parsed = Parsed(self, text, False)
 
                 assert_rectangular(self, text, False)
@@ -1049,8 +1147,9 @@ class RenderTotalTests(unittest.TestCase):
     def test_zero_outside_is_shown_as_a_zero_row_not_dropped(self) -> None:
         groups = sample_groups()
 
-        *_, outside, in_use = self.total(groups, groups, each=False,
-                                         outside={"memory_bytes": 0, "swap_bytes": 0})
+        *_, outside, in_use = self.total(
+            groups, groups, each=False, outside={"memory_bytes": 0, "swap_bytes": 0}
+        )
 
         self.assertRegex(outside, r"^Outside processes\s+0(?:\.0)? B\s+0(?:\.0)? B$")
         self.assertTrue(in_use.startswith("In use"))
@@ -1076,19 +1175,34 @@ class RenderTotalTests(unittest.TestCase):
                         self.assertEqual(parsed.hostname, "Memory")
                         self.assertEqual(
                             parsed.titles,
-                            ["Processes (%d of 7)" % (top or 7) if each
-                             else "Applications (%d of 4)" % (top or 4), "Total"],
+                            [
+                                "Processes (%d of 7)" % (top or 7)
+                                if each
+                                else "Applications (%d of 4)" % (top or 4),
+                                "Total",
+                            ],
                         )
 
     def test_the_rows_are_cut_like_any_other_when_the_width_is_small(self) -> None:
         for each, ascii in VARIANTS:
             with self.subTest(each=each, ascii=ascii):
                 rows = sample_singles() if each else sample_groups()
-                natural = frame_text(render_procs(rows, rows, CLEAN_TOTALS, each=each, ascii=ascii, outside=OUTSIDE))
+                natural = frame_text(
+                    render_procs(rows, rows, CLEAN_TOTALS, each=each, ascii=ascii, outside=OUTSIDE)
+                )
                 width = display_width(natural.splitlines()[0]) - 10
 
-                text = frame_text(render_procs(rows, rows, CLEAN_TOTALS, each=each, ascii=ascii,
-                                               outside=OUTSIDE, width=width))
+                text = frame_text(
+                    render_procs(
+                        rows,
+                        rows,
+                        CLEAN_TOTALS,
+                        each=each,
+                        ascii=ascii,
+                        outside=OUTSIDE,
+                        width=width,
+                    )
+                )
 
                 parsed = assert_rectangular(self, text, ascii)
                 self.assertEqual(display_width(parsed.lines[0]), width)
@@ -1097,8 +1211,12 @@ class RenderTotalTests(unittest.TestCase):
     def test_ascii_and_unicode_show_the_same_total_rows(self) -> None:
         for each in (False, True):
             with self.subTest(each=each):
-                uni = Parsed(self, frame_text(render_variant(each, False, top=3, outside=OUTSIDE)), False)
-                asc = Parsed(self, frame_text(render_variant(each, True, top=3, outside=OUTSIDE)), True)
+                uni = Parsed(
+                    self, frame_text(render_variant(each, False, top=3, outside=OUTSIDE)), False
+                )
+                asc = Parsed(
+                    self, frame_text(render_variant(each, True, top=3, outside=OUTSIDE)), True
+                )
 
                 self.assertEqual(uni.section("Total"), asc.section("Total"))
                 self.assertEqual(len(uni.section("Total")), 4)
@@ -1138,8 +1256,15 @@ class RenderWidthTests(unittest.TestCase):
     LONG = "/usr/bin/app " + "--option-value-" * 12
 
     def rows_with_long_command(self, each: bool):
-        procs = sample_processes() + [make_proc(40, name="longcmd", exe="/usr/bin/longcmd",
-                                                memory_bytes=700 * MIB, command=self.LONG)]
+        procs = sample_processes() + [
+            make_proc(
+                40,
+                name="longcmd",
+                exe="/usr/bin/longcmd",
+                memory_bytes=700 * MIB,
+                command=self.LONG,
+            )
+        ]
         if each:
             return sorted(procs, key=lambda p: -p.memory_bytes)
         return importlib.import_module("jzr_tools.core.procs").group_processes(procs)
@@ -1150,7 +1275,9 @@ class RenderWidthTests(unittest.TestCase):
 
     def cut(self, each, ascii, width, color=False) -> str:
         rows = self.rows_with_long_command(each)
-        return render_procs(rows[:3], rows, CLEAN_TOTALS, each=each, ascii=ascii, width=width, color=color)
+        return render_procs(
+            rows[:3], rows, CLEAN_TOTALS, each=each, ascii=ascii, width=width, color=color
+        )
 
     def test_no_line_is_wider_than_the_width_and_the_frame_is_kept(self) -> None:
         for each, ascii in VARIANTS:
@@ -1303,7 +1430,9 @@ class CommandFrameTests(FakedCommand):
         self.assertEqual(shown_only.split(), everything.split())
 
     def test_outside_includes_protected_processes_in_the_sum(self) -> None:
-        self.snapshot.return_value = [make_proc(1, protected="system", memory_bytes=2 * GIB, swap_bytes=0)]
+        self.snapshot.return_value = [
+            make_proc(1, protected="system", memory_bytes=2 * GIB, swap_bytes=0)
+        ]
         self.totals.return_value = dict(TOTALS, used_bytes=5 * GIB, swap_used_bytes=GIB)
 
         outside = self.parsed(self.run_cli()).section("Total")[-2]
@@ -1331,7 +1460,9 @@ class CommandFrameTests(FakedCommand):
                 self.assertTrue(all(r.startswith(("Top", "All")) for r in total), total)
 
     def test_outside_is_clamped_at_zero_when_processes_sum_to_more_than_in_use(self) -> None:
-        self.totals.return_value = dict(TOTALS, used_bytes=GIB, swap_used_bytes=100 * KIB)  # < 2.2 GiB, < 750 KiB
+        self.totals.return_value = dict(
+            TOTALS, used_bytes=GIB, swap_used_bytes=100 * KIB
+        )  # < 2.2 GiB, < 750 KiB
 
         outside, in_use = self.parsed(self.run_cli()).section("Total")[-2:]
 
@@ -1348,7 +1479,14 @@ class CommandFrameTests(FakedCommand):
         self.assertRegex(in_use, r"^In use\s+12\.0 GiB\s+0(?:\.0)? B$")
 
     def test_the_frame_is_rectangular_in_every_command_variant(self) -> None:
-        cases = [(), ("--each",), ("--top", "1"), ("--each", "-n", "2"), ("fire",), ("fire", "--each")]
+        cases = [
+            (),
+            ("--each",),
+            ("--top", "1"),
+            ("--each", "-n", "2"),
+            ("fire",),
+            ("fire", "--each"),
+        ]
         for charset in (None, "ascii"):
             for args in cases:
                 with self.subTest(args=args, charset=charset):
@@ -1385,15 +1523,26 @@ class CommandFrameTests(FakedCommand):
                     self.assertRegex(result.stdout, r"\[#+\.+\]")
                     self.assertEqual(
                         result.stdout.rstrip("\n") + "\n",
-                        frame_text(render_procs(
-                            *((sample_singles(),) * 2 if args else (sample_groups(),) * 2),
-                            TOTALS, each=bool(args), ascii=True, outside=SAMPLE_OUTSIDE,
-                        )),
+                        frame_text(
+                            render_procs(
+                                *((sample_singles(),) * 2 if args else (sample_groups(),) * 2),
+                                TOTALS,
+                                each=bool(args),
+                                ascii=True,
+                                outside=SAMPLE_OUTSIDE,
+                            )
+                        ),
                     )
 
     def test_a_name_the_encoding_cannot_write_does_not_crash(self) -> None:
         self.snapshot.return_value = [
-            make_proc(1, name="サーバー", exe="/opt/サーバー", user="管理者", command="/opt/サーバー --起動")
+            make_proc(
+                1,
+                name="サーバー",
+                exe="/opt/サーバー",
+                user="管理者",
+                command="/opt/サーバー --起動",
+            )
         ]
         for charset in ("cp1252", "ascii"):
             for args in ((), ("--each",)):
@@ -1835,7 +1984,12 @@ class RealTerminalTests(unittest.TestCase):
             fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", size[0], size[1], 0, 0))
         proc = subprocess.Popen(
             [sys.executable, "-c", CODE, *args],
-            cwd=PROJECT_ROOT, env=env, stdin=slave, stdout=slave, stderr=slave, close_fds=True,
+            cwd=PROJECT_ROOT,
+            env=env,
+            stdin=slave,
+            stdout=slave,
+            stderr=slave,
+            close_fds=True,
         )
         os.close(slave)
         self.addCleanup(self._reap, proc, master)
@@ -1906,13 +2060,22 @@ class RealTerminalTests(unittest.TestCase):
         for line in lines[1:-1]:
             self.assertIn(line[0], "│├", line)
             self.assertIn(line[-1], "│┤", line)
-        self.assertTrue(any(l.startswith("│") and l.rstrip("│ ").endswith("…") for l in lines), lines)
+        self.assertTrue(
+            any(l.startswith("│") and l.rstrip("│ ").endswith("…") for l in lines), lines
+        )
 
     def test_ticking_a_row_and_confirming_ends_the_throwaway_child(self) -> None:
         marker = f"jzr-procs-acceptance-{os.getpid()}-{time.monotonic_ns()}"
         child = subprocess.Popen(
-            [sys.executable, "-c", "import time; print('ready', flush=True); time.sleep(600)", marker],
-            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True,
+            [
+                sys.executable,
+                "-c",
+                "import time; print('ready', flush=True); time.sleep(600)",
+                marker,
+            ],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            text=True,
         )
         self.addCleanup(self._kill_child, child)
         self.assertEqual(child.stdout.readline().strip(), "ready")
@@ -1936,7 +2099,9 @@ class RealTerminalTests(unittest.TestCase):
         time.sleep(0.3)
         if proc.poll() is None:
             os.write(master, b"\r")
-        seen = self.read_until(master, proc, lambda t: "ended" in t.lower() and "process" in t.lower(), seen=seen)
+        seen = self.read_until(
+            master, proc, lambda t: "ended" in t.lower() and "process" in t.lower(), seen=seen
+        )
         proc.wait(timeout=60)
 
         self.assertEqual(proc.returncode, 0, strip_ansi(seen))

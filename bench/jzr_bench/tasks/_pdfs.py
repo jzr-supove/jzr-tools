@@ -44,7 +44,9 @@ def _labels(path: Path, known: Sequence[str]) -> list[str]:
 
     from pypdf import PdfReader
 
-    logging.getLogger("pypdf").setLevel(logging.ERROR)  # broken files are reported as a problem, not logged
+    logging.getLogger("pypdf").setLevel(
+        logging.ERROR
+    )  # broken files are reported as a problem, not logged
     reader = PdfReader(path, strict=False)
     found = []
     for page in reader.pages:

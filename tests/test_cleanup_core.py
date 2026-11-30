@@ -33,6 +33,7 @@ def setUpModule() -> None:  # noqa: N802
 def tearDownModule() -> None:  # noqa: N802
     _linux_rules.stop()
 
+
 MINIMUM = 200_000
 MINIMUM_OTHER = 400_000
 SMALL = 20_000  # below both minimums
@@ -135,11 +136,29 @@ class ModuleSurfaceTests(unittest.TestCase):
         self.assertEqual(
             set(cleanup.KNOWN_IDS),
             {
-                "docker-build-cache", "uv", "pip", "npm", "cargo", "thumbnails",
-                "go-build", "yarn", "pnpm", "node-gyp", "mesa-shaders", "trash",
-                "docker-containers", "docker-images", "journal", "dnf", "apt",
+                "docker-build-cache",
+                "uv",
+                "pip",
+                "npm",
+                "cargo",
+                "thumbnails",
+                "go-build",
+                "yarn",
+                "pnpm",
+                "node-gyp",
+                "mesa-shaders",
+                "trash",
+                "docker-containers",
+                "docker-images",
+                "journal",
+                "dnf",
+                "apt",
                 # Windows items: --only is the same on every system
-                "gpu-shaders", "temp", "crash-dumps", "windows-temp", "windows-update",
+                "gpu-shaders",
+                "temp",
+                "crash-dumps",
+                "windows-temp",
+                "windows-update",
             },
         )
         self.assertEqual(len(cleanup.KNOWN_IDS), len(set(cleanup.KNOWN_IDS)))
@@ -156,7 +175,11 @@ class ModuleSurfaceTests(unittest.TestCase):
 
     def test_item_action_is_the_command_line_for_command_items(self) -> None:
         item = cleanup.Item(
-            "docker-build-cache", "Docker build cache", "safe", 5, "n",
+            "docker-build-cache",
+            "Docker build cache",
+            "safe",
+            5,
+            "n",
             command=("docker", "builder", "prune", "--all", "--force"),
         )
         self.assertEqual(item.action, "docker builder prune --all --force")
@@ -169,7 +192,9 @@ class ModuleSurfaceTests(unittest.TestCase):
         self.assertIn(",", item.action)
 
     def test_command_wins_over_paths_in_the_action(self) -> None:
-        item = cleanup.Item("uv", "uv", "safe", 5, "n", paths=(Path("/a/b/c"),), command=("uv", "cache", "clean"))
+        item = cleanup.Item(
+            "uv", "uv", "safe", 5, "n", paths=(Path("/a/b/c"),), command=("uv", "cache", "clean")
+        )
         self.assertEqual(item.action, "uv cache clean")
 
     def test_item_and_outcome_are_immutable(self) -> None:
@@ -273,13 +298,28 @@ class ScanDirectoryItemTests(CleanupCase):
 
     def test_known_cache_directories_are_not_duplicated_as_cache_entries(self) -> None:
         for name in (
-            "uv", "pip", "thumbnails", "go-build", "yarn", "pnpm", "node-gyp",
-            "mesa_shader_cache", "mesa_shader_cache_db",
+            "uv",
+            "pip",
+            "thumbnails",
+            "go-build",
+            "yarn",
+            "pnpm",
+            "node-gyp",
+            "mesa_shader_cache",
+            "mesa_shader_cache_db",
         ):
             self.cache(name, size=LARGE)
         found = self.scan()
         self.assertEqual([i for i in found if i.startswith("cache:")], [])
-        for item_id in ("pip", "thumbnails", "go-build", "yarn", "pnpm", "node-gyp", "mesa-shaders"):
+        for item_id in (
+            "pip",
+            "thumbnails",
+            "go-build",
+            "yarn",
+            "pnpm",
+            "node-gyp",
+            "mesa-shaders",
+        ):
             self.assertIn(item_id, found)
 
     def test_known_name_below_its_minimum_is_not_listed_as_cache_entry_either(self) -> None:
@@ -499,7 +539,10 @@ class ScanRootTests(CleanupCase):
         self.journal_output = JOURNAL_SAMPLE
         self.installed.update({"journalctl", "dnf", "apt-get"})
         # The system paths are module constants; these are their names.
-        self.dnf_dirs = (self.root / "var" / "cache" / "libdnf5", self.root / "var" / "cache" / "dnf")
+        self.dnf_dirs = (
+            self.root / "var" / "cache" / "libdnf5",
+            self.root / "var" / "cache" / "dnf",
+        )
         self.apt_dirs = (self.root / "var" / "cache" / "apt" / "archives",)
         for patcher in (
             mock.patch.object(cleanup, "DNF_CACHE_PATHS", self.dnf_dirs, create=True),
@@ -663,7 +706,9 @@ class DirectorySizeTests(CleanupCase):
         item = self.scan()["pip"]
         self.assert_size(item, MEDIUM)
 
-    def test_symlinks_directly_under_the_cache_directory_are_never_offered_as_cache_entries(self) -> None:
+    def test_symlinks_directly_under_the_cache_directory_are_never_offered_as_cache_entries(
+        self,
+    ) -> None:
         outside = self.root / "outside"
         write(outside / "big.bin", LARGE)
         (self.home / ".cache").mkdir()
@@ -732,7 +777,9 @@ class EmptyDirectoryTests(CleanupCase):
         self.assertEqual(list(target.iterdir()), [])
         self.assertTrue(keep.exists())
 
-    def test_a_failing_entry_is_reported_and_the_rest_is_still_removed_with_a_faked_error(self) -> None:
+    def test_a_failing_entry_is_reported_and_the_rest_is_still_removed_with_a_faked_error(
+        self,
+    ) -> None:
         target = self.home / ".cache" / "pip"
         write(target / "a.bin", 1_000)
         write(target / "m.bin", 1_000)
@@ -752,7 +799,9 @@ class EmptyDirectoryTests(CleanupCase):
         self.assertFalse((target / "z.bin").exists())
         self.assertTrue((target / "m.bin").exists())
 
-    @unittest.skipIf(os.name == "nt", "chmod 0o500 does not stop deleting inside a directory on Windows")
+    @unittest.skipIf(
+        os.name == "nt", "chmod 0o500 does not stop deleting inside a directory on Windows"
+    )
     def test_a_failing_entry_is_reported_and_the_rest_is_still_removed(self) -> None:
         if os.geteuid() == 0:
             self.skipTest("root ignores permissions")
@@ -924,7 +973,9 @@ class CleanCommandItemTests(CleanupCase):
         self.addCleanup(patcher.stop)
         self.installed.add("sudo")
 
-    def command_item(self, item_id: str, tier: str, command: tuple[str, ...], size: int = 2_000_000_000) -> cleanup.Item:
+    def command_item(
+        self, item_id: str, tier: str, command: tuple[str, ...], size: int = 2_000_000_000
+    ) -> cleanup.Item:
         return cleanup.Item(item_id, item_id, tier, size, "note", command=command)
 
     def test_runs_exactly_the_documented_command(self) -> None:
@@ -957,7 +1008,10 @@ class CleanCommandItemTests(CleanupCase):
 
     def test_root_items_use_sudo_n_when_not_allowed_to_ask(self) -> None:
         self.executed.clear()
-        cleanup.clean(self.command_item("journal", "root", ("journalctl", "--vacuum-size=500M")), ask_password=False)
+        cleanup.clean(
+            self.command_item("journal", "root", ("journalctl", "--vacuum-size=500M")),
+            ask_password=False,
+        )
         self.assertEqual(self.executed, [["sudo", "-n", "journalctl", "--vacuum-size=500M"]])
 
     def test_no_sudo_is_added_when_already_root(self) -> None:
@@ -965,7 +1019,9 @@ class CleanCommandItemTests(CleanupCase):
         for ask in (True, False):
             with self.subTest(ask_password=ask):
                 self.executed.clear()
-                cleanup.clean(self.command_item("dnf", "root", ("dnf", "clean", "all")), ask_password=ask)
+                cleanup.clean(
+                    self.command_item("dnf", "root", ("dnf", "clean", "all")), ask_password=ask
+                )
                 self.assertEqual(self.executed, [["dnf", "clean", "all"]])
 
     def test_non_root_items_never_get_sudo(self) -> None:
@@ -973,12 +1029,16 @@ class CleanCommandItemTests(CleanupCase):
             for ask in (True, False):
                 with self.subTest(tier=tier, ask_password=ask):
                     self.executed.clear()
-                    cleanup.clean(self.command_item("uv", tier, ("uv", "cache", "clean")), ask_password=ask)
+                    cleanup.clean(
+                        self.command_item("uv", tier, ("uv", "cache", "clean")), ask_password=ask
+                    )
                     self.assertEqual(self.executed, [["uv", "cache", "clean"]])
 
     def test_command_wins_over_paths(self) -> None:
         directory = self.cache("uv", size=MEDIUM)
-        item = cleanup.Item("uv", "uv", "safe", MEDIUM, "n", paths=(directory,), command=("uv", "cache", "clean"))
+        item = cleanup.Item(
+            "uv", "uv", "safe", MEDIUM, "n", paths=(directory,), command=("uv", "cache", "clean")
+        )
         cleanup.clean(item)
         self.assertEqual(self.executed, [["uv", "cache", "clean"]])
         self.assertTrue((directory / "data.bin").exists(), "the directory must be left to the tool")
@@ -986,7 +1046,9 @@ class CleanCommandItemTests(CleanupCase):
     def test_paths_of_a_command_item_only_measure_what_was_freed(self) -> None:
         directory = self.cache("uv", size=MEDIUM)
         before = cleanup.directory_size(directory)
-        item = cleanup.Item("uv", "uv", "safe", before, "n", paths=(directory,), command=("uv", "cache", "clean"))
+        item = cleanup.Item(
+            "uv", "uv", "safe", before, "n", paths=(directory,), command=("uv", "cache", "clean")
+        )
         self.result = (0, "")
         self.executed.clear()
 
@@ -1002,7 +1064,9 @@ class CleanCommandItemTests(CleanupCase):
 
     def test_a_failing_command_is_a_failed_outcome_with_the_error_line(self) -> None:
         self.result = (1, "permission denied while talking to the Docker daemon")
-        item = self.command_item("docker-images", "review", ("docker", "image", "prune", "--all", "--force"))
+        item = self.command_item(
+            "docker-images", "review", ("docker", "image", "prune", "--all", "--force")
+        )
         outcome = cleanup.clean(item)
         self.assertFalse(outcome.ok)
         self.assertIn("permission denied", outcome.error)
@@ -1018,7 +1082,8 @@ class CleanCommandItemTests(CleanupCase):
     def test_a_missing_sudo_password_fails_with_sudo_n(self) -> None:
         self.result = (1, "sudo: a password is required")
         outcome = cleanup.clean(
-            self.command_item("journal", "root", ("journalctl", "--vacuum-size=500M")), ask_password=False
+            self.command_item("journal", "root", ("journalctl", "--vacuum-size=500M")),
+            ask_password=False,
         )
         self.assertFalse(outcome.ok)
         self.assertIn("password", outcome.error)
@@ -1027,7 +1092,10 @@ class CleanCommandItemTests(CleanupCase):
         self.installed.add("docker")
         self.docker_output = '{"Type":"Build Cache","Reclaimable":"500MB"}\n'
         item = self.command_item(
-            "docker-build-cache", "safe", ("docker", "builder", "prune", "--all", "--force"), size=2_000_000_000
+            "docker-build-cache",
+            "safe",
+            ("docker", "builder", "prune", "--all", "--force"),
+            size=2_000_000_000,
         )
         outcome = cleanup.clean(item)
         self.assertTrue(outcome.ok, outcome.error)
@@ -1039,13 +1107,20 @@ class CleanCommandItemTests(CleanupCase):
             '{"Type":"Images","Reclaimable":"1GB (10%)"}\n'
             '{"Type":"Build Cache","Reclaimable":"0B"}\n'
         )
-        item = self.command_item("docker-images", "review", ("docker", "image", "prune", "--all", "--force"), size=3_000_000_000)
+        item = self.command_item(
+            "docker-images",
+            "review",
+            ("docker", "image", "prune", "--all", "--force"),
+            size=3_000_000_000,
+        )
         self.assertAlmostEqual(cleanup.clean(item).freed_bytes, 2_000_000_000, delta=1_000)
 
     def test_journal_freed_bytes_come_from_the_new_disk_usage(self) -> None:
         self.installed.add("journalctl")
         self.journal_output = "Archived and active journals take up 524.0M in the file system.\n"
-        item = self.command_item("journal", "root", ("journalctl", "--vacuum-size=500M"), size=1000 * MIB)
+        item = self.command_item(
+            "journal", "root", ("journalctl", "--vacuum-size=500M"), size=1000 * MIB
+        )
         outcome = cleanup.clean(item)
         self.assertTrue(outcome.ok, outcome.error)
         self.assertAlmostEqual(outcome.freed_bytes, 976 * MIB, delta=1_000)
@@ -1053,7 +1128,12 @@ class CleanCommandItemTests(CleanupCase):
     def test_freed_bytes_never_go_negative_for_commands(self) -> None:
         self.installed.add("docker")
         self.docker_output = '{"Type":"Build Cache","Reclaimable":"9GB"}\n'
-        item = self.command_item("docker-build-cache", "safe", ("docker", "builder", "prune", "--all", "--force"), size=1_000)
+        item = self.command_item(
+            "docker-build-cache",
+            "safe",
+            ("docker", "builder", "prune", "--all", "--force"),
+            size=1_000,
+        )
         self.assertEqual(cleanup.clean(item).freed_bytes, 0)
 
 

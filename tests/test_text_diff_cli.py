@@ -128,9 +128,7 @@ class ContextTests(DiffCliCase):
             with self.subTest(args=args):
                 result = self.diff_files(self.OLD, self.NEW, *args)
                 self.assert_exit(result, 1)
-                self.assertEqual(
-                    result.stdout, "--- old.txt\n+++ new.txt\n@@ -3 +3 @@\n-c\n+X\n"
-                )
+                self.assertEqual(result.stdout, "--- old.txt\n+++ new.txt\n@@ -3 +3 @@\n-c\n+X\n")
 
     def test_unified_one_shows_one_line_each_side(self) -> None:
         result = self.diff_files(self.OLD, self.NEW, "-U", "1")
@@ -187,10 +185,7 @@ class IgnoreSpaceTests(DiffCliCase):
 
 
 class LineEndingTests(DiffCliCase):
-    NOTE = (
-        "old.txt and new.txt differ only in line endings; "
-        "add --strict-eol to compare them.\n"
-    )
+    NOTE = "old.txt and new.txt differ only in line endings; add --strict-eol to compare them.\n"
 
     def test_crlf_against_lf_is_equal_with_a_note_on_stderr(self) -> None:
         result = self.diff_files("a\r\nb\r\n", "a\nb\n")
@@ -248,8 +243,7 @@ class MissingNewlineTests(DiffCliCase):
         self.assert_exit(result, 1)
         self.assertEqual(
             result.stdout,
-            "--- old.txt\n+++ new.txt\n@@ -1,2 +1,2 @@\n a\n-b\n"
-            "\\ No newline at end of file\n+b\n",
+            "--- old.txt\n+++ new.txt\n@@ -1,2 +1,2 @@\n a\n-b\n\\ No newline at end of file\n+b\n",
         )
 
     def test_missing_on_the_new_side(self) -> None:
@@ -257,8 +251,7 @@ class MissingNewlineTests(DiffCliCase):
         self.assert_exit(result, 1)
         self.assertEqual(
             result.stdout,
-            "--- old.txt\n+++ new.txt\n@@ -1,2 +1,2 @@\n a\n-b\n+c\n"
-            "\\ No newline at end of file\n",
+            "--- old.txt\n+++ new.txt\n@@ -1,2 +1,2 @@\n a\n-b\n+c\n\\ No newline at end of file\n",
         )
 
     def test_unterminated_context_line_gets_the_note(self) -> None:
@@ -266,8 +259,7 @@ class MissingNewlineTests(DiffCliCase):
         self.assert_exit(result, 1)
         self.assertEqual(
             result.stdout,
-            "--- old.txt\n+++ new.txt\n@@ -1,2 +1,2 @@\n-x\n+y\n b\n"
-            "\\ No newline at end of file\n",
+            "--- old.txt\n+++ new.txt\n@@ -1,2 +1,2 @@\n-x\n+y\n b\n\\ No newline at end of file\n",
         )
 
 
@@ -419,16 +411,12 @@ class ErrorTests(DiffCliCase):
     def test_file_with_a_nul_byte_is_binary(self) -> None:
         self.write("bin.dat", b"a\x00b\n")
         self.write("new.txt", "a\n")
-        self.assert_error(
-            self.run_diff("bin.dat", "new.txt"), BINARY_TEXT.format("bin.dat")
-        )
+        self.assert_error(self.run_diff("bin.dat", "new.txt"), BINARY_TEXT.format("bin.dat"))
 
     def test_file_that_is_not_utf8_is_binary(self) -> None:
         self.write("latin.txt", b"caf\xe9\n")
         self.write("new.txt", "café\n")
-        self.assert_error(
-            self.run_diff("new.txt", "latin.txt"), BINARY_TEXT.format("latin.txt")
-        )
+        self.assert_error(self.run_diff("new.txt", "latin.txt"), BINARY_TEXT.format("latin.txt"))
 
     def test_two_failing_files_give_two_lines(self) -> None:
         self.write("bin.dat", b"\x00\x01")
@@ -481,9 +469,7 @@ class DiffLineEndingTests(unittest.TestCase):
         self.assertNotIn(b"\r", completed.stdout)
         self.assertEqual(
             completed.stdout,
-            "--- old.txt\n+++ new.txt\n@@ -1,3 +1,3 @@\n héllo\n-two\n+2\n three\n".encode(
-                "utf-8"
-            ),
+            "--- old.txt\n+++ new.txt\n@@ -1,3 +1,3 @@\n héllo\n-two\n+2\n three\n".encode("utf-8"),
         )
 
     def test_equal_files_exit_zero_with_no_output(self) -> None:

@@ -71,21 +71,27 @@ class FakeRun:
         if self.raises is not None:
             raise self.raises
         piped = bool(kwargs.get("capture_output")) or (
-            kwargs.get("stdout") == subprocess.PIPE and kwargs.get("stderr") in (subprocess.PIPE, subprocess.STDOUT)
+            kwargs.get("stdout") == subprocess.PIPE
+            and kwargs.get("stderr") in (subprocess.PIPE, subprocess.STDOUT)
         )
         if not piped:
             raise AssertionError(f"the output of claude must be captured; got {kwargs!r}")
         merged = kwargs.get("stderr") == subprocess.STDOUT
         out, err = (self.out + self.err, None) if merged else (self.out, self.err)
         text_mode = bool(
-            kwargs.get("text") or kwargs.get("universal_newlines") or kwargs.get("encoding") or kwargs.get("errors")
+            kwargs.get("text")
+            or kwargs.get("universal_newlines")
+            or kwargs.get("encoding")
+            or kwargs.get("errors")
         )
         if text_mode:
             encoding = kwargs.get("encoding") or "ascii"
             errors = kwargs.get("errors") or "strict"
             out = out.decode(encoding, errors)
             err = None if err is None else err.decode(encoding, errors)
-        return types.SimpleNamespace(returncode=self.returncode, stdout=out, stderr=err, args=list(command))
+        return types.SimpleNamespace(
+            returncode=self.returncode, stdout=out, stderr=err, args=list(command)
+        )
 
 
 class CommandListTests(unittest.TestCase):
@@ -106,7 +112,18 @@ class CommandListTests(unittest.TestCase):
 
         self.assertEqual(
             command,
-            ["/usr/bin/claude", "mcp", "add", "-s", "user", "jzr", "--", "/opt/jzr", "agent", "mcp"],
+            [
+                "/usr/bin/claude",
+                "mcp",
+                "add",
+                "-s",
+                "user",
+                "jzr",
+                "--",
+                "/opt/jzr",
+                "agent",
+                "mcp",
+            ],
         )
 
     def test_add_command_does_not_split_a_path_with_spaces(self) -> None:
@@ -144,7 +161,9 @@ class DesktopTests(unittest.TestCase):
         self.assertIn("C:\\\\Users\\\\Ann Lee", text)
 
     def test_entry_for_a_module_launch_keeps_the_extra_words_as_arguments(self) -> None:
-        entry = _jzr_entry(json.loads(_setup().desktop_entry(["/py/python", "-m", "jzr_tools", "agent", "mcp"])))
+        entry = _jzr_entry(
+            json.loads(_setup().desktop_entry(["/py/python", "-m", "jzr_tools", "agent", "mcp"]))
+        )
 
         self.assertEqual(entry["command"], "/py/python")
         self.assertEqual(entry["args"], ["-m", "jzr_tools", "agent", "mcp"])
@@ -203,7 +222,9 @@ class JzrCommandTests(unittest.TestCase):
         self.assertTrue(os.path.isabs(command[0]), command)
         self.assertEqual(Path(command[0]).resolve(), exe)
 
-    def test_argv0_without_the_exe_the_windows_launcher_cuts_off_is_still_the_running_jzr(self) -> None:
+    def test_argv0_without_the_exe_the_windows_launcher_cuts_off_is_still_the_running_jzr(
+        self,
+    ) -> None:
         exe = self.folder / "jzr.exe"
         exe.write_bytes(b"")
         other = self.folder / "other" / "jzr.exe"
@@ -235,7 +256,9 @@ class JzrCommandTests(unittest.TestCase):
         self.assertEqual(command, [str(found)])
 
     def test_without_jzr_anywhere_it_launches_the_module_with_this_interpreter(self) -> None:
-        command = _setup().jzr_command(str(self.folder / "nowhere" / "jzr"), which=lambda name: None)
+        command = _setup().jzr_command(
+            str(self.folder / "nowhere" / "jzr"), which=lambda name: None
+        )
 
         self.assertEqual(command, [sys.executable, "-m", "jzr_tools"])
 
@@ -293,7 +316,9 @@ class RegisterTests(unittest.TestCase):
 
         result = self.register(run)
 
-        self.assertEqual((result.status, result.detail), ("failed", "second line: cannot write config"))
+        self.assertEqual(
+            (result.status, result.detail), ("failed", "second line: cannot write config")
+        )
 
     def test_a_failure_with_no_output_is_still_failed(self) -> None:
         result = self.register(FakeRun(3))
@@ -308,7 +333,9 @@ class RegisterTests(unittest.TestCase):
 
         self.assertEqual(result.status, "exists")
 
-    def test_odd_bytes_in_a_failure_message_still_give_a_failed_result_with_readable_text(self) -> None:
+    def test_odd_bytes_in_a_failure_message_still_give_a_failed_result_with_readable_text(
+        self,
+    ) -> None:
         run = FakeRun(1, err=b"starting\ncaf\xe9 \xff broke\n")
 
         result = self.register(run)
@@ -347,7 +374,9 @@ class UnregisterTests(unittest.TestCase):
         self.unregister(run)
 
         kwargs = run.calls[0][1]
-        self.assertTrue(kwargs.get("stdin") == subprocess.DEVNULL or kwargs.get("input") is not None, kwargs)
+        self.assertTrue(
+            kwargs.get("stdin") == subprocess.DEVNULL or kwargs.get("input") is not None, kwargs
+        )
 
     def test_no_server_found_is_absent(self) -> None:
         for stream in ("out", "err"):
@@ -426,7 +455,8 @@ class VscodeCommandTests(unittest.TestCase):
         document = json.loads(_setup().vscode_add_command(CODE, SERVER)[2])
 
         self.assertEqual(
-            document, {"name": "jzr", "type": "stdio", "command": "/opt/jzr", "args": ["agent", "mcp"]}
+            document,
+            {"name": "jzr", "type": "stdio", "command": "/opt/jzr", "args": ["agent", "mcp"]},
         )
         self.assertEqual(list(document), ["name", "type", "command", "args"])
 
@@ -462,7 +492,9 @@ class CursorTests(unittest.TestCase):
 
         self.assertTrue(link.startswith(CURSOR_PREFIX), link)
 
-    def test_the_link_config_is_standard_base64_of_compact_json_and_is_not_percent_encoded(self) -> None:
+    def test_the_link_config_is_standard_base64_of_compact_json_and_is_not_percent_encoded(
+        self,
+    ) -> None:
         compact = json.dumps(
             {"command": self.PATHOLOGICAL[0], "args": self.PATHOLOGICAL[1:]}, separators=(",", ":")
         ).encode("utf-8")
@@ -477,9 +509,14 @@ class CursorTests(unittest.TestCase):
     def test_the_link_config_decodes_to_the_command_and_arguments_and_nothing_else(self) -> None:
         link = _setup().cursor_link(WINDOWS_SERVER)
 
-        config = link[len(CURSOR_PREFIX):]
+        config = link[len(CURSOR_PREFIX) :]
         decoded = base64.b64decode(config, validate=True).decode("utf-8")
-        self.assertEqual(decoded, json.dumps({"command": WINDOWS_SERVER[0], "args": ["agent", "mcp"]}, separators=(",", ":")))
+        self.assertEqual(
+            decoded,
+            json.dumps(
+                {"command": WINDOWS_SERVER[0], "args": ["agent", "mcp"]}, separators=(",", ":")
+            ),
+        )
         self.assertEqual(list(json.loads(decoded)), ["command", "args"])
 
 
@@ -488,7 +525,9 @@ class VscodePathTests(unittest.TestCase):
         setup = _setup()
 
         self.assertEqual(setup.vscode_path("win32"), "%APPDATA%\\Code\\User\\mcp.json")
-        self.assertEqual(setup.vscode_path("darwin"), "~/Library/Application Support/Code/User/mcp.json")
+        self.assertEqual(
+            setup.vscode_path("darwin"), "~/Library/Application Support/Code/User/mcp.json"
+        )
         self.assertEqual(setup.vscode_path("linux"), "~/.config/Code/User/mcp.json")
 
     def test_an_unknown_platform_gets_the_linux_path(self) -> None:
@@ -511,7 +550,9 @@ class RegisterCodexTests(unittest.TestCase):
         _setup().register_codex(CODEX, SERVER, run=run)
 
         kwargs = run.calls[0][1]
-        self.assertTrue(kwargs.get("stdin") == subprocess.DEVNULL or kwargs.get("input") is not None, kwargs)
+        self.assertTrue(
+            kwargs.get("stdin") == subprocess.DEVNULL or kwargs.get("input") is not None, kwargs
+        )
         self.assertFalse(kwargs.get("shell"), kwargs)
 
     def test_a_failing_exit_reports_the_last_output_line(self) -> None:
@@ -519,7 +560,9 @@ class RegisterCodexTests(unittest.TestCase):
 
         result = _setup().register_codex(CODEX, SERVER, run=run)
 
-        self.assertEqual((result.status, result.detail), ("failed", "error: cannot write config.toml"))
+        self.assertEqual(
+            (result.status, result.detail), ("failed", "error: cannot write config.toml")
+        )
 
     def test_an_exit_zero_without_the_added_line_is_not_a_success(self) -> None:
         run = FakeRun(0, out="something unexpected\n")
@@ -565,7 +608,9 @@ class UnregisterCodexTests(unittest.TestCase):
         _setup().unregister_codex(CODEX, run=run)
 
         kwargs = run.calls[0][1]
-        self.assertTrue(kwargs.get("stdin") == subprocess.DEVNULL or kwargs.get("input") is not None, kwargs)
+        self.assertTrue(
+            kwargs.get("stdin") == subprocess.DEVNULL or kwargs.get("input") is not None, kwargs
+        )
         self.assertFalse(kwargs.get("shell"), kwargs)
 
     def test_any_other_output_is_failed_with_its_last_line(self) -> None:
@@ -598,7 +643,9 @@ class RegisterVscodeTests(unittest.TestCase):
         _setup().register_vscode(CODE, SERVER, run=run)
 
         kwargs = run.calls[0][1]
-        self.assertTrue(kwargs.get("stdin") == subprocess.DEVNULL or kwargs.get("input") is not None, kwargs)
+        self.assertTrue(
+            kwargs.get("stdin") == subprocess.DEVNULL or kwargs.get("input") is not None, kwargs
+        )
         self.assertFalse(kwargs.get("shell"), kwargs)
 
     def test_bad_json_with_exit_zero_is_failed_with_the_message(self) -> None:
@@ -680,7 +727,9 @@ class AvailabilityTests(unittest.TestCase):
     def test_available_is_true_when_the_package_is_installed(self) -> None:
         self.assertIs(_setup().available(), True)
 
-    def test_the_module_imports_neither_click_nor_mcp_and_available_does_not_import_mcp(self) -> None:
+    def test_the_module_imports_neither_click_nor_mcp_and_available_does_not_import_mcp(
+        self,
+    ) -> None:
         code = (
             "import sys\n"
             "from jzr_tools.core import mcp_setup\n"

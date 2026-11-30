@@ -342,7 +342,9 @@ class ConcurrencyTests(ServerCase):
         with mock.patch.object(_tools(), "run", self.slow_runner(2.0, log, lock)):
             in_process()(body)
 
-        self.assertFalse(observed["slow_finished_first"], "tools/list had to wait for the slow tool")
+        self.assertFalse(
+            observed["slow_finished_first"], "tools/list had to wait for the slow tool"
+        )
         self.assertLess(observed["list_seconds"], 1.0)
         self.assertGreater(observed["tools"], 0)
         self.assertEqual(text_of(observed["slow"]), "done\n")
@@ -362,7 +364,10 @@ class ServeTests(unittest.TestCase):
 
         def target() -> None:
             try:
-                with mock.patch("anyio.run", side_effect=interrupted), mock.patch.object(sys, "stderr", stderr):
+                with (
+                    mock.patch("anyio.run", side_effect=interrupted),
+                    mock.patch.object(sys, "stderr", stderr),
+                ):
                     outcome["value"] = module.serve()
             except BaseException as error:  # noqa: BLE001
                 outcome["error"] = error
@@ -482,7 +487,9 @@ class RawStdioTests(ServerCase):
         self.seen: list[bytes] = []
         self.err_chunks: list[bytes] = []
         threading.Thread(target=self.pump_out, args=(process,), daemon=True).start()
-        threading.Thread(target=lambda: self.err_chunks.append(process.stderr.read()), daemon=True).start()
+        threading.Thread(
+            target=lambda: self.err_chunks.append(process.stderr.read()), daemon=True
+        ).start()
         return process
 
     def pump_out(self, process: subprocess.Popen) -> None:
@@ -516,7 +523,9 @@ class RawStdioTests(ServerCase):
             except queue.Empty:
                 continue
             if line is None:
-                self.fail(f"the server closed stdout before replying to {message_id}; saw {self.seen!r}")
+                self.fail(
+                    f"the server closed stdout before replying to {message_id}; saw {self.seen!r}"
+                )
             self.seen.append(line)
             message = json.loads(line)
             if message.get("id") == message_id and ("result" in message or "error" in message):
@@ -544,7 +553,9 @@ class RawStdioTests(ServerCase):
         self.send(process, {"jsonrpc": "2.0", "method": "notifications/initialized"})
         self.send(process, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
         listing = self.reply(2)
-        self.assertEqual({tool["name"] for tool in listing["result"]["tools"]}, set(_tools().EXPOSED))
+        self.assertEqual(
+            {tool["name"] for tool in listing["result"]["tools"]}, set(_tools().EXPOSED)
+        )
         self.send(
             process,
             {

@@ -359,7 +359,9 @@ def run(arguments: Sequence[str]) -> int:
     try:
         process = subprocess.Popen(command)
     except OSError as exc:
-        raise BindingError(f"'{arguments[0]}' could not be started: {exc.strerror or exc}.") from exc
+        raise BindingError(
+            f"'{arguments[0]}' could not be started: {exc.strerror or exc}."
+        ) from exc
     while True:
         try:
             code = process.wait()

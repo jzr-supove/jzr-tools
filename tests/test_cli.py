@@ -55,15 +55,34 @@ class CliTests(unittest.TestCase):
         result = runner.invoke(app, ["-h"])
 
         self.assertEqual(result.exit_code, 0)
-        listed = re.findall(
-            r"^  (\S+)", result.stdout.split("Commands:", 1)[1], flags=re.MULTILINE
-        )
+        listed = re.findall(r"^  (\S+)", result.stdout.split("Commands:", 1)[1], flags=re.MULTILINE)
         self.assertEqual(
             sorted(listed),
             [
-                "agent", "audio", "bind", "completion", "data", "download", "env", "ffmpeg", "file", "hash",
-                "host", "image", "jwt", "killport", "password", "pdf", "port", "random", "text", "timestamp",
-                "uuid", "version", "video", "ytdlp",
+                "agent",
+                "audio",
+                "bind",
+                "completion",
+                "data",
+                "download",
+                "env",
+                "ffmpeg",
+                "file",
+                "hash",
+                "host",
+                "image",
+                "jwt",
+                "killport",
+                "password",
+                "pdf",
+                "port",
+                "random",
+                "text",
+                "timestamp",
+                "uuid",
+                "version",
+                "video",
+                "ytdlp",
             ],
         )
 
@@ -71,9 +90,7 @@ class CliTests(unittest.TestCase):
         result = runner.invoke(app, ["host", "-h"])
 
         self.assertEqual(result.exit_code, 0)
-        listed = re.findall(
-            r"^  (\S+)", result.stdout.split("Commands:", 1)[1], flags=re.MULTILINE
-        )
+        listed = re.findall(r"^  (\S+)", result.stdout.split("Commands:", 1)[1], flags=re.MULTILINE)
         self.assertEqual(sorted(listed), ["clean", "procs", "status"])
 
     def test_host_clean_help_exits_zero(self) -> None:
@@ -87,9 +104,7 @@ class CliTests(unittest.TestCase):
             with self.subTest(name=name):
                 # Unknown names consult the bindings file: keep it off the real one.
                 with tempfile.TemporaryDirectory() as config:
-                    result = runner.invoke(
-                        app, [name, "--help"], env={"JZR_CONFIG_DIR": config}
-                    )
+                    result = runner.invoke(app, [name, "--help"], env={"JZR_CONFIG_DIR": config})
 
                 self.assertEqual(result.exit_code, 2)
                 self.assertIn("No such command", combined_output(result))
@@ -206,17 +221,13 @@ class ImageCoreTests(unittest.TestCase):
             self.assertEqual([path.name for path in filtered], ["IMG_one.png"])
 
             deep = find_sources(root, extensions={"png"}, pattern=r"IMG_", recursive=True)
-            self.assertEqual(
-                sorted(path.name for path in deep), ["IMG_one.png", "IMG_two.png"]
-            )
+            self.assertEqual(sorted(path.name for path in deep), ["IMG_one.png", "IMG_two.png"])
 
     def test_target_for_honors_outdir(self) -> None:
         source = Path("/photos/shot.png")
 
         self.assertEqual(target_for(source, "jpg"), Path("/photos/shot.jpg"))
-        self.assertEqual(
-            target_for(source, ".JPEG", outdir=Path("/out")), Path("/out/shot.jpeg")
-        )
+        self.assertEqual(target_for(source, ".JPEG", outdir=Path("/out")), Path("/out/shot.jpeg"))
 
 
 class ConvertCliTests(unittest.TestCase):
@@ -246,9 +257,7 @@ class ConvertCliTests(unittest.TestCase):
         self.assertIn("Unsupported extension", combined_output(result))
 
     def test_unsupported_from_is_rejected(self) -> None:
-        result = runner.invoke(
-            app, ["image", "convert", "--to", "jpg", "--from", "docx"]
-        )
+        result = runner.invoke(app, ["image", "convert", "--to", "jpg", "--from", "docx"])
 
         self.assertEqual(result.exit_code, 2)
         self.assertIn("Unsupported extension", combined_output(result))
@@ -258,9 +267,7 @@ class ConvertCliTests(unittest.TestCase):
             source = Path(tmpdir) / "shot.png"
             source.write_bytes(ONE_PIXEL_PNG)
 
-            result = runner.invoke(
-                app, ["image", "png2jpg", str(source), "-q", "90", "--dry-run"]
-            )
+            result = runner.invoke(app, ["image", "png2jpg", str(source), "-q", "90", "--dry-run"])
 
             self.assertEqual(result.exit_code, 0)
             self.assertIn("shot.jpg", result.stdout)
@@ -294,9 +301,7 @@ class ConvertCliTests(unittest.TestCase):
             self.assertEqual(result.exit_code, 0)
             self.assertEqual(target.read_bytes(), b"stale")
 
-            result = runner.invoke(
-                app, ["image", "png2jpg", str(source), "--overwrite"]
-            )
+            result = runner.invoke(app, ["image", "png2jpg", str(source), "--overwrite"])
 
             self.assertEqual(result.exit_code, 0)
             self.assertNotEqual(target.read_bytes(), b"stale")

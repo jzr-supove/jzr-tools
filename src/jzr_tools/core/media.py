@@ -67,9 +67,7 @@ def parse_time(text: str) -> float:
         raise ValueError(f"{text!r} is not a time; {_TIME_FORMS}")
 
     *leading, last = parts
-    if _SECONDS.fullmatch(last) is None or any(
-        _FIELD.fullmatch(part) is None for part in leading
-    ):
+    if _SECONDS.fullmatch(last) is None or any(_FIELD.fullmatch(part) is None for part in leading):
         raise ValueError(f"{text!r} is not a time; {_TIME_FORMS}")
 
     # Only the first field may exceed 59: `90:00` is ninety minutes.
@@ -122,9 +120,7 @@ def parse_size(text: str) -> int:
     """Read a size such as ``25MB``, ``8M`` or ``1.5GB`` as a byte count."""
     match = _SIZE.fullmatch(text.strip().lower())
     if match is None or match.group(2) not in _SIZE_UNITS:
-        raise ValueError(
-            f"{text!r} is not a size; use a number and a unit: 500KB, 25MB, 1.5GB"
-        )
+        raise ValueError(f"{text!r} is not a size; use a number and a unit: 500KB, 25MB, 1.5GB")
     size = round(float(match.group(1)) * _SIZE_UNITS[match.group(2)])
     if size < 1:
         raise ValueError(f"{text!r} is less than one byte")
@@ -477,9 +473,7 @@ _COPYABLE = {
     "opus": frozenset({"opus"}),
     "ogg": frozenset({"vorbis"}),
     "flac": frozenset({"flac"}),
-    "wav": frozenset(
-        {"pcm_u8", "pcm_s16le", "pcm_s24le", "pcm_s32le", "pcm_f32le", "pcm_f64le"}
-    ),
+    "wav": frozenset({"pcm_u8", "pcm_s16le", "pcm_s24le", "pcm_s32le", "pcm_f32le", "pcm_f64le"}),
 }
 _COVER_TARGETS = frozenset({"mp3", "m4a", "flac"})
 # Container tags MP4 sources carry that mean nothing in another file.
@@ -598,8 +592,21 @@ def plan_audio_convert(info: MediaInfo, target_ext: str, options: AudioOptions) 
 # Extensions read as video when scanning a directory or naming a pair command.
 VIDEO_EXTENSIONS = frozenset(
     {
-        "mp4", "m4v", "mov", "mkv", "webm", "avi", "wmv", "flv",
-        "mpg", "mpeg", "ts", "mts", "m2ts", "3gp", "ogv",
+        "mp4",
+        "m4v",
+        "mov",
+        "mkv",
+        "webm",
+        "avi",
+        "wmv",
+        "flv",
+        "mpg",
+        "mpeg",
+        "ts",
+        "mts",
+        "m2ts",
+        "3gp",
+        "ogv",
     }
 )
 VIDEO_CODECS = ("h264", "hevc", "av1", "vp9")
@@ -621,8 +628,18 @@ _VIDEO_AUDIO_COPYABLE = {
     ),
     "mkv": frozenset(
         {
-            "aac", "mp3", "opus", "vorbis", "flac", "alac", "ac3", "eac3",
-            "dts", "truehd", "pcm_s16le", "pcm_s24le",
+            "aac",
+            "mp3",
+            "opus",
+            "vorbis",
+            "flac",
+            "alac",
+            "ac3",
+            "eac3",
+            "dts",
+            "truehd",
+            "pcm_s16le",
+            "pcm_s24le",
         }
     ),
     "webm": frozenset({"opus", "vorbis"}),
@@ -719,9 +736,7 @@ def check_convert_options(
         raise ValueError("--crf and --quality cannot be used together")
     allowed = _CONTAINER_CODECS[target]
     if options.codec is not None and options.codec not in allowed:
-        raise ValueError(
-            f".{target} cannot hold {options.codec}; choose from {', '.join(allowed)}"
-        )
+        raise ValueError(f".{target} cannot hold {options.codec}; choose from {', '.join(allowed)}")
     codec = options.codec or _CONTAINER_DEFAULTS[target][0]
     highest = _CRF[codec][1]
     if options.crf is not None and not 0 <= options.crf <= highest:
@@ -796,9 +811,7 @@ def plan_convert(info: MediaInfo, target_ext: str, options: VideoOptions) -> Pla
     resize_changes = False
     if options.resize is not None:
         _, resize_changes = _scale(video, options.resize)
-    fps_changes = (
-        options.fps is not None and video.fps is not None and video.fps > options.fps
-    )
+    fps_changes = options.fps is not None and video.fps is not None and video.fps > options.fps
     encode = (
         options.codec is not None
         or resize_changes
@@ -824,7 +837,9 @@ def plan_convert(info: MediaInfo, target_ext: str, options: VideoOptions) -> Pla
         crf = options.crf
         if crf is None:
             crf = levels[VIDEO_QUALITIES.index(options.quality or "balanced")]
-        pixels = "yuv420p10le" if codec != "h264" and _deep_pixels(video.pixel_format) else "yuv420p"
+        pixels = (
+            "yuv420p10le" if codec != "h264" and _deep_pixels(video.pixel_format) else "yuv420p"
+        )
         args += ["-c:v", VIDEO_ENCODERS[codec], "-crf", str(crf)]
         if codec == "vp9":
             args += ["-b:v", "0"]

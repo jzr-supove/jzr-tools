@@ -134,9 +134,7 @@ def _convert(
 
     if sources:
         if directory is not None or recursive:
-            raise click.UsageError(
-                "--dir and --recursive only apply when no SOURCES are listed."
-            )
+            raise click.UsageError("--dir and --recursive only apply when no SOURCES are listed.")
         selected = [resolve_source(path, source_extension) for path in sources]
         if regex is not None:
             selected = [path for path in selected if regex.search(path.name) is not None]
@@ -325,7 +323,9 @@ def _lyrics_text(ctx: click.Context, param: click.Parameter, value: Path | None)
     except UnicodeDecodeError as error:
         raise click.BadParameter(f"{value} is not UTF-8 text", ctx=ctx, param=param) from error
     except OSError as error:
-        raise click.BadParameter(f"cannot read {value}: {error.strerror}", ctx=ctx, param=param) from error
+        raise click.BadParameter(
+            f"cannot read {value}: {error.strerror}", ctx=ctx, param=param
+        ) from error
     text = text.replace("\r\n", "\n").replace("\r", "\n").strip("\n")
     if not text.strip():
         raise click.BadParameter(f"{value} is empty", ctx=ctx, param=param)
@@ -447,7 +447,9 @@ def tags(
         raise click.exceptions.Exit(1)
 
 
-def _print_tags(files: tuple[Path, ...], *, as_json: bool, fail: Callable[[Path, Exception], None]) -> None:
+def _print_tags(
+    files: tuple[Path, ...], *, as_json: bool, fail: Callable[[Path, Exception], None]
+) -> None:
     import json
 
     from jzr_tools.core import tags as core

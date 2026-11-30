@@ -265,8 +265,13 @@ def plan_compress(
         if not info.duration or info.duration <= 0:
             raise MediaError("the duration is unknown, so --size cannot be planned")
         target = plan_target_size(
-            options.size, info.duration, width, height, video.fps,
-            audio=audio is not None, top=top,
+            options.size,
+            info.duration,
+            width,
+            height,
+            video.fps,
+            audio=audio is not None,
+            top=top,
         )
         if isinstance(target, Impossible):
             message = (
@@ -313,8 +318,16 @@ def plan_compress(
         crf = _CRF[options.quality or "balanced"]
         passes: tuple[tuple[str, ...], ...] = (
             (
-                *maps, *scale, "-c:v", "libx264", "-crf", str(crf),
-                "-pix_fmt", "yuv420p", *audio_args, *tail,
+                *maps,
+                *scale,
+                "-c:v",
+                "libx264",
+                "-crf",
+                str(crf),
+                "-pix_fmt",
+                "yuv420p",
+                *audio_args,
+                *tail,
             ),
         )
     else:
@@ -322,8 +335,17 @@ def plan_compress(
         log = ["-passlogfile", ffmpeg.PASSLOG, "-pix_fmt", "yuv420p"]
         passes = (
             (
-                "-map", f"0:{video.index}", *scale, *rate, "-pass", "1", *log,
-                "-an", "-f", "null", "-",
+                "-map",
+                f"0:{video.index}",
+                *scale,
+                *rate,
+                "-pass",
+                "1",
+                *log,
+                "-an",
+                "-f",
+                "null",
+                "-",
             ),
             (*maps, *scale, *rate, "-pass", "2", *log, *audio_args, *tail),
         )
@@ -397,7 +419,9 @@ def compress_file(
 
     staging = target.parent / f"jzr-tmp-{secrets.token_hex(8)}.mp4"
     job = _job(source, plan, staging, info.duration)
-    commands = [list(line) for line in ffmpeg.command_lines(_job(source, plan, target, None), tools)]
+    commands = [
+        list(line) for line in ffmpeg.command_lines(_job(source, plan, target, None), tools)
+    ]
     if dry_run:
         return done("planned", plan.note, commands)
 
@@ -437,9 +461,7 @@ def compress_file(
                 return done("skipped", "already smaller than the result", commands)
             os.replace(staging, target)
         except OSError as error:
-            raise MediaError(
-                f"could not write {target.name}: {error.strerror or error}"
-            ) from error
+            raise MediaError(f"could not write {target.name}: {error.strerror or error}") from error
     except MediaError as error:
         staging.unlink(missing_ok=True)
         return done("failed", str(error), commands)

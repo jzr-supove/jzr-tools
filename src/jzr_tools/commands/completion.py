@@ -8,7 +8,12 @@ import shlex
 import sys
 
 import click
-from click.shell_completion import CompletionItem, ShellComplete, add_completion_class, get_completion_class
+from click.shell_completion import (
+    CompletionItem,
+    ShellComplete,
+    add_completion_class,
+    get_completion_class,
+)
 
 # The same fixed names `jzr_tools.cli.main` passes to Click.
 PROG_NAME = "jzr"
@@ -143,11 +148,15 @@ for _shell in SHELLS:
 
 
 def _shell_argument(command):  # noqa: ANN001, ANN202
-    return click.argument("shell", metavar="[SHELL]", required=False, type=click.Choice(SHELLS))(command)
+    return click.argument("shell", metavar="[SHELL]", required=False, type=click.Choice(SHELLS))(
+        command
+    )
 
 
 def _dry_run_option(command):  # noqa: ANN001, ANN202
-    return click.option("--dry-run", is_flag=True, help="Show what would change; change nothing.")(command)
+    return click.option("--dry-run", is_flag=True, help="Show what would change; change nothing.")(
+        command
+    )
 
 
 def _shown(path: Path, home: Path) -> str:
@@ -163,12 +172,16 @@ def _targets(shell: str | None) -> list:
     from jzr_tools.core import completion as core
 
     if shell is None:
-        return [core.detect_shell(core.parent_processes(), environ=os.environ, platform=sys.platform)]
+        return [
+            core.detect_shell(core.parent_processes(), environ=os.environ, platform=sys.platform)
+        ]
     if shell != "powershell":
         return [core.named_shell(shell)]
     # Named PowerShell: the one being typed in, if it is one, else all of them.
     try:
-        found = core.detect_shell(core.parent_processes(), environ=os.environ, platform=sys.platform)
+        found = core.detect_shell(
+            core.parent_processes(), environ=os.environ, platform=sys.platform
+        )
     except core.CompletionError:
         found = None
     if found is not None and found.name == "powershell":
@@ -187,8 +200,11 @@ def _shell_line(target) -> str:  # noqa: ANN001
 
 
 # What each kind of change is called: (done, dry run).
-_SCRIPT_WORDS = {"write": ("Wrote", "Would write"), "update": ("Updated", "Would update"),
-                 "delete": ("Deleted", "Would delete")}
+_SCRIPT_WORDS = {
+    "write": ("Wrote", "Would write"),
+    "update": ("Updated", "Would update"),
+    "delete": ("Deleted", "Would delete"),
+}
 _STARTUP_WORDS = {
     "add": ("Added completion to", "Would add completion to"),
     "replace": ("Updated completion in", "Would update completion in"),
@@ -217,17 +233,25 @@ def _one(core, target, home: Path, dry_run: bool, installing: bool) -> None:  # 
         profile, policy = info.profile, info.policy
     if installing:
         changes = core.plan_install(
-            target.name, script_source(target.name), __version__,
-            environ=os.environ, platform=sys.platform, profile=profile,
+            target.name,
+            script_source(target.name),
+            __version__,
+            environ=os.environ,
+            platform=sys.platform,
+            profile=profile,
         )
     else:
-        changes = core.plan_remove(target.name, environ=os.environ, platform=sys.platform, profile=profile)
+        changes = core.plan_remove(
+            target.name, environ=os.environ, platform=sys.platform, profile=profile
+        )
 
     todo = [change for change in changes if change.action in ("write", "update", "delete")]
     if not todo:
         if installing:
             where = next((c.path for c in changes if c.kind == "startup"), changes[0].path)
-            echo_status("info", f"Completion for {target.name} is already set up ({_shown(where, home)}).")
+            echo_status(
+                "info", f"Completion for {target.name} is already set up ({_shown(where, home)})."
+            )
         else:
             echo_status("info", f"Completion for {target.name} is not set up.")
         return
@@ -241,7 +265,9 @@ def _one(core, target, home: Path, dry_run: bool, installing: bool) -> None:  # 
     for note in core.install_notes(target.name, environ=os.environ, platform=sys.platform):
         echo_status("info", note)
     if not dry_run:
-        echo_status("info", f"Open a new terminal to use it. Undo: jzr completion remove {target.name}")
+        echo_status(
+            "info", f"Open a new terminal to use it. Undo: jzr completion remove {target.name}"
+        )
     bash = None
     # On Windows a bare `bash` may be the WSL launcher, so only a bash that
     # was found among the parent processes is asked for its version there.
@@ -297,10 +323,12 @@ def remove(shell: str | None, dry_run: bool) -> None:
 
 
 # The name first asked for, kept working but not listed.
-app.add_command(click.Command(
-    "setup",
-    callback=install.callback,
-    params=install.params,
-    help=install.help,
-    hidden=True,
-))
+app.add_command(
+    click.Command(
+        "setup",
+        callback=install.callback,
+        params=install.params,
+        help=install.help,
+        hidden=True,
+    )
+)

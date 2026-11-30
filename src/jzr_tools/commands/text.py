@@ -316,13 +316,15 @@ def _show_url(parsed, *, as_json: bool) -> None:  # noqa: ANN001 - core.encoding
 
 
 # The old name of the same command, kept working but not listed.
-app.add_command(click.Command(
-    "kebab",
-    callback=slug.callback,
-    params=slug.params,
-    help=slug.help,
-    hidden=True,
-))
+app.add_command(
+    click.Command(
+        "kebab",
+        callback=slug.callback,
+        params=slug.params,
+        help=slug.help,
+        hidden=True,
+    )
+)
 
 
 _DIFF_STYLES = {
@@ -347,7 +349,10 @@ _DIFF_MARKS = {"context": " ", "removed": "-", "added": "+"}
     help="Lines of context around each change.",
 )
 @click.option(
-    "-w", "--ignore-space", is_flag=True, help="Ignore spaces and tabs at the start and end of lines."
+    "-w",
+    "--ignore-space",
+    is_flag=True,
+    help="Ignore spaces and tabs at the start and end of lines.",
 )
 @click.option("--strict-eol", is_flag=True, help="Treat CRLF and LF line endings as different.")
 @click.option(

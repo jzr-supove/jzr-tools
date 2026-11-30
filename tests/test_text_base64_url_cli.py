@@ -69,7 +69,9 @@ class CliCase(unittest.TestCase):
         """Replace the clipboard function wherever the commands may look it up."""
         with contextlib.ExitStack() as stack:
             fakes = [stack.enter_context(mock.patch("jzr_tools.core.system.copy_to_clipboard"))]
-            fakes.append(stack.enter_context(mock.patch("jzr_tools.commands.text.copy_to_clipboard")))
+            fakes.append(
+                stack.enter_context(mock.patch("jzr_tools.commands.text.copy_to_clipboard"))
+            )
             yield fakes
 
     def copied(self, fakes) -> list[str]:
@@ -497,7 +499,9 @@ class UrlParseTextTests(CliCase):
     def test_a_name_without_equals_has_an_empty_value(self) -> None:
         result = self.run_text("url", "--parse", "https://h/?flag")
         self.assert_exit(result, 0)
-        self.assertEqual(result.stdout, "Scheme    https\nHost      h\nPath      /\nQuery     flag =\n")
+        self.assertEqual(
+            result.stdout, "Scheme    https\nHost      h\nPath      /\nQuery     flag =\n"
+        )
 
     def test_query_values_are_decoded(self) -> None:
         result = self.run_text("url", "--parse", "https://h/?k=%C3%A9&s=a+b")

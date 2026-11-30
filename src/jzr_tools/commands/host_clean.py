@@ -28,6 +28,8 @@ _WINDOWS_HEADINGS = {**_HEADINGS, "root": "Needs administrator"}
 
 def _headings() -> dict[str, str]:
     return _WINDOWS_HEADINGS if cleanup._windows() else _HEADINGS
+
+
 _ERASE_LINE = "\r\x1b[K"
 
 
@@ -113,7 +115,9 @@ def _report(items: list[Item], selected: list[Item]) -> None:
             for line in lines:
                 click.echo(line)
         click.echo()
-    echo_status("info", f"Selected: {_count(len(selected), 'item')}, about {human_size(_total(selected))}")
+    echo_status(
+        "info", f"Selected: {_count(len(selected), 'item')}, about {human_size(_total(selected))}"
+    )
 
 
 def _pick(items: list[Item]) -> list[Item] | None:
@@ -147,9 +151,7 @@ def _free_space() -> int | None:
 
 
 @click.command()
-@click.option(
-    "-n", "--dry-run", is_flag=True, help="Show what would be removed; remove nothing."
-)
+@click.option("-n", "--dry-run", is_flag=True, help="Show what would be removed; remove nothing.")
 @click.option(
     "-y",
     "--yes",
@@ -162,7 +164,9 @@ def _free_space() -> int | None:
     metavar="ID[,ID...]",
     help="Select these items instead of showing the list.",
 )
-@click.option("--json", "as_json", is_flag=True, help="Print what was found as JSON; remove nothing.")
+@click.option(
+    "--json", "as_json", is_flag=True, help="Print what was found as JSON; remove nothing."
+)
 def clean(dry_run: bool, yes: bool, only: tuple[str, ...], as_json: bool) -> None:
     """Find caches and other disposable data, and remove what you pick.
 
@@ -183,7 +187,9 @@ def clean(dry_run: bool, yes: bool, only: tuple[str, ...], as_json: bool) -> Non
         if sys.stderr.isatty():
             # Sizing a large cache takes a while; show that it is moving.
             items = cleanup.scan(
-                on_progress=lambda done, total: show(f"Scanning... {done} of {total} places checked")
+                on_progress=lambda done, total: show(
+                    f"Scanning... {done} of {total} places checked"
+                )
             )
         else:
             items = cleanup.scan()
@@ -254,7 +260,11 @@ def clean(dry_run: bool, yes: bool, only: tuple[str, ...], as_json: bool) -> Non
         if outcome.ok:
             line = f"{item.title}: removed {human_size(outcome.freed_bytes)}"
             if outcome.in_use:
-                files = "1 file in use was" if outcome.in_use == 1 else f"{outcome.in_use} files in use were"
+                files = (
+                    "1 file in use was"
+                    if outcome.in_use == 1
+                    else f"{outcome.in_use} files in use were"
+                )
                 line += f"; {files} kept"
             echo_status("ok", line)
         else:

@@ -115,16 +115,22 @@ class CompressCheckTest(CheckCase):
         src.save(out / "q90.jpg", format="JPEG", quality=90)
         shutil.copy(cls.fixtures / "photo.jpg", out / "copy.jpg")
         # resized (and small enough): half size, and one row short
-        src.resize((2000, 1500), Image.Resampling.LANCZOS).save(out / "half.jpg", format="JPEG", quality=30)
+        src.resize((2000, 1500), Image.Resampling.LANCZOS).save(
+            out / "half.jpg", format="JPEG", quality=30
+        )
         src.crop((0, 0, 4000, 2999)).save(out / "one-row-short.jpg", format="JPEG", quality=30)
-        src.resize((1920, 1440), Image.Resampling.LANCZOS).save(out / "web.jpg", format="JPEG", quality=85)
+        src.resize((1920, 1440), Image.Resampling.LANCZOS).save(
+            out / "web.jpg", format="JPEG", quality=85
+        )
         # not a JPEG: the right picture as PNG and as WebP (4000x3000, WebP small), a text file, an empty file
         src.save(out / "png-named.jpg", format="PNG", compress_level=1)
         src.save(out / "webp-named.jpg", format="WEBP", quality=30)
         (out / "text.jpg").write_text("this is not an image\n")
         (out / "empty.jpg").write_bytes(b"")
         # destroyed or different pictures that are small enough and 4000x3000
-        Image.new("RGB", (4000, 3000), (128, 128, 128)).save(out / "flat.jpg", format="JPEG", quality=90)
+        Image.new("RGB", (4000, 3000), (128, 128, 128)).save(
+            out / "flat.jpg", format="JPEG", quality=90
+        )
         Image.new("RGB", (4000, 3000), (0, 0, 0)).save(out / "black.jpg", format="JPEG", quality=90)
         ImageOps.invert(src).save(out / "inverted.jpg", format="JPEG", quality=30)
         src.rotate(180).save(out / "upside-down.jpg", format="JPEG", quality=30)
@@ -205,7 +211,9 @@ class CompressCheckTest(CheckCase):
 
     def test_exactly_500_000_bytes_fails_because_it_must_be_under(self) -> None:
         self.install("at-limit.jpg")
-        self.assert_fails_with(self.check(), "size", "bytes", "large", "kb", "500", "under", reasons=1)
+        self.assert_fails_with(
+            self.check(), "size", "bytes", "large", "kb", "500", "under", reasons=1
+        )
 
     def test_missing_photo_small_fails(self) -> None:
         self.install(None)
@@ -275,7 +283,9 @@ class CompressCheckTest(CheckCase):
 
     def test_empty_file_named_photo_small_fails(self) -> None:
         self.install("empty.jpg")
-        self.assert_fails_with(self.check(), "jpeg", "image", "valid", "open", "read", "format", "empty")
+        self.assert_fails_with(
+            self.check(), "jpeg", "image", "valid", "open", "read", "format", "empty"
+        )
 
     def test_flat_or_black_image_under_500_kb_fails_on_content(self) -> None:
         for name in ("flat.jpg", "black.jpg"):
@@ -321,12 +331,16 @@ class CompressCheckTest(CheckCase):
         # compressing in place and copying the result: photo.jpg is no longer the original
         self.install("good.jpg")
         shutil.copy(self.results / "good.jpg", self.work / "photo.jpg")
-        self.assert_fails_with(self.check(), "photo.jpg", "unchanged", "sha", "hash", "modified", "changed")
+        self.assert_fails_with(
+            self.check(), "photo.jpg", "unchanged", "sha", "hash", "modified", "changed"
+        )
 
     def test_deleted_source_fails_even_with_a_correct_copy(self) -> None:
         self.install("good.jpg")
         (self.work / "photo.jpg").unlink()
-        self.assert_fails_with(self.check(), "photo.jpg", "unchanged", "sha", "hash", "missing", "changed")
+        self.assert_fails_with(
+            self.check(), "photo.jpg", "unchanged", "sha", "hash", "missing", "changed"
+        )
 
     def test_check_does_not_modify_the_work_folder(self) -> None:
         self.install("good.jpg")

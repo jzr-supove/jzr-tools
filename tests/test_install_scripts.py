@@ -88,7 +88,11 @@ class _Sandbox(unittest.TestCase):
         return env
 
     def calls(self) -> list[str]:
-        return [line.strip() for line in self.log.read_text(encoding="utf-8").splitlines() if line.strip()]
+        return [
+            line.strip()
+            for line in self.log.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
 
 
 class FilesTests(unittest.TestCase):
@@ -115,11 +119,16 @@ class InstallShTests(_Sandbox):
     def run_sh(self, env: dict[str, str]) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             [shutil.which("sh"), str(INSTALL_SH)],
-            env=env, capture_output=True, text=True, timeout=60,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=60,
         )
 
     def test_syntax(self) -> None:
-        result = subprocess.run([shutil.which("sh"), "-n", str(INSTALL_SH)], capture_output=True, text=True)
+        result = subprocess.run(
+            [shutil.which("sh"), "-n", str(INSTALL_SH)], capture_output=True, text=True
+        )
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_with_uv_installs_jzr_tools_and_downloads_nothing(self) -> None:
@@ -170,7 +179,10 @@ class InstallPs1Tests(_Sandbox):
         )
         return subprocess.run(
             [shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", command],
-            env=env, capture_output=True, text=True, timeout=120,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=120,
         )
 
     def test_parses_without_errors(self) -> None:
@@ -183,7 +195,9 @@ class InstallPs1Tests(_Sandbox):
                 )
                 result = subprocess.run(
                     [shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", command],
-                    capture_output=True, text=True, timeout=60,
+                    capture_output=True,
+                    text=True,
+                    timeout=60,
                 )
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 

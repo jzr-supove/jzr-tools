@@ -114,7 +114,9 @@ class DetectShellTests(unittest.TestCase):
         ]
         for launcher in launchers:
             with self.subTest(launcher=launcher):
-                shell = self.detect([launcher, Ancestor("python.exe", r"C:\p\.venv\Scripts\python.exe"), "zsh"])
+                shell = self.detect(
+                    [launcher, Ancestor("python.exe", r"C:\p\.venv\Scripts\python.exe"), "zsh"]
+                )
                 self.assertEqual(shell.name, "zsh")
                 self.assertEqual(shell.source, "parent process")
 
@@ -130,7 +132,9 @@ class DetectShellTests(unittest.TestCase):
             ],
             platform="win32",
         )
-        self.assertEqual((shell.name, shell.exe, shell.source), ("bash", bash_exe, "parent process"))
+        self.assertEqual(
+            (shell.name, shell.exe, shell.source), ("bash", bash_exe, "parent process")
+        )
 
     def test_each_supported_shell_is_recognised(self) -> None:
         for name, expected in [
@@ -185,7 +189,11 @@ class DetectShellTests(unittest.TestCase):
 
     def test_nothing_found_falls_back_to_shell_variable(self) -> None:
         for platform in ("linux", "darwin"):
-            for value, expected in [("/bin/zsh", "zsh"), ("/usr/bin/fish", "fish"), ("/bin/bash", "bash")]:
+            for value, expected in [
+                ("/bin/zsh", "zsh"),
+                ("/usr/bin/fish", "fish"),
+                ("/bin/bash", "bash"),
+            ]:
                 with self.subTest(platform=platform, value=value):
                     shell = self.detect(["python", "uv"], {"SHELL": value}, platform)
                     self.assertEqual((shell.name, shell.source), (expected, "from $SHELL"))
@@ -234,7 +242,11 @@ class ScriptAndStartupFileTests(TempDirCase):
         local = self.root / "local"
         xdg = self.root / "xdg"
         self.assertEqual(
-            script_file("powershell", environ={"HOME": str(self.home), "LOCALAPPDATA": str(local)}, platform="win32"),
+            script_file(
+                "powershell",
+                environ={"HOME": str(self.home), "LOCALAPPDATA": str(local)},
+                platform="win32",
+            ),
             local / "jzr" / "completion" / "jzr.ps1",
         )
         self.assertEqual(
@@ -242,7 +254,11 @@ class ScriptAndStartupFileTests(TempDirCase):
             self.home / "Library" / "Application Support" / "jzr" / "completion" / "jzr.zsh",
         )
         self.assertEqual(
-            script_file("bash", environ={"HOME": str(self.home), "XDG_DATA_HOME": str(xdg)}, platform="linux"),
+            script_file(
+                "bash",
+                environ={"HOME": str(self.home), "XDG_DATA_HOME": str(xdg)},
+                platform="linux",
+            ),
             xdg / "jzr" / "completion" / "jzr.bash",
         )
         self.assertEqual(
@@ -263,7 +279,9 @@ class ScriptAndStartupFileTests(TempDirCase):
 
     def test_relative_xdg_config_home_is_ignored_for_fish(self) -> None:
         self.assertEqual(
-            script_file("fish", environ=self.environ(XDG_CONFIG_HOME="relative/cfg"), platform="linux"),
+            script_file(
+                "fish", environ=self.environ(XDG_CONFIG_HOME="relative/cfg"), platform="linux"
+            ),
             self.home / ".config" / "fish" / "completions" / "jzr.fish",
         )
 
@@ -426,8 +444,12 @@ class AddRemoveBlockTests(unittest.TestCase):
 class PlanInstallTests(TempDirCase):
     def plan(self, shell="bash", *, version=VERSION, source=SOURCE, platform="linux", **kwargs):
         return plan_install(
-            shell, source, version, environ=kwargs.pop("environ", None) or self.environ(),
-            platform=platform, **kwargs,
+            shell,
+            source,
+            version,
+            environ=kwargs.pop("environ", None) or self.environ(),
+            platform=platform,
+            **kwargs,
         )
 
     def by_kind(self, changes, kind):
@@ -526,7 +548,11 @@ class PlanInstallTests(TempDirCase):
         self.assertEqual(changes[0].kind, "script")
         self.assertEqual(changes[0].action, "write")
         self.assertEqual(changes[0].path, self.root / "cfg" / "fish" / "completions" / "jzr.fish")
-        self.assertTrue(changes[0].content.decode().startswith("# jzr completion for fish, written by jzr 1.2.3"))
+        self.assertTrue(
+            changes[0]
+            .content.decode()
+            .startswith("# jzr completion for fish, written by jzr 1.2.3")
+        )
         apply(changes)
         self.assertEqual(self.plan("fish", environ=env)[0].action, "unchanged")
         self.assertFalse((self.home / ".config" / "fish" / "config.fish").exists())
@@ -550,7 +576,11 @@ class PlanInstallTests(TempDirCase):
         rc = self.home / ".bashrc"
         rc.write_bytes(b"\xef\xbb\xbfexport A=1\r\n")
         startup = self.by_kind(self.plan("bash"), "startup")
-        self.assertTrue(startup.content.startswith(b"\xef\xbb\xbfexport A=1\r\n" + MARK_START.encode() + b"\r\n"))
+        self.assertTrue(
+            startup.content.startswith(
+                b"\xef\xbb\xbfexport A=1\r\n" + MARK_START.encode() + b"\r\n"
+            )
+        )
         self.assertEqual(startup.content.count(b"\n"), startup.content.count(b"\r\n"))
         self.assertEqual(startup.content.count(b"\xef\xbb\xbf"), 1)
 
@@ -566,18 +596,24 @@ class PlanInstallTests(TempDirCase):
 
 class ApplyTests(TempDirCase):
     def plan(self, shell="bash", **kwargs):
-        return plan_install(shell, SOURCE, VERSION, environ=self.environ(), platform="linux", **kwargs)
+        return plan_install(
+            shell, SOURCE, VERSION, environ=self.environ(), platform="linux", **kwargs
+        )
 
     def test_apply_writes_script_and_startup_file_with_parent_folders(self) -> None:
         changes = self.plan("zsh")
         apply(changes)
         script = self.data / "completion" / "jzr.zsh"
-        self.assertEqual(script.read_bytes(), next(c.content for c in changes if c.kind == "script"))
+        self.assertEqual(
+            script.read_bytes(), next(c.content for c in changes if c.kind == "script")
+        )
         text = (self.home / ".zshrc").read_text(encoding="utf-8")
         self.assertIn(MARK_START, text)
         self.assertIn(str(script), text)
         self.assertEqual(
-            sorted(p.name for p in script.parent.iterdir()), ["jzr.zsh"], "no temp file may be left behind"
+            sorted(p.name for p in script.parent.iterdir()),
+            ["jzr.zsh"],
+            "no temp file may be left behind",
         )
         self.assertEqual(sorted(p.name for p in self.home.iterdir()), [".zshrc"])
 
@@ -659,7 +695,16 @@ class ApplyTests(TempDirCase):
 
 class PlanRemoveTests(TempDirCase):
     def installed(self, shell="bash", **kwargs):
-        apply(plan_install(shell, SOURCE, VERSION, environ=self.environ(**kwargs.pop("env", {})), platform="linux", **kwargs))
+        apply(
+            plan_install(
+                shell,
+                SOURCE,
+                VERSION,
+                environ=self.environ(**kwargs.pop("env", {})),
+                platform="linux",
+                **kwargs,
+            )
+        )
 
     def remove_plan(self, shell="bash", env=None, **kwargs):
         return plan_remove(shell, environ=self.environ(**(env or {})), platform="linux", **kwargs)
@@ -689,11 +734,15 @@ class PlanRemoveTests(TempDirCase):
         self.installed("bash")
         apply(self.remove_plan("bash"))
         again = self.remove_plan("bash")
-        self.assertEqual({c.kind: c.action for c in again}, {"script": "absent", "startup": "unchanged"})
+        self.assertEqual(
+            {c.kind: c.action for c in again}, {"script": "absent", "startup": "unchanged"}
+        )
 
     def test_nothing_installed_reports_absent(self) -> None:
         changes = self.remove_plan("bash")
-        self.assertEqual({c.kind: c.action for c in changes}, {"script": "absent", "startup": "absent"})
+        self.assertEqual(
+            {c.kind: c.action for c in changes}, {"script": "absent", "startup": "absent"}
+        )
         self.assertFalse((self.home / ".bashrc").exists())
 
     def test_startup_file_without_a_block_is_unchanged(self) -> None:
@@ -705,7 +754,9 @@ class PlanRemoveTests(TempDirCase):
         profile = self.root / "Documents" / "PowerShell" / "profile.ps1"
         self.installed("powershell", profile=profile)
         changes = self.remove_plan("powershell", profile=profile)
-        self.assertEqual({c.kind: c.action for c in changes}, {"script": "delete", "startup": "update"})
+        self.assertEqual(
+            {c.kind: c.action for c in changes}, {"script": "delete", "startup": "update"}
+        )
         apply(changes)
         self.assertNotIn(MARK_START, profile.read_text(encoding="utf-8"))
         self.assertFalse((self.data / "completion" / "jzr.ps1").exists())
@@ -761,7 +812,9 @@ class InstallWarningsTests(TempDirCase):
 
     def test_old_bash_warns(self) -> None:
         result = self.warnings("bash", bash=(3, 2))
-        self.assertEqual(result, ["bash 3.2 is too old for jzr completion (4.4 or newer is needed)"])
+        self.assertEqual(
+            result, ["bash 3.2 is too old for jzr completion (4.4 or newer is needed)"]
+        )
         self.assertEqual(len(self.warnings("bash", bash=(4, 3))), 1)
 
     def test_new_or_unknown_bash_does_not_warn(self) -> None:
@@ -784,7 +837,9 @@ class InstallWarningsTests(TempDirCase):
         )
 
     def test_bash_profile_that_loads_bashrc_does_not_warn(self) -> None:
-        (self.home / ".bash_profile").write_text("[ -f ~/.bashrc ] && . ~/.bashrc\n", encoding="utf-8")
+        (self.home / ".bash_profile").write_text(
+            "[ -f ~/.bashrc ] && . ~/.bashrc\n", encoding="utf-8"
+        )
         self.assertEqual(self.warnings("bash", bash=(5, 2)), [])
 
     def test_missing_bash_profile_does_not_warn(self) -> None:
@@ -832,7 +887,7 @@ class InstallNotesTests(TempDirCase):
 
 
 class PowerShellInfoTests(unittest.TestCase):
-    EXE =r"C:\Program Files\PowerShell\7\pwsh.exe"
+    EXE = r"C:\Program Files\PowerShell\7\pwsh.exe"
 
     def test_two_output_lines_are_profile_and_policy(self) -> None:
         out = "C:\\Users\\me\\Documents\\PowerShell\\profile.ps1\nRemoteSigned\n"
@@ -893,14 +948,18 @@ class BashVersionTests(unittest.TestCase):
                     self.assertEqual(bash_version("/bin/bash"), expected)
 
     def test_given_executable_is_run_with_version_flag(self) -> None:
-        with mock.patch("subprocess.run", return_value=run_result("GNU bash, version 5.2.0(1)\n")) as run:
+        with mock.patch(
+            "subprocess.run", return_value=run_result("GNU bash, version 5.2.0(1)\n")
+        ) as run:
             bash_version("/opt/bash/bin/bash")
         command = run.call_args.args[0]
         self.assertEqual(command[0], "/opt/bash/bin/bash")
         self.assertIn("--version", command)
 
     def test_without_an_executable_bash_on_path_is_asked(self) -> None:
-        with mock.patch("subprocess.run", return_value=run_result("GNU bash, version 5.1.16(1)\n")) as run:
+        with mock.patch(
+            "subprocess.run", return_value=run_result("GNU bash, version 5.1.16(1)\n")
+        ) as run:
             self.assertEqual(bash_version(None), (5, 1))
         self.assertEqual(run.call_args.args[0][0], "bash")
 
@@ -921,7 +980,9 @@ class BashVersionTests(unittest.TestCase):
                     self.assertIsNone(bash_version("bash"))
 
     def test_non_zero_exit_gives_none(self) -> None:
-        with mock.patch("subprocess.run", return_value=run_result("GNU bash, version 5.2.0(1)\n", returncode=1)):
+        with mock.patch(
+            "subprocess.run", return_value=run_result("GNU bash, version 5.2.0(1)\n", returncode=1)
+        ):
             self.assertIsNone(bash_version("bash"))
 
 

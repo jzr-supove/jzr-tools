@@ -210,8 +210,7 @@ class Terminal:
 
         def joined(line: list[str]) -> str:
             cells = [
-                pad(line[column], widths[column], right=column in numeric)
-                for column in range(last)
+                pad(line[column], widths[column], right=column in numeric) for column in range(last)
             ]
             return GAP.join([*cells, line[last]]).rstrip()
 

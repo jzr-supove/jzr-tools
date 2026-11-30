@@ -19,9 +19,7 @@ from PIL import Image, ImageSequence, UnidentifiedImageError
 Image.MAX_IMAGE_PIXELS = None
 
 DEFAULT_QUALITY = 90
-NOT_RESIZED_ANIMATED = (
-    "animated images are not resized yet; jzr image convert keeps every frame"
-)
+NOT_RESIZED_ANIMATED = "animated images are not resized yet; jzr image convert keeps every frame"
 NOT_COMPRESSED_ANIMATED = (
     "animated images are not compressed yet; jzr image convert keeps every frame"
 )
@@ -86,7 +84,27 @@ _TRANSPOSITIONS = {
 # They say nothing true about a file in another format, and 34675 is a second
 # copy of the colour profile.
 _LAYOUT_TAGS = frozenset(
-    {256, 257, 258, 259, 262, 273, 277, 278, 279, 284, 317, 320, 322, 323, 324, 325, 338, 339, 34675}
+    {
+        256,
+        257,
+        258,
+        259,
+        262,
+        273,
+        277,
+        278,
+        279,
+        284,
+        317,
+        320,
+        322,
+        323,
+        324,
+        325,
+        338,
+        339,
+        34675,
+    }
 )
 
 _ICO_LIMIT = 256

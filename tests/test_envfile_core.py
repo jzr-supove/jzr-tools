@@ -60,11 +60,16 @@ class ParseBasicsTests(unittest.TestCase):
 
     def test_crlf_line_endings(self) -> None:
         entries = parse_env("A=1\r\nB=2\r\n")
-        self.assertEqual([(e.key, e.value, e.line) for e in entries], [("A", "1", 1), ("B", "2", 2)])
+        self.assertEqual(
+            [(e.key, e.value, e.line) for e in entries], [("A", "1", 1), ("B", "2", 2)]
+        )
 
     def test_a_lone_cr_ends_a_line(self) -> None:
         entries = parse_env("A=1\rB=2\rC=3")
-        self.assertEqual([(e.key, e.value, e.line) for e in entries], [("A", "1", 1), ("B", "2", 2), ("C", "3", 3)])
+        self.assertEqual(
+            [(e.key, e.value, e.line) for e in entries],
+            [("A", "1", 1), ("B", "2", 2), ("C", "3", 3)],
+        )
 
     def test_mixed_line_endings_count_each_break_once(self) -> None:
         entries = parse_env("A=1\r\nB=2\nC=3\rD=4")
@@ -81,7 +86,15 @@ class KeyRuleTests(unittest.TestCase):
                 self.assertEqual(pairs(f"{key}=v"), [(key, "v")])
 
     def test_invalid_keys_are_rejected(self) -> None:
-        for line in ("1BAD=value", "BAD-KEY=value", "BAD.KEY=v", "=value", "A B=1", "ÄB=1", "missing-equals"):
+        for line in (
+            "1BAD=value",
+            "BAD-KEY=value",
+            "BAD.KEY=v",
+            "=value",
+            "A B=1",
+            "ÄB=1",
+            "missing-equals",
+        ):
             with self.subTest(line=line):
                 error = error_of(line)
                 self.assertEqual(error.line, 1)
@@ -94,8 +107,10 @@ class KeyRuleTests(unittest.TestCase):
 
     def test_export_prefix_sets_the_flag(self) -> None:
         entries = parse_env("export A=1\nB=2\n \texport\t C=3")
-        self.assertEqual([(e.key, e.value, e.exported) for e in entries],
-                         [("A", "1", True), ("B", "2", False), ("C", "3", True)])
+        self.assertEqual(
+            [(e.key, e.value, e.exported) for e in entries],
+            [("A", "1", True), ("B", "2", False), ("C", "3", True)],
+        )
 
     def test_a_key_called_export_is_a_key(self) -> None:
         entry = parse_env("export=1")[0]
@@ -137,7 +152,7 @@ class SpacingAndUnquotedValueTests(unittest.TestCase):
 
     def test_values_are_never_interpreted(self) -> None:
         self.assertEqual(
-            pairs("A=${B}\nC=$(whoami)\nD=a\\nb\nE=\"${B}\\n\""),
+            pairs('A=${B}\nC=$(whoami)\nD=a\\nb\nE="${B}\\n"'),
             [("A", "${B}"), ("C", "$(whoami)"), ("D", "a\\nb"), ("E", '"${B}\\n"')],
         )
 
@@ -147,20 +162,24 @@ class QuotedValueTests(unittest.TestCase):
         self.assertEqual(pairs("A=\"x y\"\nB='x y'"), [("A", '"x y"'), ("B", "'x y'")])
 
     def test_empty_quotes(self) -> None:
-        self.assertEqual(pairs('A=""\nB=\'\''), [("A", '""'), ("B", "''")])
+        self.assertEqual(pairs("A=\"\"\nB=''"), [("A", '""'), ("B", "''")])
 
     def test_hash_inside_quotes_is_part_of_the_value(self) -> None:
         self.assertEqual(pairs('A=" a # b "\nB="#inner"'), [("A", '" a # b "'), ("B", '"#inner"')])
 
     def test_escaped_quotes_do_not_close_the_value(self) -> None:
-        self.assertEqual(pairs(r'A="hello \"world\" # inside"'), [("A", r'"hello \"world\" # inside"')])
+        self.assertEqual(
+            pairs(r'A="hello \"world\" # inside"'), [("A", r'"hello \"world\" # inside"')]
+        )
         self.assertEqual(pairs(r"B='it\'s literal'"), [("B", r"'it\'s literal'")])
 
     def test_an_escaped_backslash_then_a_closing_quote(self) -> None:
         self.assertEqual(pairs('C="\\\\"\nD=1'), [("C", '"\\\\"'), ("D", "1")])
 
     def test_the_other_kind_of_quote_inside_is_plain_text(self) -> None:
-        self.assertEqual(pairs("A=\"it's\"\nB='say \"hi\"'"), [("A", "\"it's\""), ("B", "'say \"hi\"'")])
+        self.assertEqual(
+            pairs('A="it\'s"\nB=\'say "hi"\''), [("A", '"it\'s"'), ("B", "'say \"hi\"'")]
+        )
 
     def test_a_comment_may_follow_the_closing_quote(self) -> None:
         cases = {
@@ -184,7 +203,9 @@ class QuotedValueTests(unittest.TestCase):
 class MultiLineValueTests(unittest.TestCase):
     def test_a_quoted_value_spans_lines_joined_by_newline(self) -> None:
         entries = parse_env('A="one\ntwo\nthree"\nB=1')
-        self.assertEqual([(e.key, e.value) for e in entries], [("A", '"one\ntwo\nthree"'), ("B", "1")])
+        self.assertEqual(
+            [(e.key, e.value) for e in entries], [("A", '"one\ntwo\nthree"'), ("B", "1")]
+        )
 
     def test_the_entry_line_is_the_key_line_and_later_lines_are_counted(self) -> None:
         entries = parse_env('A="one\ntwo\nthree"\nB=1')
@@ -204,7 +225,9 @@ class MultiLineValueTests(unittest.TestCase):
 
     def test_a_comment_after_the_closing_quote_of_a_multi_line_value(self) -> None:
         entries = parse_env('A="one\ntwo" # note\nB=2')
-        self.assertEqual([(e.key, e.value, e.line) for e in entries], [("A", '"one\ntwo"', 1), ("B", "2", 3)])
+        self.assertEqual(
+            [(e.key, e.value, e.line) for e in entries], [("A", '"one\ntwo"', 1), ("B", "2", 3)]
+        )
 
     def test_text_after_the_closing_quote_of_a_multi_line_value_reports_the_key_line(self) -> None:
         error = error_of('\nA="one\ntwo" trailing\n')
@@ -296,7 +319,9 @@ class ExampleTextTests(unittest.TestCase):
         self.assertEqual(example_text(parse_env(text)), "MULTI=\nTOKEN=\n")
 
     def test_empty_quoted_values_still_make_keys(self) -> None:
-        self.assertEqual(example_text(parse_env('A=""\nB=\'\'\nC=\nD="#inner"')), "A=\nB=\nC=\nD=\n")
+        self.assertEqual(
+            example_text(parse_env('A=""\nB=\'\'\nC=\nD="#inner"')), "A=\nB=\nC=\nD=\n"
+        )
 
     def test_every_key_ends_with_a_newline(self) -> None:
         self.assertTrue(example_text(parse_env("A=1")).endswith("A=\n"))
@@ -311,7 +336,9 @@ class ExampleTextTests(unittest.TestCase):
 class LastValuesTests(unittest.TestCase):
     def test_last_assignment_wins_and_values_are_as_written(self) -> None:
         entries = parse_env('A=old\nexport T="x y" # note\nA=new\nE=\nM="one\ntwo"\n')
-        self.assertEqual(last_values(entries), {"A": "new", "T": '"x y"', "E": "", "M": '"one\ntwo"'})
+        self.assertEqual(
+            last_values(entries), {"A": "new", "T": '"x y"', "E": "", "M": '"one\ntwo"'}
+        )
 
     def test_keys_keep_first_seen_order(self) -> None:
         values = last_values(parse_env("B=1\nA=2\nB=3"))
@@ -386,7 +413,9 @@ class CompareTests(unittest.TestCase):
         self.assertEqual(self.cmp("", "A=1\nB=2").only_b, ["A", "B"])
 
     def test_changed_lists_shared_keys_with_different_values_in_a_order(self) -> None:
-        result = self.cmp("Z=1\nA=same\nB=left\nEMPTY=\nONLY_A=1", "Z=2\nA=same\nB=right\nEMPTY=v\nONLY_B=1")
+        result = self.cmp(
+            "Z=1\nA=same\nB=left\nEMPTY=\nONLY_A=1", "Z=2\nA=same\nB=right\nEMPTY=v\nONLY_B=1"
+        )
         self.assertEqual(result.changed, ["Z", "B", "EMPTY"])
         self.assertEqual(result.only_a, ["ONLY_A"])
         self.assertEqual(result.only_b, ["ONLY_B"])
@@ -398,7 +427,7 @@ class CompareTests(unittest.TestCase):
         self.assertEqual(result.changed, ["A"])
 
     def test_one_pair_of_quotes_does_not_count_as_a_change(self) -> None:
-        result = self.cmp('A="x"\nB=\'y\'\nC=z\nD=1\nD="2"', "A=x\nB=y\nC=\"z\"\nD=2")
+        result = self.cmp('A="x"\nB=\'y\'\nC=z\nD=1\nD="2"', 'A=x\nB=y\nC="z"\nD=2')
         self.assertEqual(result.changed, [])
 
     def test_a_deeper_quote_difference_is_a_change(self) -> None:
@@ -406,7 +435,7 @@ class CompareTests(unittest.TestCase):
         self.assertEqual(result.changed, ["B", "C"])
 
     def test_empty_and_empty_quotes_are_equal_but_not_equal_to_a_value(self) -> None:
-        result = self.cmp('A=\nB=""\nC=\'\'', "A=''\nB=\nC=x")
+        result = self.cmp("A=\nB=\"\"\nC=''", "A=''\nB=\nC=x")
         self.assertEqual(result.changed, ["C"])
 
     def test_a_trailing_comment_is_not_part_of_the_value(self) -> None:

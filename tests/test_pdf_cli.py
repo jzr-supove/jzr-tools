@@ -111,9 +111,7 @@ class HelpTests(unittest.TestCase):
     def test_the_group_lists_its_four_commands(self) -> None:
         result = runner.invoke(app, ["pdf", "-h"])
         self.assertEqual(result.exit_code, 0, result.output)
-        listed = re.findall(
-            r"^  (\S+)", result.stdout.split("Commands:", 1)[1], flags=re.MULTILINE
-        )
+        listed = re.findall(r"^  (\S+)", result.stdout.split("Commands:", 1)[1], flags=re.MULTILINE)
         for name in ("info", "merge", "split", "organize"):
             self.assertIn(name, listed)
 
@@ -161,10 +159,10 @@ class HelpTests(unittest.TestCase):
         split = self.help_of("pdf", "split").split("Options:")[1]
         organize = self.help_of("pdf", "organize").split("Options:")[1]
         sections = {
-            "--pages": split[split.index("--pages"):split.index("--outdir")],
-            "--order": organize[organize.index("--order"):organize.index("--delete")],
-            "--delete": organize[organize.index("--delete"):organize.index("--rotate")],
-            "--rotate": organize[organize.index("--rotate"):organize.index("--output")],
+            "--pages": split[split.index("--pages") : split.index("--outdir")],
+            "--order": organize[organize.index("--order") : organize.index("--delete")],
+            "--delete": organize[organize.index("--delete") : organize.index("--rotate")],
+            "--rotate": organize[organize.index("--rotate") : organize.index("--output")],
         }
         for option, text in sections.items():
             with self.subTest(option=option):
@@ -226,8 +224,17 @@ class InfoTests(PdfCase):
         self.put("a.pdf", data)
         result = self.info("a.pdf")
         order = [
-            "version", "pages", "page size", "title", "author", "subject", "creator",
-            "producer", "text", "images", "file size",
+            "version",
+            "pages",
+            "page size",
+            "title",
+            "author",
+            "subject",
+            "creator",
+            "producer",
+            "text",
+            "images",
+            "file size",
         ]
         labels = [label for label in self.labels(result) if label in order]
         self.assertEqual(labels, [label for label in order if label in labels])
@@ -238,8 +245,11 @@ class InfoTests(PdfCase):
         self.put(
             "a.pdf",
             fx.with_metadata(
-                Title="Annual report", Author="Ada Lovelace", Subject="Numbers",
-                Creator="Writer", Producer="Engine 1",
+                Title="Annual report",
+                Author="Ada Lovelace",
+                Subject="Numbers",
+                Creator="Writer",
+                Producer="Engine 1",
             ),
         )
         rows = self.rows(self.info("a.pdf"))
@@ -252,7 +262,9 @@ class InfoTests(PdfCase):
     def test_pdf_dates_are_shown_with_their_offset(self) -> None:
         self.put(
             "a.pdf",
-            fx.with_metadata(CreationDate="D:20260102100000+05'00'", ModDate="D:20260305230000+01'00'"),
+            fx.with_metadata(
+                CreationDate="D:20260102100000+05'00'", ModDate="D:20260305230000+01'00'"
+            ),
         )
         rows = self.rows(self.info("a.pdf"))
         self.assertEqual(rows["created"], "2026-01-02 10:00:00 +05:00")
@@ -386,9 +398,24 @@ class InfoTests(PdfCase):
     # ---- json
 
     JSON_KEYS = {
-        "file", "version", "pages", "page_sizes", "rotated", "title", "author", "subject",
-        "creator", "producer", "created", "modified", "text_pages", "images", "features",
-        "file_size", "encrypted", "problem",
+        "file",
+        "version",
+        "pages",
+        "page_sizes",
+        "rotated",
+        "title",
+        "author",
+        "subject",
+        "creator",
+        "producer",
+        "created",
+        "modified",
+        "text_pages",
+        "images",
+        "features",
+        "file_size",
+        "encrypted",
+        "problem",
     }
 
     def test_json_is_one_indented_array_with_the_documented_keys(self) -> None:
@@ -979,7 +1006,9 @@ class OrganizeTests(PdfCase):
 
     def test_rotation_is_added_to_the_page_own_rotation(self) -> None:
         self.put("a.pdf", fx.marked(3, rotate={1: 90, 2: 270}))
-        result = pdf("organize", "a.pdf", "--rotate", "1:90", "--rotate", "2:90", "--rotate", "3:270")
+        result = pdf(
+            "organize", "a.pdf", "--rotate", "1:90", "--rotate", "2:90", "--rotate", "3:270"
+        )
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(self.rotations_of("a_organized.pdf"), [180, 0, 270])
 
@@ -1004,7 +1033,9 @@ class OrganizeTests(PdfCase):
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(
             stdout_lines(result)[0],
-            with_size("a.pdf -> a_organized.pdf (5 pages; 2 rotated, 1 removed)", "a_organized.pdf"),
+            with_size(
+                "a.pdf -> a_organized.pdf (5 pages; 2 rotated, 1 removed)", "a_organized.pdf"
+            ),
         )
 
     def test_removing_every_page_is_a_usage_error(self) -> None:
@@ -1219,7 +1250,9 @@ class OrganizeTests(PdfCase):
     def test_the_source_is_never_changed(self) -> None:
         data = fx.with_outline()
         path = self.put("a.pdf", data)
-        self.assertEqual(pdf("organize", "a.pdf", "--order", "3,2,1", "--rotate", "90").exit_code, 0)
+        self.assertEqual(
+            pdf("organize", "a.pdf", "--order", "3,2,1", "--rotate", "90").exit_code, 0
+        )
         self.assertTrue((self.root / "a_organized.pdf").exists())
         self.assertEqual(path.read_bytes(), data)
 
@@ -1249,7 +1282,11 @@ class NoteTests(PdfCase):
                 self.assertTrue((self.root / "a_organized.pdf").exists())
 
     def test_a_file_without_features_gets_no_note(self) -> None:
-        for build in (lambda: fx.marked(2), lambda: fx.text_pdf(["a", "b"]), lambda: fx.with_image(2)):
+        for build in (
+            lambda: fx.marked(2),
+            lambda: fx.text_pdf(["a", "b"]),
+            lambda: fx.with_image(2),
+        ):
             self.put("a.pdf", build())
             result = pdf("split", "a.pdf", "--overwrite")
             self.assertEqual(result.stderr, "")

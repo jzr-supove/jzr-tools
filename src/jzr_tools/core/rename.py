@@ -112,9 +112,7 @@ def check_options(options: RenameOptions) -> None:
                 f"{replacement!r} is not a valid replacement for {pattern!r} ({error})."
             ) from error
     if options.case is not None and _case_name(options.case) not in CASES:
-        raise RenameError(
-            f"Unknown case {options.case!r}; use one of: {', '.join(CASES)}."
-        )
+        raise RenameError(f"Unknown case {options.case!r}; use one of: {', '.join(CASES)}.")
     if options.template is not None:
         _check_template(options.template)
     if options.start < 0:
@@ -133,9 +131,7 @@ def _check_template(template: str) -> None:
         raise RenameError(f"--template {template!r} cannot be read ({error}).") from error
     for _literal, field, _spec, _conversion in parsed:
         if field is not None and field not in TEMPLATE_FIELDS:
-            raise RenameError(
-                f"--template has an unknown field {{{field}}}; use {fields}."
-            )
+            raise RenameError(f"--template has an unknown field {{{field}}}; use {fields}.")
     try:
         template.format(name="name", n=1, parent="folder", date="2026-01-01", ext="ext")
     except (ValueError, KeyError, IndexError, AttributeError, TypeError) as error:
@@ -157,9 +153,7 @@ def split_name(name: str) -> tuple[str, str]:
     return name, ""
 
 
-def new_name(
-    name: str, options: RenameOptions, *, n: int, parent: str, modified: date
-) -> str:
+def new_name(name: str, options: RenameOptions, *, n: int, parent: str, modified: date) -> str:
     """Return the new name for ``name``; the result is not checked."""
     stem, extension = split_name(name)
 
@@ -224,9 +218,7 @@ def name_problem(name: str) -> str | None:
     for character in name:
         if character in _WINDOWS_BAD_CHARACTERS or ord(character) < 0x20:
             shown = character if ord(character) >= 0x20 else f"\\x{ord(character):02x}"
-            return (
-                f'new name "{_printable(name)}" has a character Windows does not allow ({shown})'
-            )
+            return f'new name "{_printable(name)}" has a character Windows does not allow ({shown})'
     if name.endswith((".", " ")):
         return f'new name "{name}" ends in a dot or space, which Windows drops'
     device = name.split(".", 1)[0].upper()
@@ -239,8 +231,7 @@ def name_problem(name: str) -> str | None:
 
 def _printable(name: str) -> str:
     return "".join(
-        character if ord(character) >= 0x20 else f"\\x{ord(character):02x}"
-        for character in name
+        character if ord(character) >= 0x20 else f"\\x{ord(character):02x}" for character in name
     )
 
 
@@ -253,15 +244,14 @@ def natural_key(name: str) -> tuple:
     return tuple(int(part) if index % 2 else part for index, part in enumerate(parts))
 
 
-def order_sources(
-    paths: Sequence[Path], *, sort: str | None, reverse: bool
-) -> list[Path]:
+def order_sources(paths: Sequence[Path], *, sort: str | None, reverse: bool) -> list[Path]:
     """Return ``paths`` in the order their numbers are given out."""
     if sort is None:
         ordered = list(paths)
     elif sort == "name":
         ordered = sorted(paths, key=lambda path: (natural_key(path.name), natural_key(str(path))))
     elif sort in ("mtime", "size"):
+
         def key(path: Path) -> tuple:
             try:
                 info = path.stat()
@@ -393,7 +383,9 @@ def plan_renames(sources: Sequence[Path], options: RenameOptions) -> list[Rename
             continue
         if source.is_dir():
             items.append(
-                RenameItem(source, source, "failed", f"{source.name} is a folder; use --dir {source.name}")
+                RenameItem(
+                    source, source, "failed", f"{source.name} is a folder; use --dir {source.name}"
+                )
             )
             continue
         try:

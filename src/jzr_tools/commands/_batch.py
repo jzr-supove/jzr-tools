@@ -95,9 +95,7 @@ def compile_pattern(pattern: str | None) -> re.Pattern[str] | None:
         ) from error
 
 
-def check_output(
-    output: Path | None, *, sources: Sequence[Path], outdir: Path | None
-) -> None:
+def check_output(output: Path | None, *, sources: Sequence[Path], outdir: Path | None) -> None:
     """Reject ``--output`` unless it names one file for one listed source."""
     if output is None:
         return
@@ -105,8 +103,7 @@ def check_output(
         raise click.UsageError("--output and --outdir cannot be used together.")
     if len(sources) != 1:
         raise click.UsageError(
-            "--output names one file, so list exactly one SOURCE; "
-            "use --outdir for several."
+            "--output names one file, so list exactly one SOURCE; use --outdir for several."
         )
     if output.is_dir():
         raise click.UsageError(f"--output {output} is a directory; use --outdir for that.")

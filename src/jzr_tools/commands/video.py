@@ -196,9 +196,7 @@ def _convert(
 
     if sources:
         if directory is not None or recursive:
-            raise click.UsageError(
-                "--dir and --recursive only apply when no SOURCES are listed."
-            )
+            raise click.UsageError("--dir and --recursive only apply when no SOURCES are listed.")
         selected = [resolve_source(path, source_extension) for path in sources]
         if regex is not None:
             selected = [path for path in selected if regex.search(path.name) is not None]
@@ -333,7 +331,6 @@ def _build_pair_command(name: str, source_extension: str, target_extension: str)
     return command
 
 
-
 # --- compress ------------------------------------------------------------------
 
 _COMPRESS_PRESETS = ("email", "discord")
@@ -440,9 +437,7 @@ def compress(
 
     if sources:
         if directory is not None or recursive:
-            raise click.UsageError(
-                "--dir and --recursive only apply when no SOURCES are listed."
-            )
+            raise click.UsageError("--dir and --recursive only apply when no SOURCES are listed.")
         selected = [resolve_source(path, None) for path in sources]
         if regex is not None:
             selected = [path for path in selected if regex.search(path.name) is not None]
@@ -564,9 +559,7 @@ def gif(
 
     if sources:
         if directory is not None or recursive:
-            raise click.UsageError(
-                "--dir and --recursive only apply when no SOURCES are listed."
-            )
+            raise click.UsageError("--dir and --recursive only apply when no SOURCES are listed.")
         selected = [resolve_source(path, None) for path in sources]
         if regex is not None:
             selected = [path for path in selected if regex.search(path.name) is not None]

@@ -196,14 +196,14 @@ class UnifiedDiffOracleTests(unittest.TestCase):
                         [row.text for row in rows if row.kind == "hunk"],
                         [line for line in expected if line.startswith("@@")],
                     )
-                    old_side = [
-                        r for r in prefixed(rows) if r.startswith("@@") or r[0] in " -"
-                    ]
-                    new_side = [
-                        r for r in prefixed(rows) if r.startswith("@@") or r[0] in " +"
-                    ]
-                    self.assertEqual(old_side, [line for line in expected if line.startswith(("@@", " ", "-"))])
-                    self.assertEqual(new_side, [line for line in expected if line.startswith(("@@", " ", "+"))])
+                    old_side = [r for r in prefixed(rows) if r.startswith("@@") or r[0] in " -"]
+                    new_side = [r for r in prefixed(rows) if r.startswith("@@") or r[0] in " +"]
+                    self.assertEqual(
+                        old_side, [line for line in expected if line.startswith(("@@", " ", "-"))]
+                    )
+                    self.assertEqual(
+                        new_side, [line for line in expected if line.startswith(("@@", " ", "+"))]
+                    )
 
 
 class HunkRangeTests(unittest.TestCase):
@@ -311,9 +311,7 @@ class MissingFinalNewlineTests(unittest.TestCase):
         )
 
     def test_note_follows_an_unterminated_context_line(self) -> None:
-        rows = diff_rows(
-            lines("x", "b", final_newline=False), lines("y", "b", final_newline=False)
-        )
+        rows = diff_rows(lines("x", "b", final_newline=False), lines("y", "b", final_newline=False))
         self.assertEqual(
             kinds(rows),
             [
@@ -404,9 +402,7 @@ class LineEndingTests(unittest.TestCase):
 
 class IgnoreSpaceTests(unittest.TestCase):
     def test_leading_and_trailing_spaces_are_ignored(self) -> None:
-        self.assertEqual(
-            diff_rows(lines("  a  ", "b"), lines("a", "  b"), ignore_space=True), []
-        )
+        self.assertEqual(diff_rows(lines("  a  ", "b"), lines("a", "  b"), ignore_space=True), [])
 
     def test_tabs_are_ignored_at_the_ends(self) -> None:
         self.assertEqual(diff_rows(lines("\ta\t"), lines("a"), ignore_space=True), [])
@@ -549,9 +545,7 @@ class PairingTests(unittest.TestCase):
         self.assertEqual([r.text for r in rows if r.kind == "added"], new)
 
     def test_unpaired_removed_lines_come_before_the_pair_they_precede(self) -> None:
-        rows = diff_rows(
-            lines("zzzzzzzz", "key = 1", "qqqqqqqq"), lines("key = 2", "wwwwwwww")
-        )
+        rows = diff_rows(lines("zzzzzzzz", "key = 1", "qqqqqqqq"), lines("key = 2", "wwwwwwww"))
         self.assertEqual(
             kinds(rows),
             [
@@ -583,9 +577,7 @@ class PairingTests(unittest.TestCase):
                 self.assertIsNone(row.span)
 
     def test_spans_ignore_a_trailing_carriage_return(self) -> None:
-        rows = diff_rows(
-            split_lines("key = 1\r\n"), split_lines("key = 2\r\n"), strict_eol=True
-        )
+        rows = diff_rows(split_lines("key = 1\r\n"), split_lines("key = 2\r\n"), strict_eol=True)
         self.assertEqual(
             kinds(rows),
             [("hunk", "@@ -1 +1 @@"), ("removed", "key = 1\r"), ("added", "key = 2\r")],
@@ -615,9 +607,7 @@ class PairingTests(unittest.TestCase):
 
     def test_equal_lines_around_a_block_are_not_paired(self) -> None:
         rows = diff_rows(lines("same", "key = 1", "same2"), lines("same", "key = 2", "same2"))
-        self.assertEqual(
-            [r.kind for r in rows], ["hunk", "context", "removed", "added", "context"]
-        )
+        self.assertEqual([r.kind for r in rows], ["hunk", "context", "removed", "added", "context"])
 
 
 class SpeedTests(unittest.TestCase):

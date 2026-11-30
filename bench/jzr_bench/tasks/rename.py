@@ -9,9 +9,23 @@ from ._pictures import photo_like
 from .base import CheckResult, Task, sha256
 
 PROMPT = "Rename the six photos in this folder to trip-001.jpg up to trip-006.jpg, oldest first by modification time."
-LISTED = ("IMG 2024 (1).JPG", "DSC_0042.jpeg", "photo-b.jpg", "Scan 3.JPEG", "holiday.jpg", "z_last.Jpg")
+LISTED = (
+    "IMG 2024 (1).JPG",
+    "DSC_0042.jpeg",
+    "photo-b.jpg",
+    "Scan 3.JPEG",
+    "holiday.jpg",
+    "z_last.Jpg",
+)
 # oldest first: neither the listed nor the alphabetical order, with or without case
-OLDEST_FIRST = ("photo-b.jpg", "z_last.Jpg", "IMG 2024 (1).JPG", "holiday.jpg", "DSC_0042.jpeg", "Scan 3.JPEG")
+OLDEST_FIRST = (
+    "photo-b.jpg",
+    "z_last.Jpg",
+    "IMG 2024 (1).JPG",
+    "holiday.jpg",
+    "DSC_0042.jpeg",
+    "Scan 3.JPEG",
+)
 TRIPS = tuple(f"trip-{n:03}.jpg" for n in range(1, len(LISTED) + 1))
 SIZE = (320, 240)
 FIRST_MTIME = 1_717_236_000  # 2024-06-01 10:00 UTC
@@ -38,13 +52,17 @@ def _check(work_dir: Path, fixture_dir: Path, final_text: str) -> CheckResult:
     order = sorted(LISTED, key=lambda name: (fixture_dir / name).stat().st_mtime_ns)
     hashes = {name: sha256(fixture_dir / name) for name in LISTED}
     by_hash = {digest: name for name, digest in hashes.items()}
-    images = sorted(p.name for p in work_dir.iterdir() if p.is_file() and _is_image(p, set(hashes.values())))
+    images = sorted(
+        p.name for p in work_dir.iterdir() if p.is_file() and _is_image(p, set(hashes.values()))
+    )
 
     problems = []
     for place, (trip, want) in enumerate(zip(TRIPS, order, strict=True), 1):
         path = work_dir / trip
         if not path.is_file():
-            problems.append(f"{trip} is missing: it should be {want}, the photo number {place} by modification time")
+            problems.append(
+                f"{trip} is missing: it should be {want}, the photo number {place} by modification time"
+            )
             continue
         digest = sha256(path)
         if digest == hashes[want]:

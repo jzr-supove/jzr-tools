@@ -124,9 +124,7 @@ class DirectoryModeTests(unittest.TestCase):
                 result = plan(["image", "convert", "--to", target, "-d", str(root)])
 
                 self.assertEqual(result.exit_code, 0, combined(result))
-                self.assertEqual(
-                    planned_targets(result), [str(root / f"y.{target}")]
-                )
+                self.assertEqual(planned_targets(result), [str(root / f"y.{target}")])
 
     def test_from_limits_sources_to_that_format_and_its_aliases(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -265,7 +263,17 @@ class ExplicitSourceTests(unittest.TestCase):
             out = root / "OUT"
 
             result = plan(
-                ["image", "convert", "--from", "png", "--to", "jpg", str(root / "shot"), "--outdir", str(out)]
+                [
+                    "image",
+                    "convert",
+                    "--from",
+                    "png",
+                    "--to",
+                    "jpg",
+                    str(root / "shot"),
+                    "--outdir",
+                    str(out),
+                ]
             )
 
             self.assertEqual(result.exit_code, 0, combined(result))
@@ -417,9 +425,7 @@ class ImageFormatsTests(unittest.TestCase):
         self.assertEqual(result.exit_code, 0, combined(result))
         lines = result.stdout.splitlines()
         self.assertEqual(len(lines), 3, lines)
-        self.assertEqual(
-            lines[0], "extensions: " + " ".join(sorted(SUPPORTED_EXTENSIONS))
-        )
+        self.assertEqual(lines[0], "extensions: " + " ".join(sorted(SUPPORTED_EXTENSIONS)))
         self.assertTrue(lines[1].startswith("pillow: "), lines)
         self.assertTrue(lines[2].startswith("magick: "), lines)
         self.assertNotIn("ffmpeg", result.stdout)

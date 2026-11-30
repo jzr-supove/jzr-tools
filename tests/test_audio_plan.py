@@ -23,9 +23,12 @@ from jzr_tools.core.media import (
 
 MP4_FAMILY = "mov,mp4,m4a,3gp,3g2,mj2"
 BRAND_RESET = (
-    "-metadata", "major_brand=",
-    "-metadata", "minor_version=",
-    "-metadata", "compatible_brands=",
+    "-metadata",
+    "major_brand=",
+    "-metadata",
+    "minor_version=",
+    "-metadata",
+    "compatible_brands=",
 )
 COVER = ("-map", "0:v", "-c:v", "copy", "-disposition:v", "attached_pic")
 FIRST_AUDIO = ("-map", "0:a:0")
@@ -47,8 +50,15 @@ def stream(codec: str = "pcm_s16le", bits: int | None = 16, index: int = 0) -> A
 
 def picture() -> VideoStream:
     return VideoStream(
-        index=0, codec="h264", width=64, height=48, fps=10.0,
-        pixel_format="yuv420p", rotation=0, transfer=None, bitrate=None,
+        index=0,
+        codec="h264",
+        width=64,
+        height=48,
+        fps=10.0,
+        pixel_format="yuv420p",
+        rotation=0,
+        transfer=None,
+        bitrate=None,
     )
 
 
@@ -85,7 +95,20 @@ class ExtensionTests(unittest.TestCase):
         self.assertEqual(
             AUDIO_EXTENSIONS,
             frozenset(
-                {"mp3", "m4a", "aac", "opus", "ogg", "oga", "flac", "wav", "aif", "aiff", "wma", "mka"}
+                {
+                    "mp3",
+                    "m4a",
+                    "aac",
+                    "opus",
+                    "ogg",
+                    "oga",
+                    "flac",
+                    "wav",
+                    "aif",
+                    "aiff",
+                    "wma",
+                    "mka",
+                }
             ),
         )
         self.assertNotIn("mp4", AUDIO_EXTENSIONS)
@@ -182,8 +205,15 @@ class MapAndTagTests(unittest.TestCase):
                 self.assertEqual(
                     result.args,
                     (
-                        *FIRST_AUDIO, "-map_metadata", "0:s:a:0",
-                        "-c:a", "libmp3lame", "-q:a", "2", "-id3v2_version", "3",
+                        *FIRST_AUDIO,
+                        "-map_metadata",
+                        "0:s:a:0",
+                        "-c:a",
+                        "libmp3lame",
+                        "-q:a",
+                        "2",
+                        "-id3v2_version",
+                        "3",
                     ),
                 )
 
@@ -200,8 +230,15 @@ class MapAndTagTests(unittest.TestCase):
                 self.assertEqual(
                     result.args,
                     (
-                        *FIRST_AUDIO, *TAGS, *BRAND_RESET,
-                        "-c:a", "libmp3lame", "-q:a", "2", "-id3v2_version", "3",
+                        *FIRST_AUDIO,
+                        *TAGS,
+                        *BRAND_RESET,
+                        "-c:a",
+                        "libmp3lame",
+                        "-q:a",
+                        "2",
+                        "-id3v2_version",
+                        "3",
                     ),
                 )
 
@@ -218,15 +255,25 @@ class MapAndTagTests(unittest.TestCase):
         self.assertEqual(
             result.args,
             (
-                *FIRST_AUDIO, *TAGS, *BRAND_RESET,
-                "-c:a", "libmp3lame", "-q:a", "2", "-id3v2_version", "3",
+                *FIRST_AUDIO,
+                *TAGS,
+                *BRAND_RESET,
+                "-c:a",
+                "libmp3lame",
+                "-q:a",
+                "2",
+                "-id3v2_version",
+                "3",
             ),
         )
         self.assertNotIn("0:v", result.args)
         self.assertEqual(result.note, "audio encoded to mp3")
 
     def test_a_source_without_audio_is_an_error(self) -> None:
-        for info in (make_info(audio=()), make_info(audio=(), video=picture(), container=MP4_FAMILY)):
+        for info in (
+            make_info(audio=()),
+            make_info(audio=(), video=picture(), container=MP4_FAMILY),
+        ):
             with self.subTest(video=info.video is not None):
                 with self.assertRaises(MediaError) as caught:
                     plan(info, "mp3")
@@ -242,9 +289,7 @@ class MapAndTagTests(unittest.TestCase):
 class Mp3TargetTests(unittest.TestCase):
     def test_an_mp3_source_is_copied(self) -> None:
         result = plan(make_info("mp3", bits=None, container="mp3"), "mp3")
-        self.assertEqual(
-            result.args, (*FIRST_AUDIO, *TAGS, "-c:a", "copy", "-id3v2_version", "3")
-        )
+        self.assertEqual(result.args, (*FIRST_AUDIO, *TAGS, "-c:a", "copy", "-id3v2_version", "3"))
         self.assertEqual(result.note, "audio copied")
 
     def test_other_codecs_are_encoded_at_a_quality_level(self) -> None:
@@ -263,7 +308,16 @@ class Mp3TargetTests(unittest.TestCase):
                 result = plan(make_info(codec, container=container), "mp3", "128k")
                 self.assertEqual(
                     result.args,
-                    (*FIRST_AUDIO, *TAGS, "-c:a", "libmp3lame", "-b:a", "128k", "-id3v2_version", "3"),
+                    (
+                        *FIRST_AUDIO,
+                        *TAGS,
+                        "-c:a",
+                        "libmp3lame",
+                        "-b:a",
+                        "128k",
+                        "-id3v2_version",
+                        "3",
+                    ),
                 )
                 self.assertEqual(result.note, "audio encoded to mp3")
 
@@ -272,8 +326,16 @@ class Mp3TargetTests(unittest.TestCase):
         self.assertEqual(
             plan(info, "mp3").args,
             (
-                *FIRST_AUDIO, *COVER, *TAGS, *BRAND_RESET,
-                "-c:a", "libmp3lame", "-q:a", "2", "-id3v2_version", "3",
+                *FIRST_AUDIO,
+                *COVER,
+                *TAGS,
+                *BRAND_RESET,
+                "-c:a",
+                "libmp3lame",
+                "-q:a",
+                "2",
+                "-id3v2_version",
+                "3",
             ),
         )
 
@@ -294,27 +356,21 @@ class M4aTargetTests(unittest.TestCase):
         for codec in ("mp3", "flac", "pcm_s16le", "opus"):
             with self.subTest(codec=codec):
                 result = plan(make_info(codec), "m4a")
-                self.assertEqual(
-                    result.args, (*FIRST_AUDIO, *TAGS, "-c:a", "aac", "-b:a", "192k")
-                )
+                self.assertEqual(result.args, (*FIRST_AUDIO, *TAGS, "-c:a", "aac", "-b:a", "192k"))
                 self.assertEqual(result.note, "audio encoded to aac")
 
     def test_a_given_rate_replaces_192k_and_forces_encoding(self) -> None:
         for codec in ("flac", "aac"):
             with self.subTest(codec=codec):
                 result = plan(make_info(codec), "m4a", "96k")
-                self.assertEqual(
-                    result.args, (*FIRST_AUDIO, *TAGS, "-c:a", "aac", "-b:a", "96k")
-                )
+                self.assertEqual(result.args, (*FIRST_AUDIO, *TAGS, "-c:a", "aac", "-b:a", "96k"))
                 self.assertEqual(result.note, "audio encoded to aac")
 
 
 class OpusTargetTests(unittest.TestCase):
     def test_an_opus_source_is_copied(self) -> None:
         result = plan(make_info("opus", bits=None, container="ogg"), "opus")
-        self.assertEqual(
-            result.args, (*FIRST_AUDIO, "-map_metadata", "0:s:a:0", "-c:a", "copy")
-        )
+        self.assertEqual(result.args, (*FIRST_AUDIO, "-map_metadata", "0:s:a:0", "-c:a", "copy"))
         self.assertEqual(result.note, "audio copied")
 
     def test_other_codecs_are_encoded_at_128k(self) -> None:
@@ -334,9 +390,7 @@ class OpusTargetTests(unittest.TestCase):
 class OggTargetTests(unittest.TestCase):
     def test_a_vorbis_source_is_copied(self) -> None:
         result = plan(make_info("vorbis", bits=None, container="ogg"), "ogg")
-        self.assertEqual(
-            result.args, (*FIRST_AUDIO, "-map_metadata", "0:s:a:0", "-c:a", "copy")
-        )
+        self.assertEqual(result.args, (*FIRST_AUDIO, "-map_metadata", "0:s:a:0", "-c:a", "copy"))
         self.assertEqual(result.note, "audio copied")
 
     def test_other_codecs_are_encoded_at_quality_5(self) -> None:
@@ -367,8 +421,14 @@ class FlacTargetTests(unittest.TestCase):
                 self.assertEqual(
                     result.args,
                     (
-                        *FIRST_AUDIO, *TAGS,
-                        "-c:a", "flac", "-sample_fmt", "s16", "-compression_level", "5",
+                        *FIRST_AUDIO,
+                        *TAGS,
+                        "-c:a",
+                        "flac",
+                        "-sample_fmt",
+                        "s16",
+                        "-compression_level",
+                        "5",
                     ),
                 )
                 self.assertEqual(result.note, "audio encoded to flac")
@@ -380,8 +440,14 @@ class FlacTargetTests(unittest.TestCase):
                 self.assertEqual(
                     result.args,
                     (
-                        *FIRST_AUDIO, *TAGS,
-                        "-c:a", "flac", "-sample_fmt", "s32", "-compression_level", "5",
+                        *FIRST_AUDIO,
+                        *TAGS,
+                        "-c:a",
+                        "flac",
+                        "-sample_fmt",
+                        "s32",
+                        "-compression_level",
+                        "5",
                     ),
                 )
 

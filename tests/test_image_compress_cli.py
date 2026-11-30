@@ -144,10 +144,10 @@ class DefaultsTests(CompressTestCase):
         self.assertEqual(format_of(out), "JPEG")
         self.assertEqual(size_of(out), (200, 200))
         self.assertLess(out.stat().st_size, source.stat().st_size)
-        self.assertEqual(quantization_of(out), quantization_of(reencoded(source, "JPEG", quality=82)))
-        self.assert_result_line(
-            stdout_lines(result)[0], "a.jpg", "a_compressed.jpg", source, out
+        self.assertEqual(
+            quantization_of(out), quantization_of(reencoded(source, "JPEG", quality=82))
         )
+        self.assert_result_line(stdout_lines(result)[0], "a.jpg", "a_compressed.jpg", source, out)
         self.assertEqual(stdout_lines(result)[-1], "1 compressed")
         self.assertEqual(result.stderr, "")
 
@@ -166,9 +166,7 @@ class DefaultsTests(CompressTestCase):
         self.assertEqual(format_of(out), "PNG")
         self.assertTrue(same_pixels(source, out))
         self.assertLess(out.stat().st_size, source.stat().st_size)
-        self.assert_result_line(
-            stdout_lines(result)[0], "a.png", "a_compressed.png", source, out
-        )
+        self.assert_result_line(stdout_lines(result)[0], "a.png", "a_compressed.png", source, out)
         self.assertEqual(stdout_lines(result)[-1], "1 compressed")
 
     def test_webp_is_reencoded_at_quality_80(self) -> None:
@@ -180,9 +178,7 @@ class DefaultsTests(CompressTestCase):
         reference = len(reencoded(source, "WEBP", quality=80))
         self.assertAlmostEqual(out.stat().st_size, reference, delta=reference * 0.03)
         self.assertLess(out.stat().st_size, source.stat().st_size)
-        self.assert_result_line(
-            stdout_lines(result)[0], "a.webp", "a_compressed.webp", source, out
-        )
+        self.assert_result_line(stdout_lines(result)[0], "a.webp", "a_compressed.webp", source, out)
 
     def test_tif_is_rewritten_with_lzw_and_keeps_every_pixel(self) -> None:
         source = save(blocks(), "a.tif")
@@ -196,9 +192,7 @@ class DefaultsTests(CompressTestCase):
             self.assertEqual(image.info.get("compression"), "tiff_lzw")
         self.assertTrue(same_pixels(source, out))
         self.assertLess(out.stat().st_size, source.stat().st_size)
-        self.assert_result_line(
-            stdout_lines(result)[0], "a.tif", "a_compressed.tif", source, out
-        )
+        self.assert_result_line(stdout_lines(result)[0], "a.tif", "a_compressed.tif", source, out)
 
     def test_explicit_quality_replaces_the_default(self) -> None:
         source = noisy_jpg("a.jpg")
@@ -316,8 +310,7 @@ class FormatOptionTests(CompressTestCase):
         result = compress("a.png", "-o", "out.bmp")
         self.assertEqual(result.exit_code, 2, result.output)
         self.assertIn(
-            "--output out.bmp: .bmp is not a compress format; "
-            "use jpg, png, webp, avif or heic.",
+            "--output out.bmp: .bmp is not a compress format; use jpg, png, webp, avif or heic.",
             result.stderr,
         )
         self.assertEqual(names(self.root), ["a.png"])
@@ -349,9 +342,7 @@ class FormatOptionTests(CompressTestCase):
         noisy_jpg("a.jpg")
         result = compress("a.jpg", "--dir", ".")
         self.assertEqual(result.exit_code, 2, result.output)
-        self.assertIn(
-            "--dir and --recursive only apply when no SOURCES are listed.", result.stderr
-        )
+        self.assertIn("--dir and --recursive only apply when no SOURCES are listed.", result.stderr)
 
     def test_the_backend_option_does_not_exist(self) -> None:
         noisy_jpg("a.jpg")
@@ -499,7 +490,13 @@ class ScanTests(CompressTestCase):
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(
             names(self.root),
-            ["keep_a.jpg", "keep_a_compressed.jpg", "keep_b.jpg", "keep_b_compressed.jpg", "other.jpg"],
+            [
+                "keep_a.jpg",
+                "keep_a_compressed.jpg",
+                "keep_b.jpg",
+                "keep_b_compressed.jpg",
+                "other.jpg",
+            ],
         )
 
     def test_a_scan_ignores_subfolders_unless_recursive(self) -> None:
@@ -603,9 +600,7 @@ class DryRunTests(CompressTestCase):
         noisy_jpg("a.jpg")
         result = compress("a.jpg", "--to", "webp", "--outdir", "out", "--dry-run")
         self.assertEqual(result.exit_code, 0, result.output)
-        self.assertEqual(
-            stdout_lines(result)[0], f"a.jpg -> {Path('out') / 'a_compressed.webp'}"
-        )
+        self.assertEqual(stdout_lines(result)[0], f"a.jpg -> {Path('out') / 'a_compressed.webp'}")
         self.assertEqual(names(self.root), ["a.jpg"])
 
     def test_dry_run_with_size_and_max_side_still_writes_nothing(self) -> None:
@@ -636,9 +631,7 @@ class DryRunTests(CompressTestCase):
         Path("junk.jpg").write_bytes(b"this is not an image")
         result = compress("junk.jpg", "--dry-run")
         self.assertEqual(result.exit_code, 0, result.output)
-        self.assertEqual(
-            stdout_lines(result), ["junk.jpg -> junk_compressed.jpg", "1 planned"]
-        )
+        self.assertEqual(stdout_lines(result), ["junk.jpg -> junk_compressed.jpg", "1 planned"])
 
 
 class FailureTests(CompressTestCase):
@@ -697,9 +690,7 @@ class FailureTests(CompressTestCase):
         result = compress("anim.gif", "a.jpg", "--to", "webp")
         self.assertEqual(result.exit_code, 1, result.output)
         self.assertIn(f"fail anim.gif: {ANIMATED}", result.stderr.splitlines())
-        self.assertEqual(
-            names(self.root), ["a.jpg", "a_compressed.webp", "anim.gif"]
-        )
+        self.assertEqual(names(self.root), ["a.jpg", "a_compressed.webp", "anim.gif"])
         self.assertEqual(stdout_lines(result)[-1], "1 compressed, 1 failed")
 
     def test_a_single_frame_gif_is_accepted_with_to(self) -> None:
@@ -976,7 +967,9 @@ class HelpTests(unittest.TestCase):
         result = runner.invoke(app, ["image", "-h"])
         self.assertEqual(result.exit_code, 0, result.output)
         commands = result.stdout.split("Commands:", 1)[1]
-        self.assertRegex(commands, r"(?m)^  compress\s+Make image files smaller, optionally to a target size\.")
+        self.assertRegex(
+            commands, r"(?m)^  compress\s+Make image files smaller, optionally to a target size\."
+        )
 
     def test_help_has_the_command_text_and_the_option_texts(self) -> None:
         result = runner.invoke(app, ["image", "compress", "-h"])

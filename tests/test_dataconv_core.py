@@ -23,12 +23,8 @@ from jzr_tools.core.dataconv import model
 from tests import dataconv_fixtures as fx
 
 YAML_NOTE = "YAML comments and anchors are not kept"
-CSV_TEXT_NOTE = (
-    "CSV cells were kept as text; --types reads numbers, true/false and empty cells"
-)
-FORMULA_NOTE = (
-    "some cells start with =, +, - or @, and spreadsheets may treat them as formulas"
-)
+CSV_TEXT_NOTE = "CSV cells were kept as text; --types reads numbers, true/false and empty cells"
+FORMULA_NOTE = "some cells start with =, +, - or @, and spreadsheets may treat them as formulas"
 
 
 def run(source: str, target: str, data, read=ReadOptions(), write=WriteOptions()):
@@ -65,9 +61,16 @@ class FormatTableTests(unittest.TestCase):
         self.assertEqual(
             dataconv.EXTENSIONS,
             {
-                ".json": "json", ".jsonl": "jsonl", ".ndjson": "jsonl",
-                ".yaml": "yaml", ".yml": "yaml", ".csv": "csv", ".tsv": "csv",
-                ".toml": "toml", ".xlsx": "xlsx", ".xlsm": "xlsx",
+                ".json": "json",
+                ".jsonl": "jsonl",
+                ".ndjson": "jsonl",
+                ".yaml": "yaml",
+                ".yml": "yaml",
+                ".csv": "csv",
+                ".tsv": "csv",
+                ".toml": "toml",
+                ".xlsx": "xlsx",
+                ".xlsm": "xlsx",
             },
         )
         self.assertEqual(dataconv.REFUSED, {".xls", ".ods", ".xlsb"})
@@ -75,8 +78,13 @@ class FormatTableTests(unittest.TestCase):
 
     def test_format_of_reads_the_extension_in_any_case(self) -> None:
         for name, expected in (
-            ("a.json", "json"), ("A.JSON", "json"), ("dir/x.ndjson", "jsonl"),
-            ("x.YML", "yaml"), ("x.tsv", "csv"), ("x.xlsm", "xlsx"), ("x.toml", "toml"),
+            ("a.json", "json"),
+            ("A.JSON", "json"),
+            ("dir/x.ndjson", "jsonl"),
+            ("x.YML", "yaml"),
+            ("x.tsv", "csv"),
+            ("x.xlsm", "xlsx"),
+            ("x.toml", "toml"),
         ):
             with self.subTest(name=name):
                 self.assertEqual(format_of(name), expected)
@@ -179,7 +187,9 @@ class JsonReadTests(unittest.TestCase):
 
     def test_json_nested_deeper_than_the_limit_is_refused(self) -> None:
         deep = "[" * 105 + "]" * 105
-        self.assertEqual(failure("json", "json", deep), "the data is nested more than 100 levels deep")
+        self.assertEqual(
+            failure("json", "json", deep), "the data is nested more than 100 levels deep"
+        )
 
     def test_json_nested_within_the_limit_is_converted(self) -> None:
         shallow = "[" * 50 + "]" * 50
@@ -216,7 +226,9 @@ class JsonWriteTests(unittest.TestCase):
     def test_json_has_no_summary(self) -> None:
         self.assertEqual(run("json", "json", "[1]").summary, "")
 
-    def test_nan_and_infinity_from_yaml_are_refused_by_the_targets_that_cannot_hold_them(self) -> None:
+    def test_nan_and_infinity_from_yaml_are_refused_by_the_targets_that_cannot_hold_them(
+        self,
+    ) -> None:
         self.assertEqual(failure("yaml", "json", "a: .inf\n"), "JSON has no NaN or Infinity: a")
         self.assertEqual(failure("yaml", "jsonl", "a: .nan\n"), "JSON has no NaN or Infinity: a")
         self.assertEqual(failure("yaml", "toml", "a: .inf\n"), "TOML has no NaN or Infinity: a")
@@ -234,9 +246,7 @@ class JsonWriteTests(unittest.TestCase):
 
 class JsonLinesTests(unittest.TestCase):
     def test_every_non_blank_line_is_a_value_and_the_result_is_an_array(self) -> None:
-        self.assertEqual(
-            value("jsonl", '{"a": 1}\n\n[2]\n  \n"x"\n3'), [{"a": 1}, [2], "x", 3]
-        )
+        self.assertEqual(value("jsonl", '{"a": 1}\n\n[2]\n  \n"x"\n3'), [{"a": 1}, [2], "x", 3])
 
     def test_an_error_names_its_physical_line(self) -> None:
         message = failure("jsonl", "json", '{"a": 1}\n\n{"a": }\n')
@@ -249,7 +259,9 @@ class JsonLinesTests(unittest.TestCase):
         self.assertEqual(text("json", "jsonl", "[1, 2, 3]"), "1\n2\n3\n")
         lines = text("json", "jsonl", '[{"a": 1, "b": [1, 2]}, {"a": "é"}]').split("\n")
         self.assertEqual(lines[-1], "")
-        self.assertEqual([json.loads(line) for line in lines[:-1]], [{"a": 1, "b": [1, 2]}, {"a": "é"}])
+        self.assertEqual(
+            [json.loads(line) for line in lines[:-1]], [{"a": 1, "b": [1, 2]}, {"a": "é"}]
+        )
 
     def test_anything_else_is_one_line(self) -> None:
         out = text("json", "jsonl", '{"a": [1, 2], "b": {"c": 1}}')
@@ -276,9 +288,19 @@ class YamlReadTests(unittest.TestCase):
 
     def test_numbers_follow_the_core_schema(self) -> None:
         self.assertEqual(
-            value("yaml", "a: 0777\nb: 0o17\nc: 0x1F\nd: -12\ne: 1.5\nf: 1e3\ng: 123456789012345678901234567890\n"),
-            {"a": 777, "b": 15, "c": 31, "d": -12, "e": 1.5, "f": 1000.0,
-             "g": 123456789012345678901234567890},
+            value(
+                "yaml",
+                "a: 0777\nb: 0o17\nc: 0x1F\nd: -12\ne: 1.5\nf: 1e3\ng: 123456789012345678901234567890\n",
+            ),
+            {
+                "a": 777,
+                "b": 15,
+                "c": 31,
+                "d": -12,
+                "e": 1.5,
+                "f": 1000.0,
+                "g": 123456789012345678901234567890,
+            },
         )
 
     def test_underscores_and_sexagesimals_are_not_numbers(self) -> None:
@@ -311,7 +333,8 @@ class YamlReadTests(unittest.TestCase):
     def test_tags_outside_the_core_schema_are_refused(self) -> None:
         self.assertEqual(failure("yaml", "json", "a: !x 1\n"), "YAML tag !x is not supported")
         self.assertRegex(
-            failure("yaml", "json", "a: !!python/object:os.system {}\n"), r"^YAML tag .+ is not supported$"
+            failure("yaml", "json", "a: !!python/object:os.system {}\n"),
+            r"^YAML tag .+ is not supported$",
         )
 
     def test_core_schema_tags_are_allowed(self) -> None:
@@ -341,20 +364,18 @@ class YamlReadTests(unittest.TestCase):
 
     def test_yaml_nested_too_deeply_is_refused(self) -> None:
         deep = "[" * 105 + "]" * 105 + "\n"
-        self.assertEqual(failure("yaml", "json", deep), "the data is nested more than 100 levels deep")
+        self.assertEqual(
+            failure("yaml", "json", deep), "the data is nested more than 100 levels deep"
+        )
 
     def test_keys_that_are_not_text_become_text_with_a_note(self) -> None:
         result = run("yaml", "json", "1: a\ntrue: b\nnull: c\n2.5: d\n")
         self.assertEqual(json.loads(result.data), {"1": "a", "true": "b", "null": "c", "2.5": "d"})
-        self.assertIn(
-            "keys that were not text became text: 1, true, null, 2.5", result.notes
-        )
+        self.assertIn("keys that were not text became text: 1, true, null, 2.5", result.notes)
 
     def test_one_key_note_names_the_key(self) -> None:
         result = run("yaml", "json", "1: a\n")
-        self.assertEqual(
-            result.notes, (YAML_NOTE, "keys that were not text became text: 1")
-        )
+        self.assertEqual(result.notes, (YAML_NOTE, "keys that were not text became text: 1"))
 
     def test_duplicate_keys_keep_the_last_value_and_are_noted(self) -> None:
         result = run("yaml", "json", "a: 1\na: 2\n")
@@ -362,14 +383,21 @@ class YamlReadTests(unittest.TestCase):
         self.assertIn("duplicate keys: a; the last value was kept", result.notes)
 
     def test_a_syntax_error_has_a_one_based_line_and_column(self) -> None:
-        self.assertRegex(failure("yaml", "json", "a: b: c\n"), r"^invalid YAML at line 1 column 5: \S")
-        self.assertRegex(failure("yaml", "json", "ok: 1\nbad: [1, 2\n"), r"^invalid YAML at line \d+ column \d+: \S")
+        self.assertRegex(
+            failure("yaml", "json", "a: b: c\n"), r"^invalid YAML at line 1 column 5: \S"
+        )
+        self.assertRegex(
+            failure("yaml", "json", "ok: 1\nbad: [1, 2\n"),
+            r"^invalid YAML at line \d+ column \d+: \S",
+        )
 
 
 class YamlWriteTests(unittest.TestCase):
     def test_simple_block_output(self) -> None:
-        self.assertEqual(text("json", "yaml", '{"a": 1, "b": "x", "c": true, "d": null}'),
-                         "a: 1\nb: x\nc: true\nd: null\n")
+        self.assertEqual(
+            text("json", "yaml", '{"a": 1, "b": "x", "c": true, "d": null}'),
+            "a: 1\nb: x\nc: true\nd: null\n",
+        )
 
     def test_keys_stay_in_order(self) -> None:
         out = text("json", "yaml", '{"z": 1, "a": 2, "m": 3}')
@@ -377,7 +405,9 @@ class YamlWriteTests(unittest.TestCase):
 
     def test_text_is_written_as_is_and_long_lines_are_not_wrapped(self) -> None:
         sentence = " ".join(["word"] * 80)
-        out = text("json", "yaml", json.dumps({"s": sentence, "n": "Zoë 日本語"}, ensure_ascii=False))
+        out = text(
+            "json", "yaml", json.dumps({"s": sentence, "n": "Zoë 日本語"}, ensure_ascii=False)
+        )
         self.assertIn(sentence, out)
         self.assertEqual(len(out.splitlines()), 2)
         self.assertIn("Zoë 日本語", out)
@@ -390,10 +420,23 @@ class YamlWriteTests(unittest.TestCase):
 
     def test_round_trip_through_yaml_keeps_every_value(self) -> None:
         original = {
-            "plain": "text", "yes": "no", "num": "1.0", "nul": "null", "n": 12, "f": 1.5,
-            "b": False, "z": None, "list": [1, "two", [3, {"four": 4}]], "obj": {"k": "v:colon"},
-            "multi": "line one\nline two", "colon": "a: b", "hash": "# not a comment",
-            "uni": "Zoë 日本語", "empty": "", "e1": [], "e2": {},
+            "plain": "text",
+            "yes": "no",
+            "num": "1.0",
+            "nul": "null",
+            "n": 12,
+            "f": 1.5,
+            "b": False,
+            "z": None,
+            "list": [1, "two", [3, {"four": 4}]],
+            "obj": {"k": "v:colon"},
+            "multi": "line one\nline two",
+            "colon": "a: b",
+            "hash": "# not a comment",
+            "uni": "Zoë 日本語",
+            "empty": "",
+            "e1": [],
+            "e2": {},
         }
         as_yaml = text("json", "yaml", json.dumps(original))
         self.assertEqual(value("yaml", as_yaml), original)
@@ -472,12 +515,15 @@ class CsvReadTests(unittest.TestCase):
 
     def test_types_reads_numbers_booleans_and_empty_cells(self) -> None:
         result = run(
-            "csv", "json", "a,b,c,d,e,f,g,h\n1,-2,3.5,1e3,true,false,,007\n",
+            "csv",
+            "json",
+            "a,b,c,d,e,f,g,h\n1,-2,3.5,1e3,true,false,,007\n",
             read=ReadOptions(types=True),
         )
         row = json.loads(result.data)[0]
         self.assertEqual(
-            row, {"a": 1, "b": -2, "c": 3.5, "d": 1000.0, "e": True, "f": False, "g": None, "h": "007"}
+            row,
+            {"a": 1, "b": -2, "c": 3.5, "d": 1000.0, "e": True, "f": False, "g": None, "h": "007"},
         )
         self.assertIsInstance(row["a"], int)
         self.assertEqual(result.notes, ())
@@ -492,7 +538,9 @@ class CsvReadTests(unittest.TestCase):
         )
 
     def test_names_that_repeat_are_refused(self) -> None:
-        self.assertEqual(failure("csv", "json", "a,b,a\n1,2,3\n"), "CSV column names must be unique: a")
+        self.assertEqual(
+            failure("csv", "json", "a,b,a\n1,2,3\n"), "CSV column names must be unique: a"
+        )
 
     def test_blank_names_are_refused(self) -> None:
         self.assertEqual(
@@ -511,12 +559,12 @@ class CsvReadTests(unittest.TestCase):
 
     def test_the_row_number_is_the_line_where_the_record_starts(self) -> None:
         data = 'a,b,c\n"x\ny\nz",2,3\n1,2\n'
-        self.assertEqual(
-            failure("csv", "json", data), "CSV row 5 has 2 cells; the header has 3"
-        )
+        self.assertEqual(failure("csv", "json", data), "CSV row 5 has 2 cells; the header has 3")
 
     def test_quote_errors_name_their_row(self) -> None:
-        self.assertEqual(failure("csv", "json", 'a,b\n1,2\n"x,y\n'), "CSV quote is not closed (row 3)")
+        self.assertEqual(
+            failure("csv", "json", 'a,b\n1,2\n"x,y\n'), "CSV quote is not closed (row 3)"
+        )
         self.assertEqual(
             failure("csv", "json", 'a,b\n"x"y,1\n'),
             "unexpected text after a closing CSV quote (row 2)",
@@ -542,9 +590,17 @@ class CsvReadTests(unittest.TestCase):
 class ReadCellTests(unittest.TestCase):
     def test_what_becomes_what(self) -> None:
         cases = [
-            ("", None), ("true", True), ("false", False),
-            ("0", 0), ("-0", 0), ("12", 12), ("-12", -12),
-            ("1.5", 1.5), ("-0.25", -0.25), ("1e5", 100000.0), ("2.5E-2", 0.025),
+            ("", None),
+            ("true", True),
+            ("false", False),
+            ("0", 0),
+            ("-0", 0),
+            ("12", 12),
+            ("-12", -12),
+            ("1.5", 1.5),
+            ("-0.25", -0.25),
+            ("1e5", 100000.0),
+            ("2.5E-2", 0.025),
             ("123456789012345678901234567890", 123456789012345678901234567890),
         ]
         for cell, expected in cases:
@@ -554,8 +610,25 @@ class ReadCellTests(unittest.TestCase):
                 self.assertIs(type(result), type(expected))
 
     def test_text_that_only_looks_like_a_number_stays_text(self) -> None:
-        for cell in ("007", "1,5", "+5", ".5", "5.", "1_000", "0x10", " 5", "5 ", "True", "TRUE",
-                     "null", "NaN", "inf", "1e", "--1", "1.2.3"):
+        for cell in (
+            "007",
+            "1,5",
+            "+5",
+            ".5",
+            "5.",
+            "1_000",
+            "0x10",
+            " 5",
+            "5 ",
+            "True",
+            "TRUE",
+            "null",
+            "NaN",
+            "inf",
+            "1e",
+            "--1",
+            "1.2.3",
+        ):
             with self.subTest(cell=cell):
                 self.assertEqual(model.read_cell(cell), cell)
 
@@ -579,7 +652,9 @@ class FlattenTests(unittest.TestCase):
     def test_a_dotted_name_taken_by_a_real_key_is_an_error(self) -> None:
         with self.assertRaises(ConvertError) as caught:
             model.flatten({"a": {"b": 1}, "a.b": 2})
-        self.assertEqual(str(caught.exception), "nested key a.b clashes with a column of the same name")
+        self.assertEqual(
+            str(caught.exception), "nested key a.b clashes with a column of the same name"
+        )
 
     def test_the_clash_is_found_through_convert_too(self) -> None:
         self.assertEqual(
@@ -616,7 +691,11 @@ class CsvWriteTests(unittest.TestCase):
 
     def test_values_are_written_by_type(self) -> None:
         self.assertEqual(
-            run("json", "csv", '[{"b": true, "f": false, "i": 12345678901234567890, "x": 1.5, "s": "é"}]').data,
+            run(
+                "json",
+                "csv",
+                '[{"b": true, "f": false, "i": 12345678901234567890, "x": 1.5, "s": "é"}]',
+            ).data,
             "b,f,i,x,s\r\ntrue,false,12345678901234567890,1.5,é\r\n".encode("utf-8"),
         )
 
@@ -689,14 +768,16 @@ class CsvWriteTests(unittest.TestCase):
         self.assertEqual(back, rows)
 
     def test_tsv_through_the_default_delimiter(self) -> None:
-        self.assertEqual(value("csv", "a\tb\n1\t2\n", read=ReadOptions(delimiter=default_delimiter("x.tsv"))),
-                         [{"a": "1", "b": "2"}])
+        self.assertEqual(
+            value("csv", "a\tb\n1\t2\n", read=ReadOptions(delimiter=default_delimiter("x.tsv"))),
+            [{"a": "1", "b": "2"}],
+        )
 
 
 class TomlTests(unittest.TestCase):
     DOC = (
         'title = "x"\nnums = [1, 2]\n[owner]\nname = "Tom"\nborn = 1979-05-27\n'
-        '[[items]]\nid = 1\n[[items]]\nid = 2\n'
+        "[[items]]\nid = 1\n[[items]]\nid = 2\n"
     )
 
     def test_toml_reads_into_ordered_values(self) -> None:
@@ -708,7 +789,8 @@ class TomlTests(unittest.TestCase):
 
     def test_dates_and_times_become_iso_text_with_a_note_naming_them(self) -> None:
         result = run(
-            "toml", "json",
+            "toml",
+            "json",
             "a = 2026-10-24\nb = 10:15:00\nc = 2026-10-24T10:15:00\nd = 2026-10-24T10:15:00+02:00\n",
         )
         parsed = json.loads(result.data)
@@ -719,7 +801,11 @@ class TomlTests(unittest.TestCase):
         self.assertEqual(result.notes, ("dates and times became ISO 8601 text: a, b, c, d",))
 
     def test_date_paths_use_the_path_notation(self) -> None:
-        result = run("toml", "json", 'when = [2026-10-24]\n"a.b" = 2026-10-25\n[x]\n"a b" = 2026-10-26\n[[items]]\nd = 2026-10-27\n')
+        result = run(
+            "toml",
+            "json",
+            'when = [2026-10-24]\n"a.b" = 2026-10-25\n[x]\n"a b" = 2026-10-26\n[[items]]\nd = 2026-10-27\n',
+        )
         self.assertEqual(
             result.notes,
             ('dates and times became ISO 8601 text: when[0], ["a.b"], x["a b"], items[0].d',),
@@ -748,7 +834,9 @@ class TomlTests(unittest.TestCase):
     def test_a_long_path_list_is_cut_at_five_items(self) -> None:
         keys = "".join(f"d{i} = 2026-10-{20 + i}\n" for i in range(1, 8))
         note = run("toml", "json", keys).notes[0]
-        self.assertTrue(note.startswith("dates and times became ISO 8601 text: d1, d2, d3, d4, d5"), note)
+        self.assertTrue(
+            note.startswith("dates and times became ISO 8601 text: d1, d2, d3, d4, d5"), note
+        )
         self.assertTrue(note.endswith("and 2 more"), note)
         self.assertNotIn("d6", note)
         self.assertNotIn("d7", note)
@@ -767,8 +855,13 @@ class TomlTests(unittest.TestCase):
 
     def test_json_to_toml_reads_back_the_same(self) -> None:
         original = {
-            "title": "é", "n": 1, "f": 1.5, "b": True, "list": [1, 2],
-            "table": {"k": "v", "sub": {"x": 1}}, "items": [{"id": 1}, {"id": 2}],
+            "title": "é",
+            "n": 1,
+            "f": 1.5,
+            "b": True,
+            "list": [1, 2],
+            "table": {"k": "v", "sub": {"x": 1}},
+            "items": [{"id": 1}, {"id": 2}],
             "date_text": "2026-10-24",
         }
         out = run("json", "toml", json.dumps(original)).data.decode("utf-8")
@@ -780,7 +873,7 @@ class TomlTests(unittest.TestCase):
         self.assertIn('"2026-10-24"', out)
 
     def test_toml_needs_an_object_at_the_top(self) -> None:
-        for data in ("[1]", "5", '"x"', "[{\"a\": 1}]"):
+        for data in ("[1]", "5", '"x"', '[{"a": 1}]'):
             with self.subTest(data=data):
                 self.assertEqual(failure("json", "toml", data), "TOML needs an object at the top")
 
@@ -813,7 +906,9 @@ class XlsxReadTests(unittest.TestCase):
         self.assertIn('"n": 2\n', out)
         self.assertNotIn("2.0", out)
 
-    def test_the_header_is_the_first_row_with_data_and_empty_rows_and_columns_are_dropped(self) -> None:
+    def test_the_header_is_the_first_row_with_data_and_empty_rows_and_columns_are_dropped(
+        self,
+    ) -> None:
         self.assertEqual(
             json.loads(self.read(fx.gaps_workbook()).data),
             [{"id": 1, "word": "one"}, {"id": 2, "word": "two"}],
@@ -850,7 +945,9 @@ class XlsxReadTests(unittest.TestCase):
         )
 
     def test_sheet_picks_sheets_in_workbook_order(self) -> None:
-        parsed = json.loads(self.read(fx.two_visible_one_hidden(), sheets=("Places", "People")).data)
+        parsed = json.loads(
+            self.read(fx.two_visible_one_hidden(), sheets=("Places", "People")).data
+        )
         self.assertEqual(parsed, {"People": [{"name": "Ann"}], "Places": [{"city": "Oslo"}]})
 
     def test_an_unknown_sheet_lists_the_sheets(self) -> None:
@@ -1035,9 +1132,7 @@ class XlsxWriteTests(unittest.TestCase):
 
         long_a = "x" * 31 + "1"
         long_b = "x" * 31 + "2"
-        data = json.dumps(
-            {"a/b:c*d?e[f]g\\h": [{"v": 1}], long_a: [{"v": 2}], long_b: [{"v": 3}]}
-        )
+        data = json.dumps({"a/b:c*d?e[f]g\\h": [{"v": 1}], long_a: [{"v": 2}], long_b: [{"v": 3}]})
         names = load_workbook(io.BytesIO(run("json", "xlsx", data).data)).sheetnames
         self.assertEqual(names[0], "a_b_c_d_e_f_g_h")
         self.assertEqual(names[1], "x" * 31)
@@ -1051,20 +1146,22 @@ class XlsxWriteTests(unittest.TestCase):
         self.assertEqual(result.notes, (FORMULA_NOTE,))
 
     def test_the_summary_counts_sheets_and_rows_with_thousands_separators(self) -> None:
-        self.assertEqual(run("json", "xlsx", '[{"a": 1}, {"a": 2}]').summary, "1 sheet, 2 rows; 2 number cells")
+        self.assertEqual(
+            run("json", "xlsx", '[{"a": 1}, {"a": 2}]').summary, "1 sheet, 2 rows; 2 number cells"
+        )
         self.assertEqual(
             run("json", "xlsx", '{"x": [{"a": 1}], "y": [{"a": 1}, {"a": 2}]}').summary,
             "2 sheets, 3 rows; 3 number cells",
         )
         many = json.dumps([{"a": i} for i in range(1204)])
-        self.assertEqual(run("json", "xlsx", many).summary, "1 sheet, 1,204 rows; 1,204 number cells")
+        self.assertEqual(
+            run("json", "xlsx", many).summary, "1 sheet, 1,204 rows; 1,204 number cells"
+        )
 
     def test_a_workbook_written_here_reads_back_through_the_reader(self) -> None:
         original = [{"id": 1, "user": {"name": "Ann"}, "ok": True, "score": 1.5}]
         written = run("json", "xlsx", json.dumps(original)).data
-        self.assertEqual(
-            value("xlsx", written, read=ReadOptions(nest=True)), original
-        )
+        self.assertEqual(value("xlsx", written, read=ReadOptions(nest=True)), original)
 
 
 class NoteRulesTests(unittest.TestCase):
@@ -1097,7 +1194,9 @@ class PathNotationTests(unittest.TestCase):
                 self.assertEqual(failure("json", "toml", data), expected)
 
     def test_a_path_that_starts_at_a_list(self) -> None:
-        self.assertEqual(failure("yaml", "xlsx", "- a: .nan\n"), "Excel has no NaN or Infinity: [0].a")
+        self.assertEqual(
+            failure("yaml", "xlsx", "- a: .nan\n"), "Excel has no NaN or Infinity: [0].a"
+        )
 
 
 if __name__ == "__main__":

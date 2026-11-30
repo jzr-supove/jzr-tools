@@ -25,7 +25,9 @@ MIB = 1024**2
 GIB = 1024**3
 
 IS_INTERACTIVE = "jzr_tools.commands.host_clean._is_interactive"
-LINE = re.compile(r"^\s*\[(?P<mark>[x ])\]\s+(?P<id>\S+)\s+(?P<size>\d+(?:\.\d)? \w+)\s+(?P<title>.*?)\s*$")
+LINE = re.compile(
+    r"^\s*\[(?P<mark>[x ])\]\s+(?P<id>\S+)\s+(?P<size>\d+(?:\.\d)? \w+)\s+(?P<title>.*?)\s*$"
+)
 
 # These tests pin the Linux report (the "Needs root" heading, plain command
 # lines). The Windows report is pinned in test_host_clean_windows_cli, whose
@@ -57,20 +59,35 @@ def make_item(
     if not command and not paths:
         paths = (CACHE_ROOT / item_id,)
     return cleanup.Item(
-        item_id, title or f"Title of {item_id}", tier, size, note or f"Note of {item_id}",
-        paths=paths, command=command,
+        item_id,
+        title or f"Title of {item_id}",
+        tier,
+        size,
+        note or f"Note of {item_id}",
+        paths=paths,
+        command=command,
     )
 
 
 def sample_items() -> list[cleanup.Item]:
     """In scan order: tier, then largest first."""
     return [
-        make_item("docker-build-cache", 3 * GIB, command=("docker", "builder", "prune", "--all", "--force"),
-                  title="Docker build cache"),
+        make_item(
+            "docker-build-cache",
+            3 * GIB,
+            command=("docker", "builder", "prune", "--all", "--force"),
+            title="Docker build cache",
+        ),
         make_item("pip", 512 * MIB, title="pip cache"),
         make_item("trash", 2 * GIB, "review", title="Trash"),
         make_item("cache:Mozilla", 256 * MIB, "review", title="Mozilla cache"),
-        make_item("journal", 1 * GIB, "root", command=("journalctl", "--vacuum-size=500M"), title="systemd journal"),
+        make_item(
+            "journal",
+            1 * GIB,
+            "root",
+            command=("journalctl", "--vacuum-size=500M"),
+            title="systemd journal",
+        ),
     ]
 
 
@@ -86,7 +103,9 @@ class CleanCase(unittest.TestCase):
         self.confirm_result = True
         self.on_confirm = None
 
-    def invoke(self, *args: str, interactive: bool | None = None, items: list[cleanup.Item] | None = None):
+    def invoke(
+        self, *args: str, interactive: bool | None = None, items: list[cleanup.Item] | None = None
+    ):
         runner = CliRunner()
         scan_items = self.items if items is None else items
 
@@ -103,17 +122,27 @@ class CleanCase(unittest.TestCase):
             return self.choose_result
 
         with ExitStack() as stack:
-            self.scan = stack.enter_context(mock.patch.object(cleanup, "scan", return_value=scan_items))
+            self.scan = stack.enter_context(
+                mock.patch.object(cleanup, "scan", return_value=scan_items)
+            )
             self.clean = stack.enter_context(mock.patch.object(cleanup, "clean", side_effect=clean))
-            self.choose = stack.enter_context(mock.patch.object(prompts, "choose", side_effect=choose))
+            self.choose = stack.enter_context(
+                mock.patch.object(prompts, "choose", side_effect=choose)
+            )
+
             def confirm(*a: object, **k: object) -> bool:
                 if self.on_confirm:
                     self.on_confirm()
                 return self.confirm_result
 
-            self.confirm = stack.enter_context(mock.patch.object(prompts, "confirm", side_effect=confirm))
+            self.confirm = stack.enter_context(
+                mock.patch.object(prompts, "confirm", side_effect=confirm)
+            )
             stack.enter_context(
-                mock.patch(IS_INTERACTIVE, return_value=self.interactive if interactive is None else interactive)
+                mock.patch(
+                    IS_INTERACTIVE,
+                    return_value=self.interactive if interactive is None else interactive,
+                )
             )
             return runner.invoke(app, ["host", "clean", *args])
 
@@ -310,15 +339,23 @@ class InteractiveTests(CleanCase):
                 tiers.append(entry.value.tier)
         self.assertEqual(tiers, ["safe", "safe", "review", "review", "root"])
         positions = [i for i, _ in headings]
-        self.assertLess(positions[0], next(i for i, e in enumerate(entries) if isinstance(e, prompts.Choice)))
+        self.assertLess(
+            positions[0], next(i for i, e in enumerate(entries) if isinstance(e, prompts.Choice))
+        )
         self.assertEqual(
-            [entries[i].value.id for i in range(len(entries)) if isinstance(entries[i], prompts.Choice)],
+            [
+                entries[i].value.id
+                for i in range(len(entries))
+                if isinstance(entries[i], prompts.Choice)
+            ],
             [i.id for i in self.items],
         )
 
     def test_removes_exactly_what_was_ticked_and_confirmed(self) -> None:
         self.choose_result = lambda entries: [
-            e.value for e in entries if isinstance(e, prompts.Choice) and e.value.id in ("pip", "journal", "trash")
+            e.value
+            for e in entries
+            if isinstance(e, prompts.Choice) and e.value.id in ("pip", "journal", "trash")
         ]
         result = self.invoke()
         self.assertEqual(result.exit_code, 0, result.output)
@@ -429,11 +466,20 @@ class ReportTests(CleanCase):
         lines = {m["id"]: m["mark"] for m in self.report_lines(self.invoke("--dry-run").stdout)}
         self.assertEqual(
             lines,
-            {"docker-build-cache": "x", "pip": "x", "trash": " ", "cache:Mozilla": " ", "journal": " "},
+            {
+                "docker-build-cache": "x",
+                "pip": "x",
+                "trash": " ",
+                "cache:Mozilla": " ",
+                "journal": " ",
+            },
         )
 
     def test_marks_follow_only(self) -> None:
-        lines = {m["id"]: m["mark"] for m in self.report_lines(self.invoke("--dry-run", "--only", "trash,pip").stdout)}
+        lines = {
+            m["id"]: m["mark"]
+            for m in self.report_lines(self.invoke("--dry-run", "--only", "trash,pip").stdout)
+        }
         self.assertEqual(lines["trash"], "x")
         self.assertEqual(lines["pip"], "x")
         self.assertEqual(lines["docker-build-cache"], " ")
@@ -481,7 +527,9 @@ class DryRunTests(CleanCase):
         would = [l for l in out.splitlines() if l.startswith(("would run: ", "would empty: "))]
         self.assertEqual(len(would), 2)
         self.assertIn("would run: docker builder prune --all --force", would)
-        self.assertTrue(any(l.startswith("would empty: ") and str(CACHE_ROOT / "pip") in l for l in would))
+        self.assertTrue(
+            any(l.startswith("would empty: ") and str(CACHE_ROOT / "pip") in l for l in would)
+        )
 
     def test_only_selected_items_get_a_would_line(self) -> None:
         out = self.invoke("--dry-run", "--only", "journal").stdout
@@ -550,7 +598,13 @@ class JsonTests(CleanCase):
         doc = self.document()
         self.assertEqual(
             {e["id"]: e["selected"] for e in doc["items"]},
-            {"docker-build-cache": True, "pip": True, "trash": False, "cache:Mozilla": False, "journal": False},
+            {
+                "docker-build-cache": True,
+                "pip": True,
+                "trash": False,
+                "cache:Mozilla": False,
+                "journal": False,
+            },
         )
         self.assertEqual(doc["selected_bytes"], 3 * GIB + 512 * MIB)
 
@@ -609,7 +663,9 @@ class RemovalTests(CleanCase):
         self.failing = {"docker-build-cache": "Cannot connect to the Docker daemon"}
         result = self.invoke("--yes")
         self.assertEqual(result.exit_code, 1, result.output)
-        self.assertIn("Docker build cache: failed: Cannot connect to the Docker daemon", result.stderr)
+        self.assertIn(
+            "Docker build cache: failed: Cannot connect to the Docker daemon", result.stderr
+        )
         self.assertNotIn("Docker build cache: failed", result.stdout)
         self.assertEqual(self.cleaned_ids(), ["docker-build-cache", "pip"])
         self.assertIn("pip cache: removed", result.stdout)

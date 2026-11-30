@@ -43,7 +43,7 @@ ALL_VALUES = {
     "comment": "Nice one",
     "composer": "Someone",
 }
-LYRICS = "First line\nВторая строка\n\n三行目 \U0001F3B5"
+LYRICS = "First line\nВторая строка\n\n三行目 \U0001f3b5"
 
 
 class KeysTests(unittest.TestCase):
@@ -51,8 +51,16 @@ class KeysTests(unittest.TestCase):
         self.assertEqual(
             tags.KEYS,
             (
-                "title", "artist", "album", "albumartist", "year",
-                "track", "disc", "genre", "comment", "composer",
+                "title",
+                "artist",
+                "album",
+                "albumartist",
+                "year",
+                "track",
+                "disc",
+                "genre",
+                "comment",
+                "composer",
             ),
         )
 
@@ -119,7 +127,18 @@ class CheckValueTests(unittest.TestCase):
 
     def test_track_and_disc_outside_one_to_65535_are_refused(self) -> None:
         for key in ("track", "disc"):
-            for value in ("0", "65536", "-1", "3/0", "3/65536", "3/", "/12", "a/b", "1/2/3", "3 of 12"):
+            for value in (
+                "0",
+                "65536",
+                "-1",
+                "3/0",
+                "3/65536",
+                "3/",
+                "/12",
+                "a/b",
+                "1/2/3",
+                "3 of 12",
+            ):
                 with self.subTest(key=key, value=value):
                     with self.assertRaises(ValueError):
                         tags.check_value(key, value)
@@ -289,9 +308,7 @@ class RealTagsTests(unittest.TestCase):
             with self.subTest(fmt=fmt):
                 path = self.stage(fmt)
                 self.edit(path, values={"title": "Only", "genre": "Jazz"})
-                self.assertEqual(
-                    tags.read_tags(path).values, {"title": "Only", "genre": "Jazz"}
-                )
+                self.assertEqual(tags.read_tags(path).values, {"title": "Only", "genre": "Jazz"})
 
     def test_non_ascii_values_round_trip_in_every_format(self) -> None:
         values = {
@@ -436,9 +453,7 @@ class RealTagsTests(unittest.TestCase):
                 path = self.stage(fmt)
                 self.edit(path, values={"title": "Old", "album": "Keep"})
                 self.edit(path, unset=frozenset({"title"}), values={"title": "New"})
-                self.assertEqual(
-                    tags.read_tags(path).values, {"title": "New", "album": "Keep"}
-                )
+                self.assertEqual(tags.read_tags(path).values, {"title": "New", "album": "Keep"})
 
     # --- covers --------------------------------------------------------
 
@@ -467,9 +482,7 @@ class RealTagsTests(unittest.TestCase):
                 path = self.stage(fmt)
                 self.edit(path, cover=Cover("image/jpeg", self.jpeg))
                 self.edit(path, cover=Cover("image/png", self.other_png))
-                self.assertEqual(
-                    tags.read_tags(path).cover, Cover("image/png", self.other_png)
-                )
+                self.assertEqual(tags.read_tags(path).cover, Cover("image/png", self.other_png))
                 self.assertEqual(self.picture_count(path), 1)
 
     def test_a_new_cover_replaces_every_picture_already_embedded(self) -> None:
@@ -649,9 +662,20 @@ class RealTagsTests(unittest.TestCase):
         for fmt in FORMATS:
             with self.subTest(fmt=fmt):
                 path = self.stage(fmt)
-                self.edit(path, values=ALL_VALUES, cover=Cover("image/jpeg", self.jpeg), lyrics=LYRICS)
+                self.edit(
+                    path, values=ALL_VALUES, cover=Cover("image/jpeg", self.jpeg), lyrics=LYRICS
+                )
                 completed = subprocess.run(
-                    [shutil.which("ffmpeg") or "ffmpeg", "-v", "error", "-i", str(path), "-f", "null", "-"],
+                    [
+                        shutil.which("ffmpeg") or "ffmpeg",
+                        "-v",
+                        "error",
+                        "-i",
+                        str(path),
+                        "-f",
+                        "null",
+                        "-",
+                    ],
                     capture_output=True,
                 )
                 self.assertEqual(completed.returncode, 0, completed.stderr)
@@ -676,7 +700,9 @@ class RealTagsTests(unittest.TestCase):
                 before = sorted(p.name for p in self.work.iterdir())
                 with mock.patch(SAVE_TARGETS[fmt], damage_then_fail):
                     with self.assertRaises(TagError) as caught:
-                        self.edit(path, values={"title": "After"}, cover=Cover("image/png", self.png))
+                        self.edit(
+                            path, values={"title": "After"}, cover=Cover("image/png", self.png)
+                        )
                 self.assertTrue(str(caught.exception).strip())
                 self.assertEqual(path.read_bytes(), original)
                 self.assertEqual(sorted(p.name for p in self.work.iterdir()), before)
@@ -711,9 +737,7 @@ class RealTagsTests(unittest.TestCase):
 class TagSetDictTests(unittest.TestCase):
     def test_document_has_file_format_tags_cover_and_lyrics(self) -> None:
         path = Path("some") / "song.mp3"
-        tag_set = tags.TagSet(
-            "mp3", {"title": "Song"}, Cover("image/png", b"12345"), "la\nla"
-        )
+        tag_set = tags.TagSet("mp3", {"title": "Song"}, Cover("image/png", b"12345"), "la\nla")
         self.assertEqual(
             tags.tagset_as_dict(tag_set, path),
             {

@@ -103,9 +103,13 @@ class RealBwrapCase(tr.RunnerCase):
         self.addCleanup(shutil.rmtree, root, ignore_errors=True)
         return root
 
-    def private_setup(self, parent: Path, arm: str = "baseline", *, pip_cache: Path | None = None) -> ArmSetup:
+    def private_setup(
+        self, parent: Path, arm: str = "baseline", *, pip_cache: Path | None = None
+    ) -> ArmSetup:
         assert BWRAP is not None
-        extra: dict[str, Any] = {"pip_cache": pip_cache} if pip_cache is not None else {}  # a round 4 parameter
+        extra: dict[str, Any] = (
+            {"pip_cache": pip_cache} if pip_cache is not None else {}
+        )  # a round 4 parameter
         return prepare_arm(
             arm,
             self.sandbox_root(parent),
@@ -167,7 +171,9 @@ class PrivateTmpBehaviour(_Base):
     def test_the_marker_is_not_left_on_the_machine_and_is_in_the_sandbox_tmp(self) -> None:
         marker = self.new_marker()
         record, setup = self.run_private(self.probing_claude(marker), self.parent)
-        self.assertIs(record["passed"], True)  # the run really happened (a bwrap failure would give no result)
+        self.assertIs(
+            record["passed"], True
+        )  # the run really happened (a bwrap failure would give no result)
         self.assertFalse((Path("/tmp") / marker).exists(), "the run wrote to the machine's /tmp")
         self.assertEqual((setup.sandbox.tmp / marker).read_text(), "probe\n")
 
@@ -177,7 +183,9 @@ class PrivateTmpBehaviour(_Base):
         marker = self.new_marker()
         record, _ = self.run_private(self.probing_claude(marker), self.parent)
         self.assertIs(record["passed"], True)
-        self.assertTrue((Path("/tmp") / left_by_someone).exists(), "the test's own file must still be there")
+        self.assertTrue(
+            (Path("/tmp") / left_by_someone).exists(), "the test's own file must still be there"
+        )
         self.assertNotIn(left_by_someone, self.listing())
 
     def test_a_second_run_does_not_see_what_the_first_left_in_tmp(self) -> None:
@@ -196,15 +204,21 @@ class PrivateTmpBehaviour(_Base):
     def test_the_working_folder_is_the_sandbox_work_folder_with_the_fixtures(self) -> None:
         record, setup = self.run_private(self.probing_claude(self.new_marker()), self.parent)
         self.assertIs(record["passed"], True)
-        self.assertEqual(os.path.realpath(self.recorded("cwd.txt").strip()), str(setup.sandbox.work.resolve()))
+        self.assertEqual(
+            os.path.realpath(self.recorded("cwd.txt").strip()), str(setup.sandbox.work.resolve())
+        )
         self.assertEqual(self.recorded("ls.txt").split(), ["data.txt"])
         self.assertEqual((setup.sandbox.work / "data.txt").read_text(), "fixture\n")
 
     def test_what_the_run_writes_to_its_work_folder_and_home_reaches_the_sandbox(self) -> None:
         record, setup = self.run_private(self.probing_claude(self.new_marker()), self.parent)
         self.assertIs(record["passed"], True)
-        self.assertEqual((setup.sandbox.work / "work_probe.txt").read_text(), "written-by-the-run\n")
-        self.assertEqual((setup.sandbox.home / "home_probe.txt").read_text(), "written-by-the-run\n")
+        self.assertEqual(
+            (setup.sandbox.work / "work_probe.txt").read_text(), "written-by-the-run\n"
+        )
+        self.assertEqual(
+            (setup.sandbox.home / "home_probe.txt").read_text(), "written-by-the-run\n"
+        )
 
     def test_the_child_has_no_tmpdir_and_mktemp_uses_the_private_tmp(self) -> None:
         record, setup = self.run_private(self.probing_claude(self.new_marker()), self.parent)
@@ -213,14 +227,18 @@ class PrivateTmpBehaviour(_Base):
         made = Path(self.recorded("mktemp.txt").strip())
         self.assertEqual(made.parent, Path("/tmp"))
         self.assertTrue(made.name.startswith("tmp."), made)
-        self.assertTrue((setup.sandbox.tmp / made.name).exists(), "mktemp's file is in the sandbox tmp folder")
+        self.assertTrue(
+            (setup.sandbox.tmp / made.name).exists(), "mktemp's file is in the sandbox tmp folder"
+        )
         self.assertFalse(made.exists(), "mktemp's file must not be on the machine's /tmp")
 
     def test_the_child_env_is_the_arm_env_and_the_wrapper_is_not_in_the_command_line(self) -> None:
         record, setup = self.run_private(self.probing_claude(self.new_marker()), self.parent)
         self.assertIs(record["passed"], True)
         self.assertEqual(set(self.child_env()) - tr.SHELL_EXTRAS, set(setup.env))
-        self.assertEqual(self.recorded("argv.txt").splitlines(), ["-p", PROMPT_OF_TASK, *setup.claude_args])
+        self.assertEqual(
+            self.recorded("argv.txt").splitlines(), ["-p", PROMPT_OF_TASK, *setup.claude_args]
+        )
 
 
 @needs_bwrap
@@ -252,7 +270,9 @@ class PrivateTmpTimeoutTest(RealBwrapCase):
         body = f"/usr/bin/cat '{answer}'\n/usr/bin/sleep {token} &\nwait"
         started = time.monotonic()
         record, _ = self.run_private(self.fake_claude(body), OUTSIDE_TMP, timeout_s=2)
-        self.assertLess(time.monotonic() - started, 30, "run_one must return soon after the timeout")
+        self.assertLess(
+            time.monotonic() - started, 30, "run_one must return soon after the timeout"
+        )
         self.assertIs(record["timed_out"], True)
         self.assertTrue(
             ps.wait_until(lambda: not ps.host_pids_with(token), seconds=5),
@@ -270,7 +290,9 @@ class PrivateTmpRunAllTest(RealBwrapCase, tr.RunAllCase):
         self.addCleanup(shutil.rmtree, parent, ignore_errors=True)
         return parent
 
-    def run_default(self, marker: str, *argv: str, parent: Path | None = None, **kwargs: Any) -> Any:
+    def run_default(
+        self, marker: str, *argv: str, parent: Path | None = None, **kwargs: Any
+    ) -> Any:
         answer = self.canned(fx.init_for_arm("baseline"), fx.result_event(text="ok"))
         # run_all also starts `claude --version` outside the wrapper; only a real run (-p) leaves the marker
         claude = self.fake_claude(
@@ -279,11 +301,15 @@ class PrivateTmpRunAllTest(RealBwrapCase, tr.RunAllCase):
             f"/usr/bin/cat '{answer}'\nexit 0"
         )
         extra = ["--sandbox-dir", str(parent)] if parent else []
-        return self.run_all_with("--keep-sandboxes", *extra, *argv, claude=claude, sandbox_dir=False, **kwargs)
+        return self.run_all_with(
+            "--keep-sandboxes", *extra, *argv, claude=claude, sandbox_dir=False, **kwargs
+        )
 
     def test_default_run_keeps_the_marker_out_of_the_machines_tmp(self) -> None:
         marker = self.new_marker()
-        code, output, out = self.run_default(marker, parent=self.new_parent(OUTSIDE_TMP or Path("/var/tmp")))
+        code, output, out = self.run_default(
+            marker, parent=self.new_parent(OUTSIDE_TMP or Path("/var/tmp"))
+        )
         self.assertEqual(code, 0, output)
         [record] = self.records(out)
         self.assertIs(record["passed"], True)
@@ -304,7 +330,9 @@ class PrivateTmpRunAllTest(RealBwrapCase, tr.RunAllCase):
 
     def test_two_runs_in_one_invocation_do_not_share_tmp(self) -> None:
         marker = self.new_marker()
-        code, output, out = self.run_default(marker, "--arms", "baseline,skill", parent=self.new_parent(Path("/tmp")))
+        code, output, out = self.run_default(
+            marker, "--arms", "baseline,skill", parent=self.new_parent(Path("/tmp"))
+        )
         self.assertEqual(code, 0, output)
         first, second = self.records(out)
         for record in (first, second):

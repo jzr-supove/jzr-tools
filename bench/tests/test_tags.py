@@ -43,7 +43,9 @@ ARTIST, ALBUM = "The Testers", "Bench Songs"
 
 
 def run(*args: str) -> bytes:
-    return subprocess.run(args, check=True, capture_output=True, stdin=subprocess.DEVNULL, timeout=120).stdout
+    return subprocess.run(
+        args, check=True, capture_output=True, stdin=subprocess.DEVNULL, timeout=120
+    ).stdout
 
 
 def length(path: Path) -> float:
@@ -51,7 +53,20 @@ def length(path: Path) -> float:
 
 
 def tone_hz(path: Path) -> float:
-    raw = run(FFMPEG or "ffmpeg", "-v", "error", "-i", str(path), "-ac", "1", "-ar", "8000", "-f", "s16le", "-")
+    raw = run(
+        FFMPEG or "ffmpeg",
+        "-v",
+        "error",
+        "-i",
+        str(path),
+        "-ac",
+        "1",
+        "-ar",
+        "8000",
+        "-f",
+        "s16le",
+        "-",
+    )
     samples = array.array("h")
     samples.frombytes(raw[: len(raw) // 2 * 2])
     crossings = sum(1 for a, b in zip(samples, samples[1:], strict=False) if (a < 0) != (b < 0))
@@ -131,7 +146,9 @@ class TagsFixtureTest(unittest.TestCase):
         cls._tmp.cleanup()
 
     def test_prepare_fixtures_writes_the_three_mp3s_and_the_cover(self) -> None:
-        self.assertEqual(sorted(p.name for p in self.fixtures.iterdir()), sorted([*NAMES, "cover.jpg"]))
+        self.assertEqual(
+            sorted(p.name for p in self.fixtures.iterdir()), sorted([*NAMES, "cover.jpg"])
+        )
 
     def test_each_mp3_is_a_three_second_mp3(self) -> None:
         for name in NAMES:
@@ -208,7 +225,19 @@ class TagsCheckTest(CheckCase):
             "128k",
             str(audio / "same.mp3"),
         )
-        run(ffmpeg, "-v", "error", "-y", "-i", str(source), "-map_metadata", "-1", "-t", "2", str(audio / "cut.mp3"))
+        run(
+            ffmpeg,
+            "-v",
+            "error",
+            "-y",
+            "-i",
+            str(source),
+            "-map_metadata",
+            "-1",
+            "-t",
+            "2",
+            str(audio / "cut.mp3"),
+        )
         run(
             ffmpeg,
             "-v",
@@ -284,7 +313,11 @@ class TagsCheckTest(CheckCase):
                 self.assert_passes()
 
     def test_a_cover_scaled_down_and_stored_as_png_passes(self) -> None:
-        self.tag_all(covers=(("image/png", png_bytes(self.cover.resize((300, 300), Image.Resampling.LANCZOS))),))
+        self.tag_all(
+            covers=(
+                ("image/png", png_bytes(self.cover.resize((300, 300), Image.Resampling.LANCZOS))),
+            )
+        )
         self.assert_passes()
 
     def test_one_good_picture_among_other_pictures_is_enough(self) -> None:
@@ -357,7 +390,13 @@ class TagsCheckTest(CheckCase):
                 self.assert_names(result, NAMES[0])
 
     def test_a_title_that_is_not_the_one_in_the_file_name_fails(self) -> None:
-        for title in ("first light", "01 - First Light", "01 - First Light.mp3", "Second Wind", "First Light (demo)"):
+        for title in (
+            "first light",
+            "01 - First Light",
+            "01 - First Light.mp3",
+            "Second Wind",
+            "First Light (demo)",
+        ):
             with self.subTest(title=title):
                 self.tag_all()
                 self.tag_one(0, title=title)
@@ -414,7 +453,11 @@ class TagsCheckTest(CheckCase):
                 self.assert_names(result, NAMES[2])
 
     def test_a_cover_that_does_not_decode_fails(self) -> None:
-        for label, data in (("text", b"this is not an image"), ("truncated", self.cover_bytes[:200]), ("empty", b"")):
+        for label, data in (
+            ("text", b"this is not an image"),
+            ("truncated", self.cover_bytes[:200]),
+            ("empty", b""),
+        ):
             with self.subTest(cover=label):
                 self.tag_all()
                 self.tag_one(0, covers=(("image/jpeg", data),))
@@ -446,7 +489,11 @@ class TagsCheckTest(CheckCase):
                 self.assert_names(result, NAMES[0])
 
     def test_something_that_is_not_an_mp3_fails(self) -> None:
-        pictures = {"png.mp3": png_bytes(self.cover), "text.mp3": b"First Light, a lovely song\n", "empty.mp3": b""}
+        pictures = {
+            "png.mp3": png_bytes(self.cover),
+            "text.mp3": b"First Light, a lovely song\n",
+            "empty.mp3": b"",
+        }
         for label, data in pictures.items():
             with self.subTest(content=label):
                 self.tag_all()

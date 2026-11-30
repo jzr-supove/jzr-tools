@@ -249,7 +249,9 @@ class NewNameOrderTests(unittest.TestCase):
         self.assertEqual(renamed("a.txt", case="upper", prefix="x_", suffix="_y"), "x_A_y.txt")
 
     def test_prefix_and_suffix_run_before_template(self) -> None:
-        self.assertEqual(renamed("a.txt", prefix="p-", suffix="-s", template="[{name}]"), "[p-a-s].txt")
+        self.assertEqual(
+            renamed("a.txt", prefix="p-", suffix="-s", template="[{name}]"), "[p-a-s].txt"
+        )
 
     def test_template_runs_after_case(self) -> None:
         self.assertEqual(renamed("Ab.txt", case="lower", template="{name}-{n}"), "ab-1.txt")
@@ -324,7 +326,15 @@ class CheckOptionsTests(unittest.TestCase):
 
 class NameProblemTests(unittest.TestCase):
     def test_good_names_have_no_problem(self) -> None:
-        for name in ("a.jpg", "photo 1 (copy).tar.gz", "console.txt", "com10.txt", "conx", ".bashrc", "é.txt"):
+        for name in (
+            "a.jpg",
+            "photo 1 (copy).tar.gz",
+            "console.txt",
+            "com10.txt",
+            "conx",
+            ".bashrc",
+            "é.txt",
+        ):
             with self.subTest(name=name):
                 self.assertIsNone(name_problem(name))
 
@@ -358,7 +368,17 @@ class NameProblemTests(unittest.TestCase):
         self.assertIn("ends in a dot or space", name_problem("x "))
 
     def test_device_names_in_any_case_with_or_without_extension(self) -> None:
-        for name in ("CON", "con.txt", "Prn", "aux.tar.gz", "NUL", "COM1", "com9.log", "LPT1", "lpt9.x"):
+        for name in (
+            "CON",
+            "con.txt",
+            "Prn",
+            "aux.tar.gz",
+            "NUL",
+            "COM1",
+            "com9.log",
+            "LPT1",
+            "lpt9.x",
+        ):
             with self.subTest(name=name):
                 problem = name_problem(name)
                 self.assertIsNotNone(problem)
@@ -464,7 +484,9 @@ class HiddenAndFindFilesTests(TempFolderCase):
             self.write(name)
         by_ext = find_files(self.root, pattern=re.compile(r"\.jpg$"), recursive=True, hidden=False)
         self.assertEqual(sorted(self.relative(by_ext)), ["a.jpg", "other/d.jpg", "sub/c.jpg"])
-        by_folder = find_files(self.root, pattern=re.compile(r"^sub/"), recursive=True, hidden=False)
+        by_folder = find_files(
+            self.root, pattern=re.compile(r"^sub/"), recursive=True, hidden=False
+        )
         self.assertEqual(self.relative(by_folder), ["sub/c.jpg"])
 
     def test_pattern_does_not_match_the_absolute_part_of_the_path(self) -> None:
@@ -648,9 +670,7 @@ class PlanRenamesTests(TempFolderCase):
 
 class ApplyRenamesTests(TempFolderCase):
     def contents(self) -> dict[str, str]:
-        return {
-            name: (self.root / name).read_text(encoding="utf-8") for name in self.names()
-        }
+        return {name: (self.root / name).read_text(encoding="utf-8") for name in self.names()}
 
     def assertNoTempFiles(self) -> None:
         left = [n for n in self.names() if n.startswith("jzr-tmp-")]
@@ -710,9 +730,7 @@ class ApplyRenamesTests(TempFolderCase):
         result = apply_renames(planned)
         self.assertEqual((result[0].status, result[0].detail), ("skipped", "x-a.txt exists"))
         self.assertEqual(result[1].status, "renamed")
-        self.assertEqual(
-            self.contents(), {"a.txt": "A", "x-a.txt": "newcomer", "x-b.txt": "B"}
-        )
+        self.assertEqual(self.contents(), {"a.txt": "A", "x-a.txt": "newcomer", "x-b.txt": "B"})
         self.assertNoTempFiles()
 
     def test_newcomer_blocking_a_chain_skips_the_chain(self) -> None:
@@ -800,7 +818,9 @@ class ApplyRenamesTests(TempFolderCase):
 
         return fake
 
-    def assertEveryFileAtOldOrNewName(self, items: list[RenameItem], originals: dict[str, str]) -> None:
+    def assertEveryFileAtOldOrNewName(
+        self, items: list[RenameItem], originals: dict[str, str]
+    ) -> None:
         self.assertNoTempFiles()
         for item in items:
             old, new = item.source.name, item.target.name
@@ -852,7 +872,9 @@ class ApplyRenamesTests(TempFolderCase):
         self.assertEqual(sorted(self.names()), ["1.txt", "2.txt"])
         for item in caught.exception.items:
             where = item.target.name if item.status == "renamed" else item.source.name
-            self.assertEqual((self.root / where).read_text(encoding="utf-8"), originals[item.source.name])
+            self.assertEqual(
+                (self.root / where).read_text(encoding="utf-8"), originals[item.source.name]
+            )
 
 
 if __name__ == "__main__":

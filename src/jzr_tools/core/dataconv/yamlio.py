@@ -114,7 +114,7 @@ def _mark(error: Any) -> str:
 
 
 def _tag_name(tag: str) -> str:
-    return "!!" + tag[len(_BASE):] if tag.startswith(_BASE) else tag
+    return "!!" + tag[len(_BASE) :] if tag.startswith(_BASE) else tag
 
 
 def _check_tags(root: Any) -> None:

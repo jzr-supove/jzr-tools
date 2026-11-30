@@ -118,7 +118,9 @@ def _shell_from_name(name: str, exe: str | None, source: str) -> Shell:
     raise CompletionError(f"{name} is not supported; {_SUPPORTED}")
 
 
-def detect_shell(ancestors: Sequence[Ancestor], *, environ: Mapping[str, str], platform: str) -> Shell:
+def detect_shell(
+    ancestors: Sequence[Ancestor], *, environ: Mapping[str, str], platform: str
+) -> Shell:
     """Pick the shell from the nearest ancestor that is not a launcher."""
     for ancestor in ancestors:
         name = _normalise(ancestor.name)
@@ -150,7 +152,9 @@ def script_file(shell: str, *, environ: Mapping[str, str], platform: str) -> Pat
     return data_dir(environ, platform) / "completion" / _SCRIPT_NAMES[shell]
 
 
-def startup_file(shell: str, *, environ: Mapping[str, str], profile: Path | None = None) -> Path | None:
+def startup_file(
+    shell: str, *, environ: Mapping[str, str], profile: Path | None = None
+) -> Path | None:
     """The start-up file that loads the script; fish has none."""
     if shell == "bash":
         return home_dir(environ) / ".bashrc"
@@ -202,7 +206,7 @@ def _find_block(lines: list[str]) -> tuple[int, int] | None:
 def add_block(text: str, lines: Sequence[str], *, newline: str = "\n") -> str:
     """Put the marked block in ``text``: in place of an old one, else at the end."""
     bom = _BOM if text.startswith(_BOM) else ""
-    body = text[len(bom):]
+    body = text[len(bom) :]
     eol = _line_ending(body, newline)
     block = eol.join([MARK_START, *lines, MARK_END]) + eol
     rows = body.splitlines(keepends=True)
@@ -315,7 +319,10 @@ def plan_install(
     newline = "\r\n" if shell == "powershell" and platform == "win32" else "\n"
     lines = block_lines(shell, script, platform=platform)
     text = add_block(current or "", lines, newline=newline)
-    had_block = current is not None and _find_block(current.removeprefix(_BOM).splitlines(keepends=True)) is not None
+    had_block = (
+        current is not None
+        and _find_block(current.removeprefix(_BOM).splitlines(keepends=True)) is not None
+    )
     if current == text:
         changes.append(Change(startup, "unchanged", "startup", None, had_block))
     else:
@@ -388,7 +395,9 @@ def apply(changes: Sequence[Change]) -> None:
                     path.unlink()
                 except OSError:
                     pass
-            raise CompletionError(f"cannot write {change.path}: {error.strerror or error}") from None
+            raise CompletionError(
+                f"cannot write {change.path}: {error.strerror or error}"
+            ) from None
 
 
 _GIT_BASH_NOTE = (

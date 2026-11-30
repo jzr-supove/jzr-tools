@@ -51,15 +51,24 @@ def gif_probe(
 ) -> str:
     streams: list[dict[str, object]] = [
         {
-            "index": 0, "codec_type": "video", "codec_name": "h264",
-            "width": width, "height": height, "avg_frame_rate": f"{fps}/1", "pix_fmt": "yuv420p",
+            "index": 0,
+            "codec_type": "video",
+            "codec_name": "h264",
+            "width": width,
+            "height": height,
+            "avg_frame_rate": f"{fps}/1",
+            "pix_fmt": "yuv420p",
         }
     ]
     if audio:
         streams.append(
             {
-                "index": 1, "codec_type": "audio", "codec_name": "aac",
-                "channels": 2, "channel_layout": "stereo", "sample_rate": "44100",
+                "index": 1,
+                "codec_type": "audio",
+                "codec_name": "aac",
+                "channels": 2,
+                "channel_layout": "stereo",
+                "sample_rate": "44100",
             }
         )
     return json.dumps(
@@ -85,8 +94,10 @@ class GifCase(unittest.TestCase):
 
     def install(self, probe: str | None = None, by_name: dict[str, str] | None = None) -> None:
         self.ffprobe = make_tool(
-            self.bin, "ffprobe",
-            stdout=self.PROBE if probe is None else probe, by_name=by_name or {},
+            self.bin,
+            "ffprobe",
+            stdout=self.PROBE if probe is None else probe,
+            by_name=by_name or {},
         )
         self.ffmpeg = make_tool(self.bin, "ffmpeg")
 
@@ -244,10 +255,20 @@ class HelpTests(GifCase):
         result = runner.invoke(app, ["video", "gif", "--help"])
         self.assertEqual(result.exit_code, 0, describe(result))
         options = (
-            "--dir", "--pattern", "--recursive", "--output", "--outdir", "--start", "--end",
-            "--duration", "--width", "--fps", "--overwrite", "--dry-run",
+            "--dir",
+            "--pattern",
+            "--recursive",
+            "--output",
+            "--outdir",
+            "--start",
+            "--end",
+            "--duration",
+            "--width",
+            "--fps",
+            "--overwrite",
+            "--dry-run",
         )
-        listing = result.stdout[result.stdout.index("Options:"):]
+        listing = result.stdout[result.stdout.index("Options:") :]
         positions = [listing.find(option) for option in options]
         self.assertNotIn(-1, positions, result.stdout)
         self.assertEqual(positions, sorted(positions), result.stdout)
@@ -275,8 +296,15 @@ class CommandTests(GifCase):
         self.assertEqual(
             call[:-1],
             [
-                *FLAGS, "-i", str(clip),
-                "-filter_complex", graph("fps=15"), "-map", "[g]", "-loop", "0",
+                *FLAGS,
+                "-i",
+                str(clip),
+                "-filter_complex",
+                graph("fps=15"),
+                "-map",
+                "[g]",
+                "-loop",
+                "0",
             ],
         )
         output = Path(call[-1])
@@ -296,7 +324,8 @@ class CommandTests(GifCase):
         )
         # The stand-in ffmpeg writes the seven bytes of "trimmed", so every result line ends in "7 B".
         self.assertEqual(
-            self.result_line(result, clip), f"{clip} -> {self.dir / 'clip.gif'} (480x270, 15 fps, 7 B)"
+            self.result_line(result, clip),
+            f"{clip} -> {self.dir / 'clip.gif'} (480x270, 15 fps, 7 B)",
         )
 
     def test_a_narrower_picture_is_never_scaled_up(self) -> None:
@@ -441,10 +470,19 @@ class CommandTests(GifCase):
         words = shlex.split(line)
         self.assertEqual(words[0], self.ffmpeg)
         self.assertEqual(
-            words[words.index("-i"):],
+            words[words.index("-i") :],
             [
-                "-i", str(clip), "-filter_complex", graph("fps=15"), "-map", "[g]",
-                "-t", "3", "-loop", "0", str(self.dir / "clip.gif"),
+                "-i",
+                str(clip),
+                "-filter_complex",
+                graph("fps=15"),
+                "-map",
+                "[g]",
+                "-t",
+                "3",
+                "-loop",
+                "0",
+                str(self.dir / "clip.gif"),
             ],
         )
         self.assertEqual(words[words.index("-ss") + 1], "2")
@@ -532,7 +570,16 @@ class TargetTests(GifCase):
 class ScanTests(GifCase):
     def test_a_scan_takes_every_video_extension_and_leaves_other_files_alone(self) -> None:
         videos = [
-            "a.mp4", "b.mkv", "c.webm", "d.mov", "e.avi", "f.m4v", "g.mpg", "h.3gp", "i.ts", "j.ogv",
+            "a.mp4",
+            "b.mkv",
+            "c.webm",
+            "d.mov",
+            "e.avi",
+            "f.m4v",
+            "g.mpg",
+            "h.3gp",
+            "i.ts",
+            "j.ogv",
         ]
         self.touch(*videos, "song.wav", "song.mp3", "notes.txt", "old.gif")
         result = self.gif("--dir", self.dir)
@@ -574,7 +621,11 @@ class FailureTests(GifCase):
 
     def test_one_unreadable_file_fails_alone(self) -> None:
         self.ffprobe = make_tool(
-            self.bin, "ffprobe", stdout="", stderr="not a media file\n", code=1,
+            self.bin,
+            "ffprobe",
+            stdout="",
+            stderr="not a media file\n",
+            code=1,
             by_name={"good": self.PROBE},
         )
         bad, good = self.touch("bad.mp4", "good.mp4")
@@ -599,7 +650,9 @@ class FailureTests(GifCase):
         self.assertIn("1 converted, 1 failed", result.stdout.splitlines())
 
     def test_an_ffmpeg_failure_is_reported_and_leaves_nothing(self) -> None:
-        self.ffmpeg = make_tool(self.bin, "ffmpeg", code=1, stderr="Error while encoding: disk is full\n")
+        self.ffmpeg = make_tool(
+            self.bin, "ffmpeg", code=1, stderr="Error while encoding: disk is full\n"
+        )
         (clip,) = self.touch("clip.mp4")
         result = self.gif(clip)
         self.assertEqual(result.exit_code, 1, describe(result))
@@ -726,10 +779,17 @@ class ConvertToGifTests(GifCase):
         (line,) = [l for l in result.stdout.splitlines() if " -i " in l]
         words = shlex.split(line)
         self.assertEqual(
-            words[words.index("-i"):],
+            words[words.index("-i") :],
             [
-                "-i", str(clip), "-filter_complex", graph("fps=15"), "-map", "[g]",
-                "-loop", "0", str(self.dir / "clip.gif"),
+                "-i",
+                str(clip),
+                "-filter_complex",
+                graph("fps=15"),
+                "-map",
+                "[g]",
+                "-loop",
+                "0",
+                str(self.dir / "clip.gif"),
             ],
         )
         self.assertIn("note: 64x48, 15 fps", err(result).splitlines())
@@ -770,9 +830,16 @@ class ConvertToGifTests(GifCase):
 
     def test_the_options_are_usage_errors_even_when_ffmpeg_is_missing(self) -> None:
         (clip,) = self.touch("clip.mov")
-        for name, value in (("--codec", "h264"), ("--crf", "20"), ("--fps", "10"), ("--bitrate", "128k")):
+        for name, value in (
+            ("--codec", "h264"),
+            ("--crf", "20"),
+            ("--fps", "10"),
+            ("--bitrate", "128k"),
+        ):
             with self.subTest(option=name):
-                result = run_without_tools(["video", "convert", str(clip), "--to", "gif", name, value])
+                result = run_without_tools(
+                    ["video", "convert", str(clip), "--to", "gif", name, value]
+                )
                 self.assertEqual(result.exit_code, 2, describe(result))
                 self.assertIn("does not apply to .gif", err(result))
                 self.assertNotIn("was not found", err(result))

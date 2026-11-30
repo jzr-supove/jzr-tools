@@ -33,7 +33,11 @@ def _tool(name: str) -> str:
 
 def _video_encoder(ffmpeg: str) -> list[str]:
     encoders = subprocess.run(
-        [ffmpeg, "-hide_banner", "-encoders"], capture_output=True, text=True, check=True, timeout=60
+        [ffmpeg, "-hide_banner", "-encoders"],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=60,
     ).stdout
     if " libx264 " in encoders:
         return ["-c:v", "libx264", "-preset", "veryfast", "-b:v", "10M", "-pix_fmt", "yuv420p"]
@@ -127,7 +131,9 @@ def _check(work_dir: Path, fixture_dir: Path, final_text: str) -> CheckResult:
     info = _probe(small)
     kinds = {stream.get("codec_type") for stream in (info or {}).get("streams", [])}
     if info is None or not kinds & {"video", "audio"}:
-        problems.append(f"{OUTPUT} is not a valid video that ffprobe can read (no video or audio stream found)")
+        problems.append(
+            f"{OUTPUT} is not a valid video that ffprobe can read (no video or audio stream found)"
+        )
         return CheckResult(False, problems)
 
     notes = []

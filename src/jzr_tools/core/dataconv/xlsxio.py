@@ -134,7 +134,11 @@ def _grid(sheet: Any, notes: Notes, formulas: set[tuple[str, str]]) -> list[tupl
             _cell_value(merged.get((number, index), cell), title, notes, formulas)
             for index, cell in enumerate(row, start=1)
         ]
-        used = [index for index, value in enumerate(values, start=1) if value is not None and value != ""]
+        used = [
+            index
+            for index, value in enumerate(values, start=1)
+            if value is not None and value != ""
+        ]
         if not used:
             continue
         width = max(width, used[-1])
@@ -175,7 +179,9 @@ def _table(grid: list[tuple[int, list[Any]]], options: Any, notes: Notes) -> lis
         if options.header_row > 1:
             skipped = "1" if options.header_row == 2 else f"1-{options.header_row - 1}"
             notes.add(UNREAD_ROWS, skipped)
-        header = next((values for number, values in grid if number == options.header_row), [None] * width)
+        header = next(
+            (values for number, values in grid if number == options.header_row), [None] * width
+        )
         body = [values for number, values in grid if number > options.header_row]
     else:
         if not grid:
@@ -203,7 +209,9 @@ def read_xlsx(raw: bytes, options: Any, notes: Notes, target: str) -> Any:
         titles = [sheet.title for sheet in sheets]
         for wanted in options.sheets:
             if wanted not in titles:
-                raise ConvertError(f'no sheet named "{wanted}"; the sheets are: {", ".join(titles)}')
+                raise ConvertError(
+                    f'no sheet named "{wanted}"; the sheets are: {", ".join(titles)}'
+                )
         chosen = [sheet for sheet in sheets if sheet.title in options.sheets]
     else:
         chosen = [sheet for sheet in sheets if sheet.sheet_state == "visible"]
@@ -340,7 +348,9 @@ def write_xlsx(value: Any, options: Any, notes: Notes) -> tuple[bytes, str]:
                 raise ConvertError(f"a sheet has more rows than Excel allows ({MAX_ROWS:,})")
             for index, row in enumerate(rows):
                 path = join_path(prefix, index)
-                sheet.append([cells.value(item, join_path(path, column)) for column, item in enumerate(row)])
+                sheet.append(
+                    [cells.value(item, join_path(path, column)) for column, item in enumerate(row)]
+                )
             total += len(rows)
             continue
         flat = [flatten(row) for row in rows]

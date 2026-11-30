@@ -90,10 +90,7 @@ def pdf_date(value: object) -> str | None:
     if not match:
         return None
     year, month, day, hour, minute, second, zulu, sign, off_h, off_m = match.groups()
-    text = (
-        f"{year}-{month or '01'}-{day or '01'} "
-        f"{hour or '00'}:{minute or '00'}:{second or '00'}"
-    )
+    text = f"{year}-{month or '01'}-{day or '01'} {hour or '00'}:{minute or '00'}:{second or '00'}"
     if zulu:
         text += " +00:00"
     elif sign:
@@ -253,12 +250,16 @@ def info_rows(info: PdfInfo) -> list[tuple[str, str]]:
         rows.append(("page size", info.page_sizes[0].text()))
     else:
         for index, size in enumerate(info.page_sizes):
-            rows.append(("page size" if index == 0 else "", f"{size.text()}: {range_text(size.pages)}"))
+            rows.append(
+                ("page size" if index == 0 else "", f"{size.text()}: {range_text(size.pages)}")
+            )
     if info.rotated:
         rows.append(
             (
                 "rotated",
-                "; ".join(f"{range_text(pages)} ({angle}°)" for angle, pages in info.rotated.items()),
+                "; ".join(
+                    f"{range_text(pages)} ({angle}°)" for angle, pages in info.rotated.items()
+                ),
             )
         )
     for name in _METADATA:
@@ -273,7 +274,9 @@ def info_rows(info: PdfInfo) -> list[tuple[str, str]]:
         rows.append(
             (
                 "text",
-                f"on {info.text_pages} of {info.pages} pages" if info.text_pages else "none (scanned?)",
+                f"on {info.text_pages} of {info.pages} pages"
+                if info.text_pages
+                else "none (scanned?)",
             )
         )
     if info.images:

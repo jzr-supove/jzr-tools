@@ -60,12 +60,30 @@ class PdfStartupTests(startup._ObservedTestCase):
         self.assert_ok(obs)
         self.assertIn("Usage:", obs.stdout)
         listed = re.findall(r"^  (\S+)", obs.stdout.split("Commands:", 1)[1], flags=re.MULTILINE)
-        for name in ("info", "merge", "split", "organize", "compress", "images", "from-images", "text"):
+        for name in (
+            "info",
+            "merge",
+            "split",
+            "organize",
+            "compress",
+            "images",
+            "from-images",
+            "text",
+        ):
             self.assertIn(name, listed)
         self.assert_not_loaded(obs, PDF_LIBRARIES + PDF_CORE)
 
     def test_each_command_help_loads_no_pdf_library(self) -> None:
-        for command in ("info", "merge", "split", "organize", "compress", "images", "from-images", "text"):
+        for command in (
+            "info",
+            "merge",
+            "split",
+            "organize",
+            "compress",
+            "images",
+            "from-images",
+            "text",
+        ):
             with self.subTest(command=command):
                 obs = self.run_cli("pdf", command, "-h")
                 self.assert_ok(obs)

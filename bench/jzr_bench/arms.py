@@ -99,7 +99,9 @@ class ArmSetup:
     sandbox: Sandbox
     env: dict[str, str]
     claude_args: list[str]
-    wrapper: list[str] = field(default_factory=list)  # goes in front of the claude command; [] for none
+    wrapper: list[str] = field(
+        default_factory=list
+    )  # goes in front of the claude command; [] for none
     machine: str = "full"
 
 
@@ -149,7 +151,11 @@ def kept_visible(hide: Sequence[Path], files: Sequence[Path] = KEEP_VISIBLE) -> 
     kept: list[Path] = []
     for file in files:
         real = Path(file).resolve()
-        if real.exists() and real not in kept and any(real.is_relative_to(folder) for folder in folders):
+        if (
+            real.exists()
+            and real not in kept
+            and any(real.is_relative_to(folder) for folder in folders)
+        ):
             kept.append(real)
     return kept
 
@@ -213,7 +219,11 @@ def find_bare_machine(system_path: str = SYSTEM_PATH) -> BareMachine:
         code = "import json, site; print(json.dumps(site.getsitepackages()))"
         try:
             done = subprocess.run(
-                [str(python), "-c", code], capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL
+                [str(python), "-c", code],
+                capture_output=True,
+                text=True,
+                timeout=60,
+                stdin=subprocess.DEVNULL,
             )
             listed = json.loads(done.stdout) if done.returncode == 0 else []
         except (OSError, subprocess.TimeoutExpired, ValueError):
@@ -249,7 +259,11 @@ def bare_args(bare: BareMachine, sandbox: Sandbox, *, jzr: bool) -> list[str]:
             if entry.name == "pip" or fnmatch(entry.name, "pip-*.dist-info"):
                 args += ["--ro-bind", str(entry), str(entry)]
     if jzr and bare.jzr_ffmpeg is not None:
-        args += ["--ro-bind", str(bare.jzr_ffmpeg), str(sandbox.home / ".local" / "share" / "jzr" / "ffmpeg")]
+        args += [
+            "--ro-bind",
+            str(bare.jzr_ffmpeg),
+            str(sandbox.home / ".local" / "share" / "jzr" / "ffmpeg"),
+        ]
     return args
 
 
@@ -287,7 +301,9 @@ def prepare_arm(
     `hide` are empty inside the run; both need `bwrap` and are ignored without it.
     """
     if bare is not None and bwrap is None:
-        raise ValueError("the bare machine needs bwrap: it is made inside the run's own mount namespace")
+        raise ValueError(
+            "the bare machine needs bwrap: it is made inside the run's own mount namespace"
+        )
     if arm not in ARMS:
         raise ValueError(f"unknown arm {arm!r}; arms are {', '.join(ARMS)}")
     if arm == "skill":
@@ -296,7 +312,9 @@ def prepare_arm(
             raise ValueError(f"{source.skills_dir} has no skill folder for {', '.join(missing)}")
     found = find_jzr_on(system_path)
     if found is not None:
-        raise RuntimeError(f"{found} is on the system PATH, so the baseline would have jzr; remove it first")
+        raise RuntimeError(
+            f"{found} is on the system PATH, so the baseline would have jzr; remove it first"
+        )
 
     sandbox = Sandbox.at(root)
     for folder in (sandbox.home, sandbox.config_dir, sandbox.work, sandbox.tmp):
@@ -322,7 +340,11 @@ def prepare_arm(
         shim.chmod(0o755)
         path = f"{sandbox.bin}{os.pathsep}{system_path}"
     elif arm == "mcp":
-        config = {"mcpServers": {"jzr": {"command": source.mcp_command[0], "args": list(source.mcp_command[1:])}}}
+        config = {
+            "mcpServers": {
+                "jzr": {"command": source.mcp_command[0], "args": list(source.mcp_command[1:])}
+            }
+        }
         sandbox.mcp_config.write_text(json.dumps(config, indent=2) + "\n")
         claude_args += ["--mcp-config", str(sandbox.mcp_config)]
 
@@ -338,10 +360,14 @@ def prepare_arm(
         env["TMPDIR"] = str(sandbox.tmp)
         return ArmSetup(arm=arm, sandbox=sandbox, env=env, claude_args=claude_args)
     if pip_cache is not None:
-        pip_cache_mount(sandbox).mkdir(parents=True, exist_ok=True)  # the mount point, in the sandbox's own HOME
+        pip_cache_mount(sandbox).mkdir(
+            parents=True, exist_ok=True
+        )  # the mount point, in the sandbox's own HOME
     if bare is None:
         wrapper = private_tmp_wrapper(bwrap, sandbox, pip_cache=pip_cache, hide=hide)
         return ArmSetup(arm=arm, sandbox=sandbox, env=env, claude_args=claude_args, wrapper=wrapper)
     extra = bare_args(bare, sandbox, jzr=arm in ("skill", "mcp"))
     wrapper = private_tmp_wrapper(bwrap, sandbox, extra, pip_cache=pip_cache, hide=hide)
-    return ArmSetup(arm=arm, sandbox=sandbox, env=env, claude_args=claude_args, wrapper=wrapper, machine="bare")
+    return ArmSetup(
+        arm=arm, sandbox=sandbox, env=env, claude_args=claude_args, wrapper=wrapper, machine="bare"
+    )

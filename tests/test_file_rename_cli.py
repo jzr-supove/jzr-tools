@@ -108,9 +108,7 @@ class PreviewAndApplyTests(RenameCliCase):
 
     def test_no_temporary_files_are_left_after_apply(self) -> None:
         self.make("ab.txt", "ba.txt", "c.txt")
-        result = self.run_rename(
-            "ab.txt", "ba.txt", "c.txt", "--regex", r"^(.)(.)$", r"\2\1", "-y"
-        )
+        result = self.run_rename("ab.txt", "ba.txt", "c.txt", "--regex", r"^(.)(.)$", r"\2\1", "-y")
         self.assert_exit(result, 0)
         self.assertFalse([n for n in self.names() if n.startswith("jzr-tmp-")])
 
@@ -127,7 +125,16 @@ class UsageErrorTests(RenameCliCase):
         result = self.run_rename("a.txt")
         self.assert_exit(result, 2)
         self.assertIn("Nothing to change", result.stderr)
-        for option in ("--replace", "--regex", "--case", "--prefix", "--suffix", "--template", "--ext", "--lower-ext"):
+        for option in (
+            "--replace",
+            "--regex",
+            "--case",
+            "--prefix",
+            "--suffix",
+            "--template",
+            "--ext",
+            "--lower-ext",
+        ):
             self.assertIn(option, result.stderr)
         self.assertEqual(self.names(), ["a.txt"])
 
@@ -187,9 +194,7 @@ class UsageErrorTests(RenameCliCase):
 class ScanTests(RenameCliCase):
     def test_scan_with_pattern_renames_only_matching_files(self) -> None:
         self.make("pics/a.jpg", "pics/b.jpg", "pics/c.txt")
-        result = self.run_rename(
-            "--dir", "pics", "--pattern", r"\.jpg$", "--prefix", "x-", "-y"
-        )
+        result = self.run_rename("--dir", "pics", "--pattern", r"\.jpg$", "--prefix", "x-", "-y")
         self.assert_exit(result, 0)
         self.assertEqual(self.names("pics"), ["c.txt", "x-a.jpg", "x-b.jpg"])
         self.assertIn(f"{os.path.join('pics', 'a.jpg')} -> x-a.jpg", result.stdout)
@@ -396,7 +401,9 @@ class OutputLineTests(RenameCliCase):
 
     def test_clash_is_found_without_regard_to_case(self) -> None:
         self.make("a.txt", "b.txt")
-        result = self.run_rename("a.txt", "b.txt", "--regex", r"^(.)$", "X", "--case", "lower", "-y")
+        result = self.run_rename(
+            "a.txt", "b.txt", "--regex", r"^(.)$", "X", "--case", "lower", "-y"
+        )
         self.assert_exit(result, 0)
         self.assertEqual(self.names(), ["x-2.txt", "x.txt"])
 
@@ -409,7 +416,10 @@ class OutputLineTests(RenameCliCase):
             with self.subTest(extra=extra):
                 result = self.run_rename("a.txt", "--suffix", "?", *extra)
                 self.assert_exit(result, 1)
-                self.assertIn('fail a.txt: new name "a?.txt" has a character Windows does not allow (?)', result.stderr)
+                self.assertIn(
+                    'fail a.txt: new name "a?.txt" has a character Windows does not allow (?)',
+                    result.stderr,
+                )
                 self.assertEqual(self.lines(result.stdout), [summary])
                 self.assertEqual(self.names(), ["a.txt"])
 

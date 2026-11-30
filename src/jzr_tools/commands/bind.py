@@ -120,7 +120,9 @@ def add(force: bool, name: str, command: tuple[str, ...]) -> None:
     bindings.save(found)
 
     suffix = f" ({note})" if note else ""
-    echo_status("ok", f"{'Replaced' if replacing else 'Bound'} {name}: {bindings.describe(words)}{suffix}")
+    echo_status(
+        "ok", f"{'Replaced' if replacing else 'Bound'} {name}: {bindings.describe(words)}{suffix}"
+    )
     if not bindings.has_placeholder(words[0]) and shutil.which(words[0]) is None:
         echo_note(f"'{words[0]}' is not on PATH right now.")
 

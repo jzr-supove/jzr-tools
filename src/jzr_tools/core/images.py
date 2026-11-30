@@ -91,9 +91,7 @@ _SIGNATURE_FAMILIES = {
     "tiff": "TIFF",
     "webp": "WEBP",
 }
-_HEIF_BRANDS = frozenset(
-    {b"heic", b"heix", b"hevc", b"hevx", b"heim", b"heis", b"hevm", b"hevs"}
-)
+_HEIF_BRANDS = frozenset({b"heic", b"heix", b"hevc", b"hevx", b"heim", b"heis", b"hevm", b"hevs"})
 
 
 class BackendUnavailableError(RuntimeError):
@@ -150,10 +148,7 @@ def quality_caveat(backend: str, target_extension: str) -> str | None:
     # ImageMagick reuses -quality for the zlib level of these lossless formats,
     # which is not the visual-quality knob it is for JPEG.
     if backend == "magick" and extension in {"png", "tif", "tiff"}:
-        return (
-            f".{extension} is lossless; --quality only tunes compression, "
-            "not image fidelity"
-        )
+        return f".{extension} is lossless; --quality only tunes compression, not image fidelity"
 
     return f"{backend} ignores --quality for .{extension} output"
 

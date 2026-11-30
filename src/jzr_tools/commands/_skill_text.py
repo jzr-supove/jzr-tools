@@ -26,8 +26,20 @@ from jzr_tools.commands._tree import LEFT_OUT, TOP_LEVEL, Entry, context, entrie
 from jzr_tools.core.skill import SKILL_NAMES, skills_dir
 
 __all__ = [
-    "LEFT_OUT", "SHARED_OPTIONS", "SKILLS", "TOP_LEVEL", "Entry", "Skill", "build", "command_map", "entries",
-    "help_text", "own_options", "reference", "skill_text", "write",
+    "LEFT_OUT",
+    "SHARED_OPTIONS",
+    "SKILLS",
+    "TOP_LEVEL",
+    "Entry",
+    "Skill",
+    "build",
+    "command_map",
+    "entries",
+    "help_text",
+    "own_options",
+    "reference",
+    "skill_text",
+    "write",
 ]
 
 HELP_WIDTH = 88
@@ -81,7 +93,16 @@ def _by_group() -> dict[str, list[Entry]]:
 
 # Explained once in the Rules of SKILL.md for every batch command, so the list leaves them out.
 SHARED_OPTIONS = frozenset(
-    {"--dir", "--pattern", "--recursive", "--output", "--outdir", "--overwrite", "--dry-run", "--help"}
+    {
+        "--dir",
+        "--pattern",
+        "--recursive",
+        "--output",
+        "--outdir",
+        "--overwrite",
+        "--dry-run",
+        "--help",
+    }
 )
 # Click's words for numbers, written as N in the list.
 _NUMERIC = frozenset({"INTEGER", "INTEGER RANGE", "FLOAT", "FLOAT RANGE"})
@@ -114,7 +135,9 @@ def own_options(entry: Entry) -> list[str]:
         record = param.get_help_record(ctx)
         if not isinstance(param, click.Option) or param.hidden or record is None:
             continue
-        longest = max((n for n in (*param.opts, *param.secondary_opts) if n.startswith("--")), key=len)
+        longest = max(
+            (n for n in (*param.opts, *param.secondary_opts) if n.startswith("--")), key=len
+        )
         if longest in SHARED_OPTIONS:
             continue
         # The record reads "-s, --size SIZE": the metavar follows the last name.
@@ -189,9 +212,11 @@ def skill_text(name: str, template: str | None = None) -> str:
         names = tag.group(1).split()
         unknown = [n for n in names if n not in known]
         if unknown:
-            raise ValueError(f"unknown skill {', '.join(unknown)} in the template line {line.rstrip()!r}")
+            raise ValueError(
+                f"unknown skill {', '.join(unknown)} in the template line {line.rstrip()!r}"
+            )
         if short in names:
-            kept.append(line[tag.end():])
+            kept.append(line[tag.end() :])
     skill = SKILLS[name]
     # The commands go in last, so that nothing in a command's help is taken for a placeholder.
     text = "".join(kept).replace("{name}", name).replace("{description}", skill.description)
@@ -204,7 +229,9 @@ def build() -> dict[str, dict[str, str]]:
     owned = {group for skill in SKILLS.values() for group in skill.groups}
     for group in groups:
         if group not in owned:
-            raise ValueError(f"the command group {group} belongs to no skill; add it to one in SKILLS")
+            raise ValueError(
+                f"the command group {group} belongs to no skill; add it to one in SKILLS"
+            )
     template = _template()
     built = {}
     for name, skill in SKILLS.items():

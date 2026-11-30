@@ -27,8 +27,15 @@ runner = CliRunner()
 def ffprobe(path: Path) -> dict:
     completed = subprocess.run(
         [
-            shutil.which("ffprobe") or "ffprobe", "-v", "error", "-of", "json",
-            "-show_format", "-show_streams", "-i", str(path),
+            shutil.which("ffprobe") or "ffprobe",
+            "-v",
+            "error",
+            "-of",
+            "json",
+            "-show_format",
+            "-show_streams",
+            "-i",
+            str(path),
         ],
         capture_output=True,
         check=True,
@@ -89,20 +96,49 @@ class RealVideoConvertTests(unittest.TestCase):
         sine = ["-f", "lavfi", "-i", "sine=frequency=440:duration=1"]
         try:
             ffmpeg_run(
-                *picture, *sine, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
-                "-shortest", str(d / "clip.mov"),
+                *picture,
+                *sine,
+                "-c:v",
+                "libx264",
+                "-pix_fmt",
+                "yuv420p",
+                "-c:a",
+                "aac",
+                "-shortest",
+                str(d / "clip.mov"),
             )
-            ffmpeg_run(
-                *picture, "-c:v", "libx264", "-pix_fmt", "yuv420p", str(d / "silent.mp4")
-            )
+            ffmpeg_run(*picture, "-c:v", "libx264", "-pix_fmt", "yuv420p", str(d / "silent.mp4"))
             (d / "subs.srt").write_text(
                 "1\n00:00:00,000 --> 00:00:00,900\nhello\n", encoding="utf-8"
             )
             ffmpeg_run(
-                *picture, *sine, *sine, "-i", str(d / "subs.srt"),
-                "-map", "0:v", "-map", "1:a", "-map", "2:a", "-map", "3:s",
-                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-c:s", "srt",
-                "-ac:a:0", "1", "-ac:a:1", "2", "-shortest", str(d / "multi.mkv"),
+                *picture,
+                *sine,
+                *sine,
+                "-i",
+                str(d / "subs.srt"),
+                "-map",
+                "0:v",
+                "-map",
+                "1:a",
+                "-map",
+                "2:a",
+                "-map",
+                "3:s",
+                "-c:v",
+                "libx264",
+                "-pix_fmt",
+                "yuv420p",
+                "-c:a",
+                "aac",
+                "-c:s",
+                "srt",
+                "-ac:a:0",
+                "1",
+                "-ac:a:1",
+                "2",
+                "-shortest",
+                str(d / "multi.mkv"),
             )
         except (subprocess.CalledProcessError, OSError) as error:
             raise unittest.SkipTest(f"could not generate test clips: {error}") from error
@@ -158,7 +194,8 @@ class RealVideoConvertTests(unittest.TestCase):
         result = self.ok(mov, "--to", "webm")
         out = self.work / "clip.webm"
         self.assertIn(
-            with_size(f"{mov} -> {out} (video encoded to vp9, audio encoded to opus)", out), result.stdout
+            with_size(f"{mov} -> {out} (video encoded to vp9, audio encoded to opus)", out),
+            result.stdout,
         )
         self.assertEqual(video_stream(out)["codec_name"], "vp9")
         self.assertEqual(audio_stream(out)["codec_name"], "opus")
@@ -291,7 +328,9 @@ class RealVideoConvertTests(unittest.TestCase):
         self.stage("clip.mov", "clip.mp4", "notes.txt")
         result = self.ok("--dir", self.work, "--to", "mp4")
         self.assertEqual(
-            {p.name for p in self.work.iterdir()}, {"clip.mov", "clip.mp4", "notes.txt"}, result.stdout
+            {p.name for p in self.work.iterdir()},
+            {"clip.mov", "clip.mp4", "notes.txt"},
+            result.stdout,
         )
         self.assertIn("skip", err(result))
 

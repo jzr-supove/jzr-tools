@@ -109,7 +109,9 @@ def _filters(stream: StreamObject) -> list[str] | None:
         return [str(value)]
     if isinstance(value, ArrayObject):
         names = [_resolved(item) for item in value]
-        return [str(name) for name in names] if all(isinstance(n, NameObject) for n in names) else None
+        return (
+            [str(name) for name in names] if all(isinstance(n, NameObject) for n in names) else None
+        )
     return None
 
 
@@ -154,7 +156,11 @@ def classify(stream: StreamObject) -> Plan | str:
     if space == "/DeviceCMYK" or (space == "/ICCBased" and components == 4):
         return "cmyk"
     filters = _filters(stream)
-    if filters is None or len(filters) > 1 or (filters and filters[0] not in ("/DCTDecode", "/FlateDecode")):
+    if (
+        filters is None
+        or len(filters) > 1
+        or (filters and filters[0] not in ("/DCTDecode", "/FlateDecode"))
+    ):
         return "encoding"
     if space in _RGB_SPACES:
         channels = 3
@@ -181,7 +187,9 @@ def is_photographic(image: Image.Image) -> bool:
     from PIL import Image
 
     columns, rows = min(128, image.width), min(128, image.height)
-    sample = image.resize((columns, rows), Image.NEAREST) if (columns, rows) != image.size else image
+    sample = (
+        image.resize((columns, rows), Image.NEAREST) if (columns, rows) != image.size else image
+    )
     channels = 3 if sample.mode == "RGB" else 1
     data = sample.tobytes()
     count = len(data) // channels
@@ -320,9 +328,7 @@ class _Counts:
         return ", ".join(parts)
 
 
-def _shrink_mask(
-    writer: PdfWriter, number: int, size: tuple[int, int]
-) -> None:
+def _shrink_mask(writer: PdfWriter, number: int, size: tuple[int, int]) -> None:
     """Scale a soft mask down to its image's new size; on any failure it stays as it was."""
     from PIL import Image
     from pypdf.generic import StreamObject
@@ -499,7 +505,9 @@ def compress_file(
         checked = pdfdoc.open_checked(source)
     except pdfdoc.PdfError as error:
         return done("failed", str(error)), []
-    notes = [f"{source}: {pdfdoc.FEATURES['signatures']}"] if "signatures" in checked.features else []
+    notes = (
+        [f"{source}: {pdfdoc.FEATURES['signatures']}"] if "signatures" in checked.features else []
+    )
     if dry_run:
         return done("planned"), notes
 

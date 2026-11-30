@@ -57,7 +57,9 @@ def hash_command(
     _lf_output()
     algorithm = algorithm.lower()
     if text is not None and (files or sum_file is not None):
-        raise click.UsageError("--text hashes the text given; it does not combine with FILES or --check.")
+        raise click.UsageError(
+            "--text hashes the text given; it does not combine with FILES or --check."
+        )
     if sum_file is not None and (files or expect is not None):
         raise click.UsageError(
             "--check reads the files from SUMFILE; it does not combine with FILES or --expect."
@@ -89,7 +91,9 @@ def hash_command(
             # system keeps its separators.
             path = Path(name)
             if name == "-":
-                results.append(("-", hashing.hash_stream(click.get_binary_stream("stdin"), algorithm)))
+                results.append(
+                    ("-", hashing.hash_stream(click.get_binary_stream("stdin"), algorithm))
+                )
                 continue
             if not path.exists():
                 echo_fail(name, "not found")
@@ -132,7 +136,10 @@ def hash_command(
     if as_json:
         click.echo(
             json.dumps(
-                [{"file": name, "algorithm": algorithm, "hash": digest} for name, digest in results],
+                [
+                    {"file": name, "algorithm": algorithm, "hash": digest}
+                    for name, digest in results
+                ],
                 ensure_ascii=False,
                 indent=2,
             )

@@ -47,11 +47,26 @@ MIB = 1024**2
 
 USER = "PC\\alice"
 SESSION_NAMES_WINDOWS = [
-    "explorer.exe", "dwm.exe", "csrss.exe", "winlogon.exe", "wininit.exe",
-    "services.exe", "lsass.exe", "smss.exe", "sihost.exe", "ctfmon.exe",
-    "fontdrvhost.exe", "svchost.exe", "taskhostw.exe", "RuntimeBroker.exe",
-    "ShellExperienceHost.exe", "StartMenuExperienceHost.exe", "SearchHost.exe",
-    "TextInputHost.exe", "LogonUI.exe", "audiodg.exe",
+    "explorer.exe",
+    "dwm.exe",
+    "csrss.exe",
+    "winlogon.exe",
+    "wininit.exe",
+    "services.exe",
+    "lsass.exe",
+    "smss.exe",
+    "sihost.exe",
+    "ctfmon.exe",
+    "fontdrvhost.exe",
+    "svchost.exe",
+    "taskhostw.exe",
+    "RuntimeBroker.exe",
+    "ShellExperienceHost.exe",
+    "StartMenuExperienceHost.exe",
+    "SearchHost.exe",
+    "TextInputHost.exe",
+    "LogonUI.exe",
+    "audiodg.exe",
 ]
 
 
@@ -93,7 +108,9 @@ class SnapshotMixin:
     def snapshot(self, *extra, root: bool = False):
         me, parent, grand = core_tests.ME, core_tests.PARENT, core_tests.GRANDPARENT
         fakes = [
-            core_tests.FakeProcess(grand, name="WindowsTerminal.exe", exe="/t/WindowsTerminal.exe", username=USER),
+            core_tests.FakeProcess(
+                grand, name="WindowsTerminal.exe", exe="/t/WindowsTerminal.exe", username=USER
+            ),
             core_tests.FakeProcess(parent, name="pwsh.exe", exe="/t/pwsh.exe", username=USER),
             core_tests.FakeProcess(me, name="python.exe", exe="/t/python.exe", username=USER),
             *extra,
@@ -108,9 +125,13 @@ class SnapshotMixin:
             fake.parents = lambda: [table[p] for p in (parent, grand) if p in table]
             return fake
 
-        with mock.patch.object(self.procs.psutil, "process_iter", side_effect=lambda *a, **k: iter(fakes)), \
-             mock.patch.object(self.procs.psutil, "Process", side_effect=lookup), \
-             mock.patch.object(self.procs, "_is_root", return_value=root):
+        with (
+            mock.patch.object(
+                self.procs.psutil, "process_iter", side_effect=lambda *a, **k: iter(fakes)
+            ),
+            mock.patch.object(self.procs.psutil, "Process", side_effect=lookup),
+            mock.patch.object(self.procs, "_is_root", return_value=root),
+        ):
             return {p.pid: p for p in self.procs.snapshot()}
 
 
@@ -128,7 +149,14 @@ class WindowsProtectionTests(SnapshotMixin, unittest.TestCase):
                 self.assertEqual(result[800 + i].protected, "system")
 
     def test_names_are_compared_case_insensitively(self) -> None:
-        variants = ["Explorer.EXE", "EXPLORER.EXE", "DWM.exe", "svchost.EXE", "runtimebroker.exe", "LSASS.EXE"]
+        variants = [
+            "Explorer.EXE",
+            "EXPLORER.EXE",
+            "DWM.exe",
+            "svchost.EXE",
+            "runtimebroker.exe",
+            "LSASS.EXE",
+        ]
         fakes = [
             core_tests.FakeProcess(800 + i, name=name, exe="/w/" + name, username=USER)
             for i, name in enumerate(variants)
@@ -141,21 +169,31 @@ class WindowsProtectionTests(SnapshotMixin, unittest.TestCase):
                 self.assertEqual(result[800 + i].protected, "system")
 
     def test_an_ordinary_program_of_the_same_user_is_not_protected(self) -> None:
-        result = self.snapshot(core_tests.FakeProcess(700, name="notepad.exe", exe="/w/notepad.exe", username=USER))
+        result = self.snapshot(
+            core_tests.FakeProcess(700, name="notepad.exe", exe="/w/notepad.exe", username=USER)
+        )
 
         self.assertEqual(result[700].protected, "")
 
     def test_a_name_that_only_resembles_a_listed_one_is_not_protected(self) -> None:
         result = self.snapshot(
-            core_tests.FakeProcess(700, name="explorer.exe.bak", exe="/w/explorer.exe.bak", username=USER),
-            core_tests.FakeProcess(701, name="myexplorer.exe", exe="/w/myexplorer.exe", username=USER),
+            core_tests.FakeProcess(
+                700, name="explorer.exe.bak", exe="/w/explorer.exe.bak", username=USER
+            ),
+            core_tests.FakeProcess(
+                701, name="myexplorer.exe", exe="/w/myexplorer.exe", username=USER
+            ),
         )
 
         self.assertEqual(result[700].protected, "")
         self.assertEqual(result[701].protected, "")
 
     def test_owner_nt_authority_is_system_not_another_user(self) -> None:
-        owners = ["NT AUTHORITY\\SYSTEM", "NT AUTHORITY\\LOCAL SERVICE", "NT AUTHORITY\\NETWORK SERVICE"]
+        owners = [
+            "NT AUTHORITY\\SYSTEM",
+            "NT AUTHORITY\\LOCAL SERVICE",
+            "NT AUTHORITY\\NETWORK SERVICE",
+        ]
         fakes = [
             core_tests.FakeProcess(800 + i, name="agent.exe", exe="/w/agent.exe", username=owner)
             for i, owner in enumerate(owners)
@@ -168,12 +206,18 @@ class WindowsProtectionTests(SnapshotMixin, unittest.TestCase):
                 self.assertEqual(result[800 + i].protected, "system")
 
     def test_owner_prefix_is_matched_without_regard_to_case(self) -> None:
-        result = self.snapshot(core_tests.FakeProcess(700, name="agent.exe", exe="/w/agent.exe", username="nt authority\\system"))
+        result = self.snapshot(
+            core_tests.FakeProcess(
+                700, name="agent.exe", exe="/w/agent.exe", username="nt authority\\system"
+            )
+        )
 
         self.assertEqual(result[700].protected, "system")
 
     def test_empty_owner_is_system_not_another_user(self) -> None:
-        result = self.snapshot(core_tests.FakeProcess(700, name="agent.exe", exe="/w/agent.exe", username=""))
+        result = self.snapshot(
+            core_tests.FakeProcess(700, name="agent.exe", exe="/w/agent.exe", username="")
+        )
 
         self.assertEqual(result[700].protected, "system")
 
@@ -186,7 +230,9 @@ class WindowsProtectionTests(SnapshotMixin, unittest.TestCase):
     def test_pids_zero_and_four_are_system(self) -> None:
         # Their command lines are given so the kernel-thread rule does not drop them.
         result = self.snapshot(
-            core_tests.FakeProcess(0, name="System Idle Process", exe="", cmdline=["idle"], username=USER),
+            core_tests.FakeProcess(
+                0, name="System Idle Process", exe="", cmdline=["idle"], username=USER
+            ),
             core_tests.FakeProcess(4, name="System", exe="", cmdline=["System"], username=USER),
         )
 
@@ -194,7 +240,9 @@ class WindowsProtectionTests(SnapshotMixin, unittest.TestCase):
         self.assertEqual(result[4].protected, "system")
 
     def test_another_real_user_is_still_another_user(self) -> None:
-        result = self.snapshot(core_tests.FakeProcess(700, name="app.exe", exe="/w/app.exe", username="PC\\bob"))
+        result = self.snapshot(
+            core_tests.FakeProcess(700, name="app.exe", exe="/w/app.exe", username="PC\\bob")
+        )
 
         self.assertEqual(result[700].protected, "another user")
 
@@ -221,8 +269,12 @@ class LinuxRulesUnchangedTests(SnapshotMixin, unittest.TestCase):
 
     def test_windows_names_are_not_protected_on_linux(self) -> None:
         result = self.snapshot(
-            core_tests.FakeProcess(700, name="explorer.exe", exe="/usr/bin/explorer.exe", username=USER),
-            core_tests.FakeProcess(701, name="svchost.exe", exe="/usr/bin/svchost.exe", username=USER),
+            core_tests.FakeProcess(
+                700, name="explorer.exe", exe="/usr/bin/explorer.exe", username=USER
+            ),
+            core_tests.FakeProcess(
+                701, name="svchost.exe", exe="/usr/bin/svchost.exe", username=USER
+            ),
         )
 
         self.assertEqual(result[700].protected, "")
@@ -230,7 +282,9 @@ class LinuxRulesUnchangedTests(SnapshotMixin, unittest.TestCase):
 
     def test_nt_authority_and_empty_owners_are_just_other_users_on_linux(self) -> None:
         result = self.snapshot(
-            core_tests.FakeProcess(700, name="a", exe="/usr/bin/a", username="NT AUTHORITY\\SYSTEM"),
+            core_tests.FakeProcess(
+                700, name="a", exe="/usr/bin/a", username="NT AUTHORITY\\SYSTEM"
+            ),
             core_tests.FakeProcess(701, name="b", exe="/usr/bin/b", username=""),
         )
 
@@ -256,7 +310,9 @@ class WinTarget(core_tests.Target):
     """A fake psutil.Process; terminate() is a hard kill on Windows, so it must not be used."""
 
     def terminate(self):
-        raise AssertionError("psutil terminate() is TerminateProcess on Windows; it must never be called")
+        raise AssertionError(
+            "psutil terminate() is TerminateProcess on Windows; it must never be called"
+        )
 
 
 class EndOnWindowsMixin:
@@ -288,10 +344,12 @@ class EndOnWindowsMixin:
         def wait_procs(items, timeout=None, callback=None):
             return [p for p in items if not p.is_running()], [p for p in items if p.is_running()]
 
-        with fake_windows(self.procs, self.windows), \
-             mock.patch.object(self.procs, "_close_windows", side_effect=close, create=True), \
-             mock.patch.object(self.procs.psutil, "Process", side_effect=lookup), \
-             mock.patch.object(self.procs.psutil, "wait_procs", side_effect=wait_procs) as wait:
+        with (
+            fake_windows(self.procs, self.windows),
+            mock.patch.object(self.procs, "_close_windows", side_effect=close, create=True),
+            mock.patch.object(self.procs.psutil, "Process", side_effect=lookup),
+            mock.patch.object(self.procs.psutil, "wait_procs", side_effect=wait_procs) as wait,
+        ):
             result = getattr(self.procs, name)(processes, grace=grace)
         return result, close_calls, wait
 
@@ -319,7 +377,9 @@ class WindowsEndTests(EndOnWindowsMixin, unittest.TestCase):
             core_tests.make_proc(4),
         ]
 
-        result, closes, _ = self.run_function("end_processes", targets, processes, windows={1, 2, 3, 4})
+        result, closes, _ = self.run_function(
+            "end_processes", targets, processes, windows={1, 2, 3, 4}
+        )
 
         self.assertEqual(closes, [1])
         self.assertIn(4, self.pids(result.ended))  # its PID belongs to something else now
@@ -328,11 +388,18 @@ class WindowsEndTests(EndOnWindowsMixin, unittest.TestCase):
         targets = [WinTarget(1), WinTarget(2)]
 
         # WinTarget.terminate raises AssertionError; any call would fail the test.
-        self.run_function("end_processes", targets, [core_tests.make_proc(1), core_tests.make_proc(2)], windows={1})
+        self.run_function(
+            "end_processes",
+            targets,
+            [core_tests.make_proc(1), core_tests.make_proc(2)],
+            windows={1},
+        )
 
         self.assertEqual([t.signals for t in targets], [[], []])
 
-    def test_with_a_window_it_waits_once_for_all_chosen_processes_for_the_grace_period(self) -> None:
+    def test_with_a_window_it_waits_once_for_all_chosen_processes_for_the_grace_period(
+        self,
+    ) -> None:
         targets = [WinTarget(1), WinTarget(2), WinTarget(3)]
         processes = [core_tests.make_proc(i) for i in (1, 2, 3)]
 
@@ -361,7 +428,10 @@ class WindowsEndTests(EndOnWindowsMixin, unittest.TestCase):
         targets = [WinTarget(1), WinTarget(2)]
 
         result, closes, wait = self.run_function(
-            "end_processes", targets, [core_tests.make_proc(1), core_tests.make_proc(2)], windows=set()
+            "end_processes",
+            targets,
+            [core_tests.make_proc(1), core_tests.make_proc(2)],
+            windows=set(),
         )
 
         wait.assert_not_called()
@@ -374,7 +444,10 @@ class WindowsEndTests(EndOnWindowsMixin, unittest.TestCase):
     def test_a_process_that_is_already_gone_is_ended_even_when_no_window_was_found(self) -> None:
         # PID 9 is not in the table, so psutil.Process(9) raises NoSuchProcess.
         result, _, wait = self.run_function(
-            "end_processes", [WinTarget(1)], [core_tests.make_proc(1), core_tests.make_proc(9)], windows=set()
+            "end_processes",
+            [WinTarget(1)],
+            [core_tests.make_proc(1), core_tests.make_proc(9)],
+            windows=set(),
         )
 
         wait.assert_not_called()
@@ -462,7 +535,10 @@ class RealWindowsProcessTests(unittest.TestCase):
         )
 
     def cleanup(self) -> None:
-        for process in [*self.descendants, psutil.Process(self.child.pid) if self.child.poll() is None else None]:
+        for process in [
+            *self.descendants,
+            psutil.Process(self.child.pid) if self.child.poll() is None else None,
+        ]:
             if process is not None:
                 try:
                     process.kill()
@@ -493,13 +569,17 @@ class RealWindowsProcessTests(unittest.TestCase):
         self.assertEqual(second.failed, ())
         self.assertFalse(psutil.pid_exists(self.child.pid))
 
-    def test_close_windows_finds_no_window_for_a_windowless_process_and_leaves_it_running(self) -> None:
+    def test_close_windows_finds_no_window_for_a_windowless_process_and_leaves_it_running(
+        self,
+    ) -> None:
         self.assertIs(self.procs._close_windows(self.child.pid), False)
 
         self.assertIsNone(self.child.poll())
 
     def test_close_windows_for_a_process_that_has_exited_is_false(self) -> None:
-        done = subprocess.Popen([sys.executable, "-c", "pass"], creationflags=subprocess.CREATE_NO_WINDOW)
+        done = subprocess.Popen(
+            [sys.executable, "-c", "pass"], creationflags=subprocess.CREATE_NO_WINDOW
+        )
         done.wait()
 
         self.assertIs(self.procs._close_windows(done.pid), False)
@@ -524,7 +604,9 @@ class RenderBase:
         rows = cli_tests.sample_singles() if each else cli_tests.sample_groups()
         outside = {"memory_bytes": 5 * 1024 * MIB, "swap_bytes": 111 * 1024}
         with fake_windows(procs, self.windows):
-            text = cli_tests.render_procs(rows, rows, cli_tests.TOTALS, each=each, outside=outside, **kwargs)
+            text = cli_tests.render_procs(
+                rows, rows, cli_tests.TOTALS, each=each, outside=outside, **kwargs
+            )
         return parsed_report(self, text)
 
     def total_lines(self, parsed: Parsed) -> list[str]:

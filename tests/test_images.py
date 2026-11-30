@@ -71,24 +71,18 @@ class MagickCommandTests(unittest.TestCase):
     def test_non_animated_targets_select_first_frame(self) -> None:
         for ext in ("jpg", "jpeg", "png", "bmp", "tif", "tiff", "heic", "ico", "ppm", "tga"):
             with self.subTest(target=ext):
-                command = build_command(
-                    "magick", MAGICK, Path("anim.gif"), Path(f"anim.{ext}")
-                )
+                command = build_command("magick", MAGICK, Path("anim.gif"), Path(f"anim.{ext}"))
                 lzw = ["-compress", "LZW"] if ext in ("tif", "tiff") else []
                 self.assertEqual(command, ["magick", "anim.gif[0]", *lzw, f"anim.{ext}"])
 
     def test_first_frame_selector_stays_before_quality_option(self) -> None:
-        command = build_command(
-            "magick", MAGICK, Path("a.gif"), Path("a.jpg"), quality=80
-        )
+        command = build_command("magick", MAGICK, Path("a.gif"), Path("a.jpg"), quality=80)
         self.assertEqual(command, ["magick", "a.gif[0]", "-quality", "80", "a.jpg"])
 
     def test_animated_targets_keep_plain_source(self) -> None:
         for ext in ("gif", "webp", "avif"):
             with self.subTest(target=ext):
-                command = build_command(
-                    "magick", MAGICK, Path("anim.png"), Path(f"anim.{ext}")
-                )
+                command = build_command("magick", MAGICK, Path("anim.png"), Path(f"anim.{ext}"))
                 self.assertEqual(command[1], "anim.png")
 
     def test_percent_source_drops_extra_frames_instead_of_using_a_selector(self) -> None:
@@ -99,9 +93,7 @@ class MagickCommandTests(unittest.TestCase):
                 self.assertEqual(command, ["magick", str(Path(name)), "-delete", "1--1", "out.jpg"])
 
     def test_percent_source_keeps_frame_drop_before_quality_option(self) -> None:
-        command = build_command(
-            "magick", MAGICK, Path("100%d.gif"), Path("out.jpg"), quality=80
-        )
+        command = build_command("magick", MAGICK, Path("100%d.gif"), Path("out.jpg"), quality=80)
         self.assertEqual(
             command, ["magick", "100%d.gif", "-delete", "1--1", "-quality", "80", "out.jpg"]
         )
@@ -152,12 +144,8 @@ class ConvertFileOutcomeTests(unittest.TestCase):
             target = Path(tmpdir) / "shot.jpg"
 
             completed = mock.Mock(returncode=0, stdout="", stderr="")
-            with mock.patch(
-                "jzr_tools.core.images.subprocess.run", return_value=completed
-            ):
-                result = convert_file(
-                    source, target, backend="magick", executable=MAGICK
-                )
+            with mock.patch("jzr_tools.core.images.subprocess.run", return_value=completed):
+                result = convert_file(source, target, backend="magick", executable=MAGICK)
 
             self.assertFalse(target.exists())
             self.assertEqual(result.status, "failed")
@@ -174,9 +162,7 @@ class ConvertFileOutcomeTests(unittest.TestCase):
                 return mock.Mock(returncode=0, stdout="", stderr="")
 
             with mock.patch("jzr_tools.core.images.subprocess.run", side_effect=fake_run):
-                result = convert_file(
-                    source, target, backend="magick", executable=MAGICK
-                )
+                result = convert_file(source, target, backend="magick", executable=MAGICK)
 
             self.assertEqual(result.status, "converted")
 
@@ -188,12 +174,8 @@ class MagickPercentTargetTests(unittest.TestCase):
         source = Path(tmpdir) / "100%d.png"
         source.write_bytes(ONE_PIXEL_PNG)
         target = Path(tmpdir) / "o%d" / "100%d.jpg"
-        with mock.patch(
-            "jzr_tools.core.images.subprocess.run", side_effect=fake_run
-        ) as run_mock:
-            result = convert_file(
-                source, target, backend="magick", executable=MAGICK, **options
-            )
+        with mock.patch("jzr_tools.core.images.subprocess.run", side_effect=fake_run) as run_mock:
+            result = convert_file(source, target, backend="magick", executable=MAGICK, **options)
         return result, target, run_mock
 
     def test_output_is_written_under_a_plain_name_then_renamed(self) -> None:
@@ -254,9 +236,7 @@ class MagickPercentTargetTests(unittest.TestCase):
             source = Path(tmpdir) / "100%d.png"
             source.write_bytes(ONE_PIXEL_PNG)
             target = Path(tmpdir) / "plain.jpg"
-            result = convert_file(
-                source, target, backend="magick", executable=MAGICK, dry_run=True
-            )
+            result = convert_file(source, target, backend="magick", executable=MAGICK, dry_run=True)
             self.assertEqual(result.command[-1], str(target))
             self.assertEqual(result.detail, "")
 
@@ -358,7 +338,18 @@ class CollisionCliTests(unittest.TestCase):
             (root / "sub" / "x.png").write_bytes(ONE_PIXEL_PNG)
 
             result = self._invoke(
-                ["image", "convert", "--to", "jpg", "-d", str(root), "-r", "--outdir", str(out), "--dry-run"]
+                [
+                    "image",
+                    "convert",
+                    "--to",
+                    "jpg",
+                    "-d",
+                    str(root),
+                    "-r",
+                    "--outdir",
+                    str(out),
+                    "--dry-run",
+                ]
             )
 
             self.assertEqual(result.exit_code, 0, combined(result))
@@ -411,9 +402,7 @@ class InvalidPatternTests(unittest.TestCase):
 
     def test_pair_form_rejects_invalid_regex(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
-            result = runner.invoke(
-                app, ["image", "png2jpg", "-p", "[", "-d", tmpdir]
-            )
+            result = runner.invoke(app, ["image", "png2jpg", "-p", "[", "-d", tmpdir])
             self._assert_clean_usage_error(result)
 
     def test_pair_form_with_explicit_sources_rejects_invalid_regex(self) -> None:
@@ -454,9 +443,7 @@ class MagickEndToEndTests(unittest.TestCase):
             )
 
             self.assertEqual(result.exit_code, 0, combined(result))
-            self.assertEqual(
-                sorted(p.name for p in root.iterdir()), ["100%d.jpg", "100%d.png"]
-            )
+            self.assertEqual(sorted(p.name for p in root.iterdir()), ["100%d.jpg", "100%d.png"])
 
 
 if __name__ == "__main__":

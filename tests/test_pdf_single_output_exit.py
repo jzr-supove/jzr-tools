@@ -160,12 +160,8 @@ class ExistingTargetTests(OneOutputCase):
                 result = jzr(*args, "--overwrite")
 
                 self.assertEqual(result.exit_code, 0, result.output)
-                self.assertTrue(
-                    (self.root / "out.pdf").read_bytes().startswith(b"%PDF")
-                )
-                self.assertEqual(
-                    result.stdout.splitlines()[-1], f"1 {SUMMARY_WORD[command]}"
-                )
+                self.assertTrue((self.root / "out.pdf").read_bytes().startswith(b"%PDF"))
+                self.assertEqual(result.stdout.splitlines()[-1], f"1 {SUMMARY_WORD[command]}")
 
     def test_a_target_that_does_not_exist_is_written_with_exit_0(self) -> None:
         # Control for the tests above: the same arguments succeed when nothing is in the way.

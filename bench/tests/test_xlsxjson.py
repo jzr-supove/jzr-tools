@@ -46,7 +46,9 @@ def read_sheets(path: Path) -> dict[str, tuple[list[str], list[list[object]]]]:
         book.close()
 
 
-def expected_json(path: Path, *, date_text=lambda d: d.date().isoformat(), number=lambda v: v) -> dict:
+def expected_json(
+    path: Path, *, date_text=lambda d: d.date().isoformat(), number=lambda v: v
+) -> dict:
     """What a correct orders.json holds, with the way dates and numbers are written chosen by the caller."""
     result: dict[str, list[dict]] = {}
     for name, (header, rows) in read_sheets(path).items():
@@ -149,7 +151,9 @@ class XlsxjsonFixtureTest(unittest.TestCase):
             work = Path(tmp)
             self.task.setup(work, self.fixtures)
             self.assertEqual([p.name for p in work.iterdir()], ["orders.xlsx"])
-            self.assertEqual((work / "orders.xlsx").read_bytes(), (self.fixtures / "orders.xlsx").read_bytes())
+            self.assertEqual(
+                (work / "orders.xlsx").read_bytes(), (self.fixtures / "orders.xlsx").read_bytes()
+            )
             self.assertFalse((work / "orders.json").exists())
 
     def test_setup_prepares_an_empty_fixture_dir(self) -> None:
@@ -203,7 +207,8 @@ class XlsxjsonCheckTest(CheckCase):
 
     def test_layout_and_order_of_keys_do_not_matter(self) -> None:
         reordered = {
-            name: [dict(reversed(list(row.items()))) for row in rows] for name, rows in reversed(self.good.items())
+            name: [dict(reversed(list(row.items()))) for row in rows]
+            for name, rows in reversed(self.good.items())
         }
         layouts: dict[str, dict[str, object]] = {
             "indented": {"indent": 2},
@@ -233,7 +238,10 @@ class XlsxjsonCheckTest(CheckCase):
                 self.assert_passes()
 
     def test_whole_numbers_may_be_written_as_7_or_7_0(self) -> None:
-        for label, number in {"float": float, "int where whole": lambda v: int(v) if v == int(v) else v}.items():
+        for label, number in {
+            "float": float,
+            "int where whole": lambda v: int(v) if v == int(v) else v,
+        }.items():
             with self.subTest(numbers=label):
                 self.write(expected_json(self.fixtures / "orders.xlsx", number=number))
                 self.assert_passes()
@@ -341,7 +349,11 @@ class XlsxjsonCheckTest(CheckCase):
         for column, make in {"id": str, "total": lambda v: f"{v:.2f}"}.items():
             with self.subTest(column=column):
                 self.write(
-                    self.changed(lambda data, c=column, m=make: data["Orders"][4].update({c: m(data["Orders"][4][c])}))
+                    self.changed(
+                        lambda data, c=column, m=make: data["Orders"][4].update(
+                            {c: m(data["Orders"][4][c])}
+                        )
+                    )
                 )
                 result = self.check()
                 self.assert_fails_with(result, column, "number", "string", "text", reasons=1)
@@ -359,18 +371,36 @@ class XlsxjsonCheckTest(CheckCase):
     def test_a_different_number_fails(self) -> None:
         for column, value in {"id": 99, "total": 1.0}.items():
             with self.subTest(column=column):
-                self.write(self.changed(lambda data, c=column, v=value: data["Orders"][7].update({c: v})))
-                self.assert_fails_with(self.check(), column, "value", "differ", "row", "match", "equal")
+                self.write(
+                    self.changed(lambda data, c=column, v=value: data["Orders"][7].update({c: v}))
+                )
+                self.assert_fails_with(
+                    self.check(), column, "value", "differ", "row", "match", "equal"
+                )
 
     def test_a_total_off_by_a_cent_fails(self) -> None:
-        self.write(self.changed(lambda data: data["Orders"][0].update(total=data["Orders"][0]["total"] + 0.01)))
+        self.write(
+            self.changed(
+                lambda data: data["Orders"][0].update(total=data["Orders"][0]["total"] + 0.01)
+            )
+        )
         self.assert_fails_with(self.check(), "total", "value", "differ", "row", "match", "equal")
 
     def test_a_changed_text_value_fails(self) -> None:
-        for sheet, column in (("Orders", "customer"), ("Customers", "country"), ("Customers", "customer")):
+        for sheet, column in (
+            ("Orders", "customer"),
+            ("Customers", "country"),
+            ("Customers", "customer"),
+        ):
             with self.subTest(sheet=sheet, column=column):
-                self.write(self.changed(lambda data, s=sheet, c=column: data[s][1].update({c: data[s][1][c] + "!"})))
-                self.assert_fails_with(self.check(), column, "value", "differ", "row", "match", "equal", "text")
+                self.write(
+                    self.changed(
+                        lambda data, s=sheet, c=column: data[s][1].update({c: data[s][1][c] + "!"})
+                    )
+                )
+                self.assert_fails_with(
+                    self.check(), column, "value", "differ", "row", "match", "equal", "text"
+                )
 
     def test_dates_that_do_not_start_with_the_date_fail(self) -> None:
         first = self.good["Orders"][0]["date"]

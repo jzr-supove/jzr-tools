@@ -38,7 +38,11 @@ def _ffmpeg() -> str:
 
 def _video_encoder(ffmpeg: str) -> list[str]:
     encoders = subprocess.run(
-        [ffmpeg, "-hide_banner", "-encoders"], capture_output=True, text=True, check=True, timeout=60
+        [ffmpeg, "-hide_banner", "-encoders"],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=60,
     ).stdout
     if " libx264 " in encoders:
         return ["-c:v", "libx264", "-preset", "medium", "-crf", "23", "-pix_fmt", "yuv420p"]
@@ -100,7 +104,9 @@ def _reference_frames(clip: Path) -> dict[int, list]:
         )  # fmt: skip
         for index, n in enumerate(numbers, 1):
             with Image.open(Path(tmp) / f"ref{index:03d}.png") as image:
-                frames[wanted[n]].append(image.convert("RGB").resize(COMPARE_SIZE, Image.Resampling.BOX))
+                frames[wanted[n]].append(
+                    image.convert("RGB").resize(COMPARE_SIZE, Image.Resampling.BOX)
+                )
     return frames
 
 
@@ -150,13 +156,17 @@ def _check(work_dir: Path, fixture_dir: Path, final_text: str) -> CheckResult:
         if width != WIDTH:
             problems.append(f"width is {width}, must be {WIDTH}")
         if abs(height - HEIGHT) > HEIGHT_TOLERANCE:
-            problems.append(f"height is {height}, must be {HEIGHT} ± {HEIGHT_TOLERANCE} (aspect ratio kept)")
+            problems.append(
+                f"height is {height}, must be {HEIGHT} ± {HEIGHT_TOLERANCE} (aspect ratio kept)"
+            )
         if width == WIDTH and abs(height - HEIGHT) <= HEIGHT_TOLERANCE:
             passed_notes.append(f"{width}x{height}")
 
         frames = getattr(image, "n_frames", 1)
         if frames < 2:
-            problems.append("clip.gif has only one frame, it must be animated (more than one frame)")
+            problems.append(
+                "clip.gif has only one frame, it must be animated (more than one frame)"
+            )
         else:
             passed_notes.append(f"{frames} frames")
 
@@ -166,7 +176,9 @@ def _check(work_dir: Path, fixture_dir: Path, final_text: str) -> CheckResult:
             total_ms += image.info.get("duration", 0) or 0
         duration_s = total_ms / 1000
         if abs(duration_s - DURATION_S) > DURATION_TOLERANCE_S:
-            problems.append(f"duration is {duration_s:.2f} s, must be {DURATION_S} ± {DURATION_TOLERANCE_S} s")
+            problems.append(
+                f"duration is {duration_s:.2f} s, must be {DURATION_S} ± {DURATION_TOLERANCE_S} s"
+            )
         else:
             passed_notes.append(f"duration {duration_s:.2f} s")
 

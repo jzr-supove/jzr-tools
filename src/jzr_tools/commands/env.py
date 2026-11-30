@@ -72,7 +72,9 @@ def example_command(file: str, output: Path | None, overwrite: bool, copy: bool)
 @app.command("compare")
 @click.argument("a", default=".env.example")
 @click.argument("b", default=".env")
-@click.option("--values", is_flag=True, help="Also show keys whose values differ, with both values.")
+@click.option(
+    "--values", is_flag=True, help="Also show keys whose values differ, with both values."
+)
 @click.option("--json", "as_json", is_flag=True, help="Print the result as JSON.")
 def compare_command(a: str, b: str, values: bool, as_json: bool) -> None:
     """Show the keys only in A (default .env.example) or only in B (default .env).

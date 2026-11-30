@@ -19,7 +19,7 @@ import tempfile
 
 HAVE_FFMPEG = bool(shutil.which("ffmpeg") and shutil.which("ffprobe"))
 
-_FAKE_SCRIPT = r'''
+_FAKE_SCRIPT = r"""
 import json, os, re, sys
 
 spec_path = sys.argv[1]
@@ -53,7 +53,7 @@ sys.stdout.flush()
 sys.stderr.write(spec.get("stderr", ""))
 sys.stderr.flush()
 sys.exit(spec.get("code", 0))
-'''
+"""
 
 
 def make_fake_tool(folder: Path, name: str, **spec: object) -> str:
@@ -133,29 +133,69 @@ class Clips:
         d = self.dir
         sine = ["-f", "lavfi", "-i", "sine=frequency=440:duration=1"]
         ffmpeg_run(
-            "-f", "lavfi", "-i", "testsrc2=size=64x48:rate=10:duration=1",
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc2=size=64x48:rate=10:duration=1",
             *sine,
-            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest",
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            "-shortest",
             str(d / "clip.mp4"),
         )
-        ffmpeg_run("-f", "lavfi", "-i", "testsrc2=size=64x64", "-frames:v", "1", str(d / "cover.jpg"))
         ffmpeg_run(
-            *sine, "-i", str(d / "cover.jpg"),
-            "-map", "0:a", "-map", "1:v", "-c:a", "libmp3lame", "-c:v", "copy",
-            "-id3v2_version", "3",
-            "-metadata", "title=Song", "-metadata", "artist=Band",
-            "-metadata", "album=Disc", "-metadata", "date=2020",
-            "-metadata", "track=3", "-disposition:v", "attached_pic",
+            "-f", "lavfi", "-i", "testsrc2=size=64x64", "-frames:v", "1", str(d / "cover.jpg")
+        )
+        ffmpeg_run(
+            *sine,
+            "-i",
+            str(d / "cover.jpg"),
+            "-map",
+            "0:a",
+            "-map",
+            "1:v",
+            "-c:a",
+            "libmp3lame",
+            "-c:v",
+            "copy",
+            "-id3v2_version",
+            "3",
+            "-metadata",
+            "title=Song",
+            "-metadata",
+            "artist=Band",
+            "-metadata",
+            "album=Disc",
+            "-metadata",
+            "date=2020",
+            "-metadata",
+            "track=3",
+            "-disposition:v",
+            "attached_pic",
             str(d / "tagged.mp3"),
         )
         ffmpeg_run(
-            *sine, "-c:a", "libopus",
-            "-metadata", "title=Opus Song", "-metadata", "artist=Opus Band",
+            *sine,
+            "-c:a",
+            "libopus",
+            "-metadata",
+            "title=Opus Song",
+            "-metadata",
+            "artist=Opus Band",
             str(d / "tagged.opus"),
         )
         ffmpeg_run(*sine, "-c:a", "flac", str(d / "plain.flac"))
         ffmpeg_run(
-            "-display_rotation", "90", "-i", str(d / "clip.mp4"), "-c", "copy",
+            "-display_rotation",
+            "90",
+            "-i",
+            str(d / "clip.mp4"),
+            "-c",
+            "copy",
             str(d / "rotated.mp4"),
         )
         (d / "notes.txt").write_text("just some words, not media\n", encoding="utf-8")

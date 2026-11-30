@@ -45,8 +45,16 @@ TAGS = ["-metadata", "title=Song", "-metadata", "artist=Band"]
 def ffprobe(path: Path, *extra: str) -> dict:
     completed = subprocess.run(
         [
-            shutil.which("ffprobe") or "ffprobe", "-v", "error", "-of", "json",
-            "-show_format", "-show_streams", *extra, "-i", str(path),
+            shutil.which("ffprobe") or "ffprobe",
+            "-v",
+            "error",
+            "-of",
+            "json",
+            "-show_format",
+            "-show_streams",
+            *extra,
+            "-i",
+            str(path),
         ],
         capture_output=True,
         check=True,
@@ -68,17 +76,24 @@ def tags(path: Path) -> dict[str, str]:
 
 
 def has_picture(path: Path) -> bool:
-    return any(
-        s.get("disposition", {}).get("attached_pic") == 1 for s in ffprobe(path)["streams"]
-    )
+    return any(s.get("disposition", {}).get("attached_pic") == 1 for s in ffprobe(path)["streams"])
 
 
 def video_frames(path: Path) -> int:
     completed = subprocess.run(
         [
-            shutil.which("ffprobe") or "ffprobe", "-v", "error", "-count_frames",
-            "-select_streams", "v:0", "-show_entries", "stream=nb_read_frames",
-            "-of", "csv=p=0", "-i", str(path),
+            shutil.which("ffprobe") or "ffprobe",
+            "-v",
+            "error",
+            "-count_frames",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=nb_read_frames",
+            "-of",
+            "csv=p=0",
+            "-i",
+            str(path),
         ],
         capture_output=True,
         text=True,
@@ -98,9 +113,22 @@ def tone_start(path: Path) -> float:
         decoded = Path(scratch) / "decoded.wav"
         subprocess.run(
             [
-                shutil.which("ffmpeg") or "ffmpeg", "-hide_banner", "-nostats", "-v", "error",
-                "-i", str(path), "-map", "0:a:0", "-ac", "1", "-ar", str(SAMPLE_RATE),
-                "-c:a", "pcm_s16le", str(decoded),
+                shutil.which("ffmpeg") or "ffmpeg",
+                "-hide_banner",
+                "-nostats",
+                "-v",
+                "error",
+                "-i",
+                str(path),
+                "-map",
+                "0:a:0",
+                "-ac",
+                "1",
+                "-ar",
+                str(SAMPLE_RATE),
+                "-c:a",
+                "pcm_s16le",
+                str(decoded),
             ],
             capture_output=True,
             check=True,
@@ -133,9 +161,22 @@ def nearest_source_time(cut: Path, source: Path, candidates: tuple[float, ...]) 
     for at in candidates:
         completed = subprocess.run(
             [
-                shutil.which("ffmpeg") or "ffmpeg", "-hide_banner", "-nostats", "-i", str(cut),
-                "-ss", str(at), "-i", str(source), "-frames:v", "1",
-                "-lavfi", "[0:v][1:v]psnr", "-f", "null", "-",
+                shutil.which("ffmpeg") or "ffmpeg",
+                "-hide_banner",
+                "-nostats",
+                "-i",
+                str(cut),
+                "-ss",
+                str(at),
+                "-i",
+                str(source),
+                "-frames:v",
+                "1",
+                "-lavfi",
+                "[0:v][1:v]psnr",
+                "-f",
+                "null",
+                "-",
             ],
             capture_output=True,
             text=True,
@@ -161,16 +202,35 @@ class RealTrimTests(unittest.TestCase):
         d = cls.clips
         try:
             ffmpeg_run(
-                "-f", "lavfi", "-i", f"testsrc2=size=64x48:rate={FPS}:duration=10",
-                "-f", "lavfi", "-i", "sine=frequency=440:duration=10",
-                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-g", str(FPS * 5 // 2),
-                "-keyint_min", str(FPS * 5 // 2), "-sc_threshold", "0",
-                "-c:a", "aac", "-shortest", str(d / "video.mp4"),
+                "-f",
+                "lavfi",
+                "-i",
+                f"testsrc2=size=64x48:rate={FPS}:duration=10",
+                "-f",
+                "lavfi",
+                "-i",
+                "sine=frequency=440:duration=10",
+                "-c:v",
+                "libx264",
+                "-pix_fmt",
+                "yuv420p",
+                "-g",
+                str(FPS * 5 // 2),
+                "-keyint_min",
+                str(FPS * 5 // 2),
+                "-sc_threshold",
+                "0",
+                "-c:a",
+                "aac",
+                "-shortest",
+                str(d / "video.mp4"),
             )
             ffmpeg_run(
                 "-f", "lavfi", "-i", "testsrc2=size=64x64", "-frames:v", "1", str(d / "cover.jpg")
             )
-            ffmpeg_run("-filter_complex", TONE, "-map", "[out]", "-c:a", "pcm_s16le", str(d / "tone16.wav"))
+            ffmpeg_run(
+                "-filter_complex", TONE, "-map", "[out]", "-c:a", "pcm_s16le", str(d / "tone16.wav")
+            )
         except (subprocess.CalledProcessError, OSError) as error:
             detail = getattr(error, "stderr", b"") or b""
             raise unittest.SkipTest(
@@ -184,7 +244,9 @@ class RealTrimTests(unittest.TestCase):
             "tone.flac": (base, ["-c:a", "flac", *TAGS], ""),
             "tone24.flac": (base, ["-c:a", "flac", "-sample_fmt", "s32"], ""),
             "song.mp3": (
-                base, ["-c:a", "libmp3lame", "-b:a", "128k", "-id3v2_version", "3", *TAGS], "libmp3lame"
+                base,
+                ["-c:a", "libmp3lame", "-b:a", "128k", "-id3v2_version", "3", *TAGS],
+                "libmp3lame",
             ),
             "song.m4a": (base, ["-c:a", "aac", "-b:a", "96k", *TAGS], ""),
             "song.ogg": (base, ["-c:a", "libvorbis", *TAGS], "libvorbis"),
@@ -192,16 +254,40 @@ class RealTrimTests(unittest.TestCase):
             "covered.mp3": (
                 base + cover,
                 [
-                    "-map", "0:a", "-map", "1:v", "-c:a", "libmp3lame", "-b:a", "128k", "-c:v", "copy",
-                    "-id3v2_version", "3", "-disposition:v", "attached_pic", *TAGS,
+                    "-map",
+                    "0:a",
+                    "-map",
+                    "1:v",
+                    "-c:a",
+                    "libmp3lame",
+                    "-b:a",
+                    "128k",
+                    "-c:v",
+                    "copy",
+                    "-id3v2_version",
+                    "3",
+                    "-disposition:v",
+                    "attached_pic",
+                    *TAGS,
                 ],
                 "libmp3lame",
             ),
             "covered.m4a": (
                 base + cover,
                 [
-                    "-map", "0:a", "-map", "1:v", "-c:a", "aac", "-b:a", "96k", "-c:v", "copy",
-                    "-disposition:v", "attached_pic", *TAGS,
+                    "-map",
+                    "0:a",
+                    "-map",
+                    "1:v",
+                    "-c:a",
+                    "aac",
+                    "-b:a",
+                    "96k",
+                    "-c:v",
+                    "copy",
+                    "-disposition:v",
+                    "attached_pic",
+                    *TAGS,
                 ],
                 "",
             ),
@@ -295,10 +381,19 @@ class RealTrimTests(unittest.TestCase):
 
     def test_exact_and_fast_cuts_of_one_range_differ_by_the_pre_roll(self) -> None:
         source = self.stage("video.mp4")
-        self.ok("video", source, "--start", "3.5", "--duration", "3", "--outdir", self.work / "exact")
         self.ok(
-            "video", source, "--start", "3.5", "--duration", "3", "--fast",
-            "--outdir", self.work / "fast",
+            "video", source, "--start", "3.5", "--duration", "3", "--outdir", self.work / "exact"
+        )
+        self.ok(
+            "video",
+            source,
+            "--start",
+            "3.5",
+            "--duration",
+            "3",
+            "--fast",
+            "--outdir",
+            self.work / "fast",
         )
         exact = self.work / "exact" / "video_trim.mp4"
         fast = self.work / "fast" / "video_trim.mp4"
@@ -326,9 +421,7 @@ class RealTrimTests(unittest.TestCase):
 
     def test_a_start_past_the_end_fails_one_file_while_another_is_trimmed(self) -> None:
         short = self.work / "short.mp4"
-        ffmpeg_run(
-            "-i", str(self.clips / "video.mp4"), "-t", "2", "-c", "copy", str(short)
-        )
+        ffmpeg_run("-i", str(self.clips / "video.mp4"), "-t", "2", "-c", "copy", str(short))
         long = self.stage("video.mp4", "long.mp4")
         result = self.trim("video", short, long, "--start", "5", "--end", "7")
         self.assertEqual(result.exit_code, 1, describe(result))
@@ -371,9 +464,7 @@ class RealTrimTests(unittest.TestCase):
         result = self.trim("audio", video, "--start", "1")
         self.assertEqual(result.exit_code, 1, describe(result))
         self.assertIn(f"fail {video}: a video file; use 'jzr video trim' for it", err(result))
-        self.assertEqual(
-            {p.name for p in self.work.iterdir()}, {"tone16.wav", "video.mp4"}
-        )
+        self.assertEqual({p.name for p in self.work.iterdir()}, {"tone16.wav", "video.mp4"})
 
     def test_a_scan_leaves_earlier_results_alone(self) -> None:
         self.stage("video.mp4")
@@ -445,7 +536,10 @@ class RealTrimTests(unittest.TestCase):
 
     def test_lossy_copies_land_within_30_ms_and_keep_title_and_artist(self) -> None:
         for name, codec in (
-            ("song.mp3", "mp3"), ("song.m4a", "aac"), ("song.ogg", "vorbis"), ("song.opus", "opus"),
+            ("song.mp3", "mp3"),
+            ("song.m4a", "aac"),
+            ("song.ogg", "vorbis"),
+            ("song.opus", "opus"),
         ):
             source = self.stage(name)
             source_tone = tone_start(source)
@@ -456,7 +550,9 @@ class RealTrimTests(unittest.TestCase):
                         "audio", source, "--start", start, "--end", start + 4, "--outdir", out_dir
                     )
                     out = out_dir / f"{source.stem}_trim{source.suffix}"
-                    self.assertIn(with_size(f"{source} -> {out} (audio copied)", out), result.stdout)
+                    self.assertIn(
+                        with_size(f"{source} -> {out} (audio copied)", out), result.stdout
+                    )
                     self.assertEqual(stream_of(out, "audio")["codec_name"], codec)
                     self.assertAlmostEqual(tone_start(out), source_tone - start, delta=0.03)
                     self.assertAlmostEqual(

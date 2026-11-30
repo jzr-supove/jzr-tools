@@ -81,9 +81,7 @@ class DataDirTests(unittest.TestCase):
         )
 
     def test_windows_without_local_app_data_uses_the_home_folder(self) -> None:
-        self.assertEqual(
-            data_dir({"HOME": "h"}, "win32"), Path("h") / "AppData" / "Local" / "jzr"
-        )
+        self.assertEqual(data_dir({"HOME": "h"}, "win32"), Path("h") / "AppData" / "Local" / "jzr")
 
     def test_windows_without_anything_still_ends_in_the_usual_place(self) -> None:
         self.assertEqual(data_dir({}, "win32").parts[-3:], ("AppData", "Local", "jzr"))
@@ -101,9 +99,7 @@ class DataDirTests(unittest.TestCase):
 
     def test_linux_uses_an_absolute_xdg_data_home(self) -> None:
         xdg = Path(tempfile.gettempdir()) / "xdg-share"
-        self.assertEqual(
-            data_dir({"XDG_DATA_HOME": str(xdg), "HOME": "h"}, "linux"), xdg / "jzr"
-        )
+        self.assertEqual(data_dir({"XDG_DATA_HOME": str(xdg), "HOME": "h"}, "linux"), xdg / "jzr")
 
     def test_linux_ignores_a_relative_or_empty_xdg_data_home(self) -> None:
         for value in ("relative/share", ""):
@@ -114,9 +110,7 @@ class DataDirTests(unittest.TestCase):
                 )
 
     def test_linux_without_xdg_data_home_uses_home(self) -> None:
-        self.assertEqual(
-            data_dir({"HOME": "h"}, "linux"), Path("h") / ".local" / "share" / "jzr"
-        )
+        self.assertEqual(data_dir({"HOME": "h"}, "linux"), Path("h") / ".local" / "share" / "jzr")
 
     def test_other_unix_systems_follow_the_linux_rule(self) -> None:
         self.assertEqual(
@@ -131,9 +125,7 @@ class DataDirTests(unittest.TestCase):
             with mock.patch.dict(os.environ, {"JZR_DATA_DIR": folder}):
                 self.assertEqual(data_dir(), Path(folder))
                 self.assertEqual(install_dir(), Path(folder) / "ffmpeg")
-                self.assertEqual(
-                    tool_path("ffmpeg").parent, Path(folder) / "ffmpeg" / "bin"
-                )
+                self.assertEqual(tool_path("ffmpeg").parent, Path(folder) / "ffmpeg" / "bin")
 
     def test_install_dir_is_ffmpeg_inside_the_data_dir(self) -> None:
         environ = {"JZR_DATA_DIR": "data"}
@@ -238,12 +230,12 @@ GENERIC = "your package manager's ffmpeg package"
 OS_RELEASES = {
     "ubuntu": (
         'PRETTY_NAME="Ubuntu 24.04.1 LTS"\nNAME="Ubuntu"\nVERSION_ID="24.04"\nID=ubuntu\n'
-        "ID_LIKE=debian\nHOME_URL=\"https://www.ubuntu.com/\"\n",
+        'ID_LIKE=debian\nHOME_URL="https://www.ubuntu.com/"\n',
         APT,
     ),
     "debian": (
         'PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"\nNAME="Debian GNU/Linux"\nVERSION_ID="12"\n'
-        "ID=debian\nHOME_URL=\"https://www.debian.org/\"\n",
+        'ID=debian\nHOME_URL="https://www.debian.org/"\n',
         APT,
     ),
     "linux mint": (
@@ -262,7 +254,10 @@ OS_RELEASES = {
         DNF,
     ),
     "centos": ('NAME="CentOS Stream"\nVERSION="9"\nID="centos"\nID_LIKE="rhel fedora"\n', DNF),
-    "rhel": ('NAME="Red Hat Enterprise Linux"\nVERSION="9.4 (Plow)"\nID="rhel"\nID_LIKE="fedora"\n', DNF),
+    "rhel": (
+        'NAME="Red Hat Enterprise Linux"\nVERSION="9.4 (Plow)"\nID="rhel"\nID_LIKE="fedora"\n',
+        DNF,
+    ),
     "arch": (
         'NAME="Arch Linux"\nPRETTY_NAME="Arch Linux"\nID=arch\nBUILD_ID=rolling\n'
         'HOME_URL="https://archlinux.org/"\n',
@@ -274,11 +269,13 @@ OS_RELEASES = {
         'ID_LIKE="opensuse suse"\nVERSION_ID="20241101"\n',
         ZYPPER,
     ),
-    "opensuse leap": ('NAME="openSUSE Leap"\nID="opensuse-leap"\nID_LIKE="suse opensuse"\n', ZYPPER),
+    "opensuse leap": (
+        'NAME="openSUSE Leap"\nID="opensuse-leap"\nID_LIKE="suse opensuse"\n',
+        ZYPPER,
+    ),
     "suse": ('NAME="SLES"\nID="sles"\nID_LIKE="suse"\n', ZYPPER),
     "alpine": (
-        "NAME=\"Alpine Linux\"\nID=alpine\nVERSION_ID=3.20.3\n"
-        'PRETTY_NAME="Alpine Linux v3.20"\n',
+        'NAME="Alpine Linux"\nID=alpine\nVERSION_ID=3.20.3\nPRETTY_NAME="Alpine Linux v3.20"\n',
         APK,
     ),
     "unknown distro": ('NAME="Plan Nine"\nID=plan9\nVERSION_ID=4\n', GENERIC),
@@ -336,8 +333,9 @@ class ManualRouteLinuxTests(unittest.TestCase):
     def test_the_install_error_on_linux_names_the_distributions_package_manager(self) -> None:
         for name in ("fedora", "debian", "arch"):
             text, want = OS_RELEASES[name]
-            with self.subTest(distro=name), mock.patch.object(
-                ffmpeg_install, "OS_RELEASE", self.release_file(text)
+            with (
+                self.subTest(distro=name),
+                mock.patch.object(ffmpeg_install, "OS_RELEASE", self.release_file(text)),
             ):
                 fetch = FakeFetch({CHECKSUMS_URL: (b"", None, None)})
                 with self.assertRaises(InstallError) as caught:
@@ -417,6 +415,7 @@ class UrlopenFetchTests(unittest.TestCase):
 
 
 # --- fake downloads ------------------------------------------------------------
+
 
 class FakeResponse:
     def __init__(self, url: str, data: bytes, size: int | None) -> None:
@@ -548,8 +547,9 @@ class ResolveBtbnTests(unittest.TestCase):
             ("Windows", "AMD64", "winget install Gyan.FFmpeg"),
             ("Linux", "x86_64", "sudo apt install ffmpeg"),
         ]:
-            with self.subTest(system=system), mock.patch.object(
-                ffmpeg_install, "OS_RELEASE", os_release
+            with (
+                self.subTest(system=system),
+                mock.patch.object(ffmpeg_install, "OS_RELEASE", os_release),
             ):
                 with self.assertRaises(InstallError) as caught:
                     resolve(pick_source(system, machine), fetch=btbn_fetch(names))
@@ -568,7 +568,9 @@ class ResolveBtbnTests(unittest.TestCase):
     def test_a_bad_checksum_line_for_the_chosen_name_is_refused(self) -> None:
         name = "ffmpeg-n9.0-latest-win64-gpl-shared-9.0.zip"
         body = f"{'ab' * 31}  {name}\n".encode()
-        fetch = FakeFetch({CHECKSUMS_URL: (body, None, None), DOWNLOAD_FOLDER + name: (b"", None, 5)})
+        fetch = FakeFetch(
+            {CHECKSUMS_URL: (body, None, None), DOWNLOAD_FOLDER + name: (b"", None, 5)}
+        )
         with self.assertRaises(InstallError):
             resolve(pick_source("Windows", "AMD64"), fetch=fetch)
 
@@ -589,9 +591,7 @@ class ResolveBtbnTests(unittest.TestCase):
         self.assertIn(BTBN_HOST, str(caught.exception))
 
     def test_an_unknown_size_stays_unknown(self) -> None:
-        release = resolve(
-            pick_source("Linux", "x86_64"), fetch=btbn_fetch(BTBN_NAMES, size=None)
-        )
+        release = resolve(pick_source("Linux", "x86_64"), fetch=btbn_fetch(BTBN_NAMES, size=None))
         self.assertIsNone(release.archives[0].size)
         self.assertIsNone(release.size)
 
@@ -625,7 +625,9 @@ class ResolveMacTests(unittest.TestCase):
                 self.assertEqual(ffprobe_archive.url, final + "ffprobe.zip")
                 self.assertEqual(ffmpeg_archive.sha256, sha("ffmpeg9.0.2"))
                 self.assertEqual(ffprobe_archive.sha256, sha("ffprobe9.0.2"))
-                self.assertEqual((ffmpeg_archive.size, ffprobe_archive.size), (30_000_000, 12_000_000))
+                self.assertEqual(
+                    (ffmpeg_archive.size, ffprobe_archive.size), (30_000_000, 12_000_000)
+                )
                 self.assertEqual(release.size, 42_000_000)
                 self.assertIn(final + "ffmpeg.zip.sha256", fetch.calls)
                 self.assertIn(final + "ffprobe.zip.sha256", fetch.calls)
@@ -668,13 +670,17 @@ class ReleaseSizeTests(unittest.TestCase):
 
     def test_size_is_the_sum_of_the_archives(self) -> None:
         release = Release(
-            self.source, "1.0", (Archive("u1", "a.zip", "0" * 64, 10), Archive("u2", "b.zip", "0" * 64, 5))
+            self.source,
+            "1.0",
+            (Archive("u1", "a.zip", "0" * 64, 10), Archive("u2", "b.zip", "0" * 64, 5)),
         )
         self.assertEqual(release.size, 15)
 
     def test_size_is_unknown_when_any_archive_size_is_unknown(self) -> None:
         release = Release(
-            self.source, "1.0", (Archive("u1", "a.zip", "0" * 64, 10), Archive("u2", "b.zip", "0" * 64, None))
+            self.source,
+            "1.0",
+            (Archive("u1", "a.zip", "0" * 64, 10), Archive("u2", "b.zip", "0" * 64, None)),
         )
         self.assertIsNone(release.size)
 
@@ -779,8 +785,13 @@ def linux_members(*, symlinks: bool, extra: list[tuple] = ()) -> list[tuple]:  #
     return members + list(extra)
 
 
-def release_of(archives: list[tuple[str, bytes]], *, source=None, version: str = "9.0",
-               declared_sha: str | None = None) -> tuple[Release, FakeFetch]:
+def release_of(
+    archives: list[tuple[str, bytes]],
+    *,
+    source=None,
+    version: str = "9.0",
+    declared_sha: str | None = None,
+) -> tuple[Release, FakeFetch]:
     """A release for in-memory archives and a fetch that serves them."""
     source = source or pick_source("Windows", "AMD64")
     pages = {}
@@ -808,17 +819,16 @@ def snapshot(root: Path) -> dict[str, object]:
 
 def files_in(folder: Path) -> set[str]:
     return {
-        p.relative_to(folder).as_posix()
-        for p in folder.rglob("*")
-        if p.is_file() or p.is_symlink()
+        p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file() or p.is_symlink()
     }
 
 
 class FakeVerify:
     """A stand-in for the "does the new copy run" check; records what it saw."""
 
-    def __init__(self, version: str = "9.0", error: Exception | None = None,
-                 watch: Path | None = None) -> None:
+    def __init__(
+        self, version: str = "9.0", error: Exception | None = None, watch: Path | None = None
+    ) -> None:
         self.version = version
         self.error = error
         self.watch = watch
@@ -857,7 +867,9 @@ class InstallTestCase(unittest.TestCase):
         marker.parent.mkdir(parents=True)
         marker.write_text("old copy", encoding="utf-8")
         (self.dest / "jzr-install.json").write_text(
-            json.dumps({"version": "1.0", "source": BTBN_HOST, "archives": [], "installed": "2020-01-01"}),
+            json.dumps(
+                {"version": "1.0", "source": BTBN_HOST, "archives": [], "installed": "2020-01-01"}
+            ),
             encoding="utf-8",
         )
         return marker
@@ -872,8 +884,16 @@ class InstallTestCase(unittest.TestCase):
             **kwargs,
         )
 
-    def assert_install_fails(self, release, fetch, *, platform="win32", verify=None,  # noqa: ANN001
-                             contains: str | None = None, previous: bool = True) -> None:
+    def assert_install_fails(
+        self,
+        release,
+        fetch,
+        *,
+        platform="win32",
+        verify=None,  # noqa: ANN001
+        contains: str | None = None,
+        previous: bool = True,
+    ) -> None:
         marker = self.previous_install() if previous else None
         before = snapshot(self.root)
         with self.assertRaises(InstallError) as caught:
@@ -1017,10 +1037,14 @@ class InstallRecordTests(InstallTestCase):
 
         archive = self.release.archives[0]
         other_hash = Release(
-            self.release.source, "9.0", (Archive(archive.url, archive.name, "f" * 64, archive.size),)
+            self.release.source,
+            "9.0",
+            (Archive(archive.url, archive.name, "f" * 64, archive.size),),
         )
         other_name = Release(
-            self.release.source, "9.0", (Archive(archive.url, "other.zip", archive.sha256, archive.size),)
+            self.release.source,
+            "9.0",
+            (Archive(archive.url, "other.zip", archive.sha256, archive.size),),
         )
         self.assertFalse(up_to_date(other_hash, found))
         self.assertFalse(up_to_date(other_name, found))
@@ -1050,7 +1074,9 @@ class InstallProgressTests(InstallTestCase):
         data = make_zip(big)
         release, fetch = release_of([("win.zip", data)])
         calls: list[tuple[int, int | None]] = []
-        self.run_install(release, fetch, on_progress=lambda done, total: calls.append((done, total)))
+        self.run_install(
+            release, fetch, on_progress=lambda done, total: calls.append((done, total))
+        )
         self.assertGreaterEqual(len(calls), 2)
         counts = [done for done, _ in calls]
         self.assertEqual(counts, sorted(counts))
@@ -1066,7 +1092,10 @@ class InstallProgressTests(InstallTestCase):
         )
         calls: list[tuple[int, int | None]] = []
         self.run_install(
-            release, fetch, platform="darwin", on_progress=lambda done, total: calls.append((done, total))
+            release,
+            fetch,
+            platform="darwin",
+            on_progress=lambda done, total: calls.append((done, total)),
         )
         total = len(first) + len(second)
         counts = [done for done, _ in calls]
@@ -1078,10 +1107,14 @@ class InstallProgressTests(InstallTestCase):
         release, fetch = release_of([("win.zip", data)])
         archive = release.archives[0]
         release = Release(
-            release.source, release.version, (Archive(archive.url, archive.name, archive.sha256, None),)
+            release.source,
+            release.version,
+            (Archive(archive.url, archive.name, archive.sha256, None),),
         )
         calls: list[tuple[int, int | None]] = []
-        self.run_install(release, fetch, on_progress=lambda done, total: calls.append((done, total)))
+        self.run_install(
+            release, fetch, on_progress=lambda done, total: calls.append((done, total))
+        )
         self.assertEqual({total for _, total in calls}, {None})
         self.assertEqual(calls[-1][0], len(data))
 
@@ -1093,7 +1126,9 @@ class InstallFailureTests(InstallTestCase):
         return release_of([("win.zip", make_zip(windows_entries()))])
 
     def test_a_checksum_mismatch_names_the_archive(self) -> None:
-        release, fetch = release_of([("win.zip", make_zip(windows_entries()))], declared_sha="0" * 64)
+        release, fetch = release_of(
+            [("win.zip", make_zip(windows_entries()))], declared_sha="0" * 64
+        )
         self.assert_install_fails(release, fetch, contains="win.zip")
 
     def test_a_truncated_archive_installs_nothing(self) -> None:
@@ -1104,7 +1139,9 @@ class InstallFailureTests(InstallTestCase):
         ]:
             with self.subTest(kind=name):
                 release, fetch = release_of([(f"cut.{name}", data)])
-                self.assert_install_fails(release, fetch, platform="linux" if name == "tar" else "win32")
+                self.assert_install_fails(
+                    release, fetch, platform="linux" if name == "tar" else "win32"
+                )
                 self.reset()
 
     def test_bytes_that_are_not_an_archive_install_nothing(self) -> None:
@@ -1175,11 +1212,15 @@ class InstallFailureTests(InstallTestCase):
     def test_a_failing_check_installs_nothing_and_keeps_its_message(self) -> None:
         release, fetch = self.good()
         verify = FakeVerify(error=InstallError("the new ffmpeg does not run"))
-        self.assert_install_fails(release, fetch, verify=verify, contains="the new ffmpeg does not run")
+        self.assert_install_fails(
+            release, fetch, verify=verify, contains="the new ffmpeg does not run"
+        )
         self.assertEqual(len(verify.calls), 1)
 
     def test_a_failure_with_no_previous_install_leaves_nothing_behind(self) -> None:
-        release, fetch = release_of([("win.zip", make_zip(windows_entries()))], declared_sha="1" * 64)
+        release, fetch = release_of(
+            [("win.zip", make_zip(windows_entries()))], declared_sha="1" * 64
+        )
         self.assert_install_fails(release, fetch, previous=False)
 
     def test_a_network_error_installs_nothing(self) -> None:
@@ -1248,7 +1289,9 @@ class ImportTests(unittest.TestCase):
 # --- the real sources (opt in) ---------------------------------------------------
 
 
-@unittest.skipUnless(os.environ.get("JZR_TEST_NETWORK") == "1", "set JZR_TEST_NETWORK=1 to ask the real sources")
+@unittest.skipUnless(
+    os.environ.get("JZR_TEST_NETWORK") == "1", "set JZR_TEST_NETWORK=1 to ask the real sources"
+)
 class RealSourcesTests(unittest.TestCase):
     def test_every_source_publishes_a_version_checksum_and_size(self) -> None:
         for source in all_sources():

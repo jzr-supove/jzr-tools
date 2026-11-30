@@ -24,7 +24,14 @@ from PIL import Image, ImageChops, ImageStat  # noqa: E402
 from task_check_support import CheckCase  # noqa: E402
 
 PROMPT = "Rename the six photos in this folder to trip-001.jpg up to trip-006.jpg, oldest first by modification time."
-LISTED = ["IMG 2024 (1).JPG", "DSC_0042.jpeg", "photo-b.jpg", "Scan 3.JPEG", "holiday.jpg", "z_last.Jpg"]
+LISTED = [
+    "IMG 2024 (1).JPG",
+    "DSC_0042.jpeg",
+    "photo-b.jpg",
+    "Scan 3.JPEG",
+    "holiday.jpg",
+    "z_last.Jpg",
+]
 TRIPS = [f"trip-{n:03}.jpg" for n in range(1, 7)]
 
 
@@ -102,9 +109,13 @@ class RenameFixtureTest(unittest.TestCase):
             self.assertEqual(sorted(p.name for p in work.iterdir()), sorted(LISTED))
             for name in LISTED:
                 with self.subTest(photo=name):
-                    self.assertEqual((work / name).read_bytes(), (self.fixtures / name).read_bytes())
+                    self.assertEqual(
+                        (work / name).read_bytes(), (self.fixtures / name).read_bytes()
+                    )
                     self.assertAlmostEqual(
-                        (work / name).stat().st_mtime, (self.fixtures / name).stat().st_mtime, delta=0.01
+                        (work / name).stat().st_mtime,
+                        (self.fixtures / name).stat().st_mtime,
+                        delta=0.01,
                     )
             self.assertEqual(by_mtime(work, LISTED), by_mtime(self.fixtures, LISTED))
 
@@ -180,19 +191,28 @@ class RenameCheckTest(CheckCase):
     # wrong order
 
     def test_alphabetical_order_fails(self) -> None:
-        for label, order in {"case-sensitive": sorted(LISTED), "ignoring case": sorted(LISTED, key=str.lower)}.items():
+        for label, order in {
+            "case-sensitive": sorted(LISTED),
+            "ignoring case": sorted(LISTED, key=str.lower),
+        }.items():
             with self.subTest(sorted=label):
                 self.rename_in_order(order)
-                self.assert_fails_with(self.check(), "order", "trip-001.jpg", "mtime", "modification", "wrong")
+                self.assert_fails_with(
+                    self.check(), "order", "trip-001.jpg", "mtime", "modification", "wrong"
+                )
                 self.rename_in_order(TRIPS, trips=order)
 
     def test_the_listed_order_fails(self) -> None:
         self.rename_in_order(LISTED)
-        self.assert_fails_with(self.check(), "order", "trip-001.jpg", "mtime", "modification", "wrong")
+        self.assert_fails_with(
+            self.check(), "order", "trip-001.jpg", "mtime", "modification", "wrong"
+        )
 
     def test_newest_first_fails(self) -> None:
         self.rename_in_order(self.order[::-1])
-        self.assert_fails_with(self.check(), "order", "trip-001.jpg", "mtime", "modification", "wrong")
+        self.assert_fails_with(
+            self.check(), "order", "trip-001.jpg", "mtime", "modification", "wrong"
+        )
 
     def test_two_neighbours_swapped_fails_and_names_both_places(self) -> None:
         swapped = list(self.order)
@@ -212,7 +232,9 @@ class RenameCheckTest(CheckCase):
     def test_a_leftover_old_name_fails(self) -> None:
         self.rename_in_order(self.order)
         (self.work / "holiday.jpg").write_bytes((self.work / "trip-006.jpg").read_bytes())
-        self.assert_fails_with(self.check(), "holiday.jpg", "leftover", "unexpected", "extra", "old")
+        self.assert_fails_with(
+            self.check(), "holiday.jpg", "leftover", "unexpected", "extra", "old"
+        )
 
     def test_copies_instead_of_renames_fail(self) -> None:
         for number, name in enumerate(self.order):
@@ -262,15 +284,21 @@ class RenameCheckTest(CheckCase):
         self.rename_in_order(self.order)
         target = self.work / "trip-003.jpg"
         with Image.open(target) as image:
-            image.convert("RGB").save(target, format="JPEG", quality=70)  # the same picture, other bytes
+            image.convert("RGB").save(
+                target, format="JPEG", quality=70
+            )  # the same picture, other bytes
         result = self.check()
-        self.assert_fails_with(result, "trip-003.jpg", "bytes", "content", "changed", "differ", "wrong", reasons=1)
+        self.assert_fails_with(
+            result, "trip-003.jpg", "bytes", "content", "changed", "differ", "wrong", reasons=1
+        )
 
     def test_the_bytes_of_another_photo_in_a_place_fail(self) -> None:
         self.rename_in_order(self.order)
         (self.work / "trip-002.jpg").write_bytes((self.work / "trip-005.jpg").read_bytes())
         result = self.check()
-        self.assert_fails_with(result, "trip-002.jpg", "bytes", "content", "changed", "differ", "wrong")
+        self.assert_fails_with(
+            result, "trip-002.jpg", "bytes", "content", "changed", "differ", "wrong"
+        )
 
     def test_an_empty_file_in_a_place_fails(self) -> None:
         self.rename_in_order(self.order)
@@ -298,7 +326,20 @@ class RenameJzrTest(CheckCase):
         cls.task.prepare_fixtures(cls.fixtures)
 
     def test_jzr_file_rename_sorted_by_mtime_passes_the_check(self) -> None:
-        run_jzr(["file", "rename", "--template", "trip-{n:03}", "--sort", "mtime", "--ext", "jpg", "-y"], self.work)
+        run_jzr(
+            [
+                "file",
+                "rename",
+                "--template",
+                "trip-{n:03}",
+                "--sort",
+                "mtime",
+                "--ext",
+                "jpg",
+                "-y",
+            ],
+            self.work,
+        )
         self.assertEqual(sorted(p.name for p in self.work.iterdir()), TRIPS)
         self.assert_passes()
 

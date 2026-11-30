@@ -559,9 +559,7 @@ class StatusToDictTests(unittest.TestCase):
         self.assertEqual(
             data["temperatures"][1], {"sensor": "nvme", "label": "Composite", "celsius": 41.0}
         )
-        self.assertEqual(
-            data["battery"], {"percent": 64.0, "plugged": True, "seconds_left": None}
-        )
+        self.assertEqual(data["battery"], {"percent": 64.0, "plugged": True, "seconds_left": None})
 
     def test_tuples_become_lists(self) -> None:
         data = make_full().to_dict()

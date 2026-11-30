@@ -71,11 +71,15 @@ def noise(width: int, height: int, channels: int, seed: int) -> bytes:
     return random.Random(seed).randbytes(width * height * channels)
 
 
-def blotches(width: int, height: int, seed: int = 1, mode: str = "RGB", cell: int = 10) -> Image.Image:
+def blotches(
+    width: int, height: int, seed: int = 1, mode: str = "RGB", cell: int = 10
+) -> Image.Image:
     """A smooth, photograph-like picture: random colour cells blown up with a soft filter."""
     channels = 3 if mode == "RGB" else 1
     small_width, small_height = max(2, width // cell), max(2, height // cell)
-    small = Image.frombytes(mode, (small_width, small_height), noise(small_width, small_height, channels, seed))
+    small = Image.frombytes(
+        mode, (small_width, small_height), noise(small_width, small_height, channels, seed)
+    )
     return small.resize((width, height), Image.BICUBIC)
 
 
@@ -91,7 +95,10 @@ def flat_screenshot(width: int, height: int) -> Image.Image:
     draw = ImageDraw.Draw(image)
     draw.rectangle((0, 0, width, height // 8), fill=(30, 60, 140))
     draw.rectangle((width // 10, height // 4, width // 2, height // 2), fill=(220, 230, 245))
-    draw.rectangle((width // 2 + 10, height // 4, width - width // 10, height - height // 8), fill=(255, 200, 80))
+    draw.rectangle(
+        (width // 2 + 10, height // 4, width - width // 10, height - height // 8),
+        fill=(255, 200, 80),
+    )
     for row in range(height // 3, height, max(4, height // 12)):
         draw.line((width // 10, row, width // 2 - 10, row), fill=(60, 60, 60), width=1)
     return image
@@ -145,7 +152,9 @@ def add_page(
     page = writer.add_blank_page(width=width, height=height)
     streams = content if isinstance(content, list) else [content]
     references = [writer._add_object(stream_object(part)) for part in streams]
-    page[NameObject("/Contents")] = references[0] if len(references) == 1 else ArrayObject(references)
+    page[NameObject("/Contents")] = (
+        references[0] if len(references) == 1 else ArrayObject(references)
+    )
     resources = DictionaryObject()
     if xobjects:
         resources[NameObject("/XObject")] = pdf_value(dict(xobjects))
@@ -165,7 +174,11 @@ def add_form(
     matrix: tuple[float, ...] | None = None,
 ):  # noqa: ANN201
     """A form XObject; without ``xobjects`` it has no resources of its own."""
-    entries: dict[str, object] = {"/Type": "/XObject", "/Subtype": "/Form", "/BBox": [0, 0, 1000, 1000]}
+    entries: dict[str, object] = {
+        "/Type": "/XObject",
+        "/Subtype": "/Form",
+        "/BBox": [0, 0, 1000, 1000],
+    }
     if matrix is not None:
         entries["/Matrix"] = list(matrix)
     if xobjects is not None:
@@ -234,7 +247,9 @@ def photo_pixels(width: int, height: int, seed: int = 1) -> Image.Image:
 
 
 @functools.lru_cache(maxsize=None)
-def noisy_flate_pdf(width: int = 400, height: int = 300, drawn: tuple[float, float] | None = (400, 300)) -> bytes:
+def noisy_flate_pdf(
+    width: int = 400, height: int = 300, drawn: tuple[float, float] | None = (400, 300)
+) -> bytes:
     """Random RGB samples, Flate coded: nothing about it is flat."""
     return single_image_pdf(
         width,
@@ -341,7 +356,9 @@ def predicted_pixels(width: int = 400, height: int = 300) -> Image.Image:
 
 
 @functools.lru_cache(maxsize=None)
-def soft_masked_pdf(width: int = 1500, height: int = 1000, drawn: tuple[float, float] = (216, 144)) -> bytes:
+def soft_masked_pdf(
+    width: int = 1500, height: int = 1000, drawn: tuple[float, float] = (216, 144)
+) -> bytes:
     """A JPEG base image with a Flate gray soft mask (dark at the top, light at the bottom)."""
     writer = PdfWriter()
     gradient = Image.linear_gradient("L").resize((width, height))
@@ -373,7 +390,9 @@ def form_matrix_pdf() -> bytes:
     half, so the picture is seen at 216 x 144 points.
     """
     writer = PdfWriter()
-    image = add_image(writer, 3000, 2000, jpeg_bytes(blotches(3000, 2000, 1), 90), filter="/DCTDecode")
+    image = add_image(
+        writer, 3000, 2000, jpeg_bytes(blotches(3000, 2000, 1), 90), filter="/DCTDecode"
+    )
     form = add_form(
         writer,
         b"q 432 0 0 288 0 0 cm /Im1 Do Q\n",
@@ -388,7 +407,9 @@ def form_matrix_pdf() -> bytes:
 def two_uses_pdf() -> bytes:
     """One 3000 x 2000 photo drawn small on page 1 and large on page 2."""
     writer = PdfWriter()
-    image = add_image(writer, 3000, 2000, jpeg_bytes(blotches(3000, 2000, 1), 90), filter="/DCTDecode")
+    image = add_image(
+        writer, 3000, 2000, jpeg_bytes(blotches(3000, 2000, 1), 90), filter="/DCTDecode"
+    )
     add_page(writer, draw_cm(216, 144) + PADDING, {"/Im1": image})
     add_page(writer, draw_cm(432, 288), {"/Im1": image})
     return dump(writer)
@@ -408,7 +429,9 @@ def _skipped_cases() -> dict[str, dict]:
     width, height = 800, 600
     return {
         "cmyk": dict(
-            data=jpeg_bytes(Image.frombytes("CMYK", (width, height), noise(width, height, 4, 21)), 90),
+            data=jpeg_bytes(
+                Image.frombytes("CMYK", (width, height), noise(width, height, 4, 21)), 90
+            ),
             filter="/DCTDecode",
             colorspace="/DeviceCMYK",
         ),
@@ -444,7 +467,9 @@ def _skipped_cases() -> dict[str, dict]:
             ],
         ),
         "no-colour-space": dict(
-            data=zlib.compress(noise(width, height, 3, 27), 1), filter="/FlateDecode", colorspace=None
+            data=zlib.compress(noise(width, height, 3, 27), 1),
+            filter="/FlateDecode",
+            colorspace=None,
         ),
         "jpx": dict(data=noise(100, 50, 1, 28), filter="/JPXDecode"),
         "ccitt": dict(
@@ -477,7 +502,9 @@ def _skipped_cases() -> dict[str, dict]:
         ),
         # Pictures that cannot be read are left as they are too.
         "garbage-flate": dict(data=noise(100, 50, 1, 36), filter="/FlateDecode"),
-        "short-flate": dict(data=zlib.compress(noise(width, height // 2, 3, 37), 1), filter="/FlateDecode"),
+        "short-flate": dict(
+            data=zlib.compress(noise(width, height // 2, 3, 37), 1), filter="/FlateDecode"
+        ),
         "garbage-jpeg": dict(data=noise(200, 50, 1, 38), filter="/DCTDecode"),
         # The stream is 300 x 200 but the dictionary says 800 x 600.
         "wrong-size-jpeg": dict(
@@ -515,7 +542,9 @@ def skipped_image_pdf(kind: str) -> bytes:
 def with_unreadable_neighbour() -> bytes:
     """A shrinkable photo and a CMYK image on one page; padding is not needed."""
     writer = PdfWriter()
-    photo = add_image(writer, 1500, 1000, jpeg_bytes(blotches(1500, 1000, 1), 90), filter="/DCTDecode")
+    photo = add_image(
+        writer, 1500, 1000, jpeg_bytes(blotches(1500, 1000, 1), 90), filter="/DCTDecode"
+    )
     cmyk_image = Image.frombytes("CMYK", (300, 200), noise(300, 200, 4, 40))
     cmyk = add_image(
         writer, 300, 200, jpeg_bytes(cmyk_image, 90), filter="/DCTDecode", colorspace="/DeviceCMYK"
@@ -578,9 +607,7 @@ def thumb_and_junk_pdf() -> bytes:
     )
     for index, label in enumerate(LABELS):
         fx._text_page(writer, font, fx.marker_width(index + 1), fx.HEIGHT, label)
-    writer.pages[0][NameObject("/Thumb")] = add_image(
-        writer, 20, 20, noise(20, 20, 3, 50)
-    )
+    writer.pages[0][NameObject("/Thumb")] = add_image(writer, 20, 20, noise(20, 20, 3, 50))
     writer._add_object(_random_stream(JUNK_SIZE))
     return dump(writer)
 

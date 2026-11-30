@@ -195,16 +195,24 @@ class UsageErrorTests(ResizeTestCase):
         self.assertIn(SIZE_HINT, self.assert_usage_error("a.png"))
 
     def test_width_with_percent_is_a_usage_error(self) -> None:
-        self.assertIn(SIZE_HINT, self.assert_usage_error("a.png", "--width", "50", "--percent", "50"))
+        self.assertIn(
+            SIZE_HINT, self.assert_usage_error("a.png", "--width", "50", "--percent", "50")
+        )
 
     def test_height_with_max_side_is_a_usage_error(self) -> None:
-        self.assertIn(SIZE_HINT, self.assert_usage_error("a.png", "--height", "50", "--max-side", "50"))
+        self.assertIn(
+            SIZE_HINT, self.assert_usage_error("a.png", "--height", "50", "--max-side", "50")
+        )
 
     def test_percent_with_max_side_is_a_usage_error(self) -> None:
-        self.assertIn(SIZE_HINT, self.assert_usage_error("a.png", "--percent", "50", "--max-side", "50"))
+        self.assertIn(
+            SIZE_HINT, self.assert_usage_error("a.png", "--percent", "50", "--max-side", "50")
+        )
 
     def test_width_with_max_side_is_a_usage_error(self) -> None:
-        self.assertIn(SIZE_HINT, self.assert_usage_error("a.png", "--width", "50", "--max-side", "50"))
+        self.assertIn(
+            SIZE_HINT, self.assert_usage_error("a.png", "--width", "50", "--max-side", "50")
+        )
 
     def test_width_and_height_together_are_one_size(self) -> None:
         result = resize("a.png", "--width", "50", "--height", "50")
@@ -232,7 +240,13 @@ class UsageErrorTests(ResizeTestCase):
 
     def test_output_with_outdir_is_a_usage_error(self) -> None:
         self.assert_usage_error(
-            "a.png", "--width", "50", "-o", "out.png", "--outdir", "o",
+            "a.png",
+            "--width",
+            "50",
+            "-o",
+            "out.png",
+            "--outdir",
+            "o",
             hint="--output and --outdir cannot be used together.",
         )
 
@@ -245,12 +259,18 @@ class UsageErrorTests(ResizeTestCase):
 
     def test_dir_with_sources_is_a_usage_error(self) -> None:
         self.assert_usage_error(
-            "a.png", "--width", "50", "--dir", ".",
+            "a.png",
+            "--width",
+            "50",
+            "--dir",
+            ".",
             hint="--dir and --recursive only apply when no SOURCES are listed.",
         )
 
     def test_unsupported_format_is_a_usage_error(self) -> None:
-        self.assert_usage_error("a.png", "--width", "50", "--to", "xyz", hint="Unsupported extension: xyz")
+        self.assert_usage_error(
+            "a.png", "--width", "50", "--to", "xyz", hint="Unsupported extension: xyz"
+        )
 
     def test_bad_background_is_a_usage_error(self) -> None:
         stderr = self.assert_usage_error("a.png", "--width", "50", "--background", "red")
@@ -261,7 +281,9 @@ class UsageErrorTests(ResizeTestCase):
         self.assert_usage_error("a.png", "--width", "50", "-q", "101", hint="--quality")
 
     def test_the_backend_option_does_not_exist(self) -> None:
-        self.assert_usage_error("a.png", "--width", "50", "--backend", "pillow", hint="No such option")
+        self.assert_usage_error(
+            "a.png", "--width", "50", "--backend", "pillow", hint="No such option"
+        )
 
 
 class EnlargeTests(ResizeTestCase):
@@ -403,9 +425,7 @@ class FormatTests(ResizeTestCase):
     def test_quality_changes_the_size_of_a_jpeg(self) -> None:
         generator = random.Random(7)
         noisy = Image.new("RGB", (200, 200))
-        noisy.putdata(
-            [tuple(generator.randrange(256) for _ in range(3)) for _ in range(200 * 200)]
-        )
+        noisy.putdata([tuple(generator.randrange(256) for _ in range(3)) for _ in range(200 * 200)])
         noisy.save("noise.jpg")
         resize("noise.jpg", "--width", "150", "-q", "10", "-o", "low.jpg")
         resize("noise.jpg", "--width", "150", "-q", "95", "-o", "high.jpg")
@@ -576,9 +596,7 @@ class DryRunTests(ResizeTestCase):
         make("a.png")
         result = resize("small.png", "a.png", "--width", "50", "--dry-run")
         self.assertEqual(result.exit_code, 0, result.output)
-        self.assertIn(
-            "skip small.png: already 40x30; not enlarged (add --upscale)", result.stderr
-        )
+        self.assertIn("skip small.png: already 40x30; not enlarged (add --upscale)", result.stderr)
         self.assertIn("a.png -> a_50x40.png", result.stdout)
         self.assertEqual(result.stdout.splitlines()[-1], "1 planned, 1 skipped")
 
@@ -787,9 +805,7 @@ class OrientationAndMetadataTests(ResizeTestCase):
         self.sideways()
         result = resize("side.jpg", "--width", "30")
         self.assertEqual(result.exit_code, 0, result.output)
-        self.assertIn(
-            "skip side.jpg: already 20x40; not enlarged (add --upscale)", result.stderr
-        )
+        self.assertIn("skip side.jpg: already 20x40; not enlarged (add --upscale)", result.stderr)
 
     def photo(self) -> None:
         exif = Image.Exif()

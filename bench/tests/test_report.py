@@ -39,7 +39,16 @@ ROW_KEYS = {
     "median_output_usd",
     "estimated_runs",
 }
-COUNT_KEYS = {"machine", "task", "arm", "runs", "passed", "isolation_failures", "used_jzr", "estimated_runs"}
+COUNT_KEYS = {
+    "machine",
+    "task",
+    "arm",
+    "runs",
+    "passed",
+    "isolation_failures",
+    "used_jzr",
+    "estimated_runs",
+}
 
 
 def rec(
@@ -189,7 +198,9 @@ class SummarizeMediansTest(unittest.TestCase):
         self.assertAlmostEqual(row["median_duration_s"], 5.0)  # milliseconds in, seconds out
 
     def test_even_count_median_is_the_mean_of_the_middle_two(self) -> None:
-        rows = summarize([rec(round=1, cost=1.0, duration_ms=1000), rec(round=2, cost=2.0, duration_ms=2000)])
+        rows = summarize(
+            [rec(round=1, cost=1.0, duration_ms=1000), rec(round=2, cost=2.0, duration_ms=2000)]
+        )
         self.assertAlmostEqual(rows[0]["median_cost_usd"], 1.5)
         self.assertAlmostEqual(rows[0]["median_duration_s"], 1.5)
 
@@ -311,12 +322,16 @@ class SummarizePassedCostTest(unittest.TestCase):
         self.assertAlmostEqual(row["median_cost_passed_usd"], 3.0)
 
     def test_no_passed_runs_gives_none(self) -> None:
-        rows = summarize([rec(round=1, passed=False, cost=1.0), rec(round=2, passed=False, cost=2.0)])
+        rows = summarize(
+            [rec(round=1, passed=False, cost=1.0), rec(round=2, passed=False, cost=2.0)]
+        )
         self.assertIsNone(rows[0]["median_cost_passed_usd"])
         self.assertAlmostEqual(rows[0]["median_cost_usd"], 1.5)
 
     def test_passed_run_with_null_cost_is_skipped(self) -> None:
-        rows = summarize([rec(round=1, passed=True, cost=None), rec(round=2, passed=True, cost=2.0)])
+        rows = summarize(
+            [rec(round=1, passed=True, cost=None), rec(round=2, passed=True, cost=2.0)]
+        )
         self.assertAlmostEqual(rows[0]["median_cost_passed_usd"], 2.0)
 
 
@@ -356,11 +371,15 @@ class CostVsBaselineTest(unittest.TestCase):
         self.assertIsNone(row_of(rows, "gif", "skill")["cost_vs_baseline"])
 
     def test_none_when_the_baseline_has_no_passed_run(self) -> None:
-        rows = summarize([rec("gif", "baseline", passed=False, cost=1.0), rec("gif", "skill", cost=1.0)])
+        rows = summarize(
+            [rec("gif", "baseline", passed=False, cost=1.0), rec("gif", "skill", cost=1.0)]
+        )
         self.assertIsNone(row_of(rows, "gif", "skill")["cost_vs_baseline"])
 
     def test_none_when_the_arm_has_no_passed_run(self) -> None:
-        rows = summarize([rec("gif", "baseline", cost=1.0), rec("gif", "skill", passed=False, cost=1.0)])
+        rows = summarize(
+            [rec("gif", "baseline", cost=1.0), rec("gif", "skill", passed=False, cost=1.0)]
+        )
         self.assertIsNone(row_of(rows, "gif", "skill")["cost_vs_baseline"])
 
     def test_none_when_the_baseline_median_is_zero(self) -> None:
@@ -368,7 +387,9 @@ class CostVsBaselineTest(unittest.TestCase):
         self.assertIsNone(row_of(rows, "gif", "skill")["cost_vs_baseline"])
 
     def test_isolation_failed_baseline_runs_do_not_make_a_baseline(self) -> None:
-        rows = summarize([rec("gif", "baseline", isolation_ok=False, cost=1.0), rec("gif", "skill", cost=1.0)])
+        rows = summarize(
+            [rec("gif", "baseline", isolation_ok=False, cost=1.0), rec("gif", "skill", cost=1.0)]
+        )
         self.assertIsNone(row_of(rows, "gif", "skill")["cost_vs_baseline"])
 
 
@@ -410,7 +431,9 @@ class RenderMarkdownTest(unittest.TestCase):
         return groups
 
     def heading_index(self, task: str) -> int:
-        return next(i for i, ln in enumerate(self.lines) if task in ln and not ln.lstrip().startswith("|"))
+        return next(
+            i for i, ln in enumerate(self.lines) if task in ln and not ln.lstrip().startswith("|")
+        )
 
     def test_returns_a_string_and_works_with_and_without_meta(self) -> None:
         self.assertIsInstance(self.text, str)
@@ -418,7 +441,8 @@ class RenderMarkdownTest(unittest.TestCase):
         self.assertIsInstance(with_meta, str)
         self.assertTrue(with_meta.strip())
         self.assertEqual(
-            len([ln for ln in with_meta.splitlines() if ln.lstrip().startswith("|")]), len(self.table_lines())
+            len([ln for ln in with_meta.splitlines() if ln.lstrip().startswith("|")]),
+            len(self.table_lines()),
         )
 
     def test_one_table_per_task_with_a_separator_row(self) -> None:
@@ -446,7 +470,9 @@ class RenderMarkdownTest(unittest.TestCase):
         records = []
         for task, base in (("hello", 0.25), ("gif", 1.25)):
             records += [
-                rec(task, "split", cost=base + 0.5, jzr=(True, True, False)),  # first in the input on purpose
+                rec(
+                    task, "split", cost=base + 0.5, jzr=(True, True, False)
+                ),  # first in the input on purpose
                 rec(task, "mcp", cost=base + 0.4),
                 rec(task, "skill", cost=base + 0.3),
                 rec(task, "baseline", cost=base),
@@ -465,7 +491,10 @@ class RenderMarkdownTest(unittest.TestCase):
         with_split = [t for t in tables if any("| split " in ln for ln in t)]
         self.assertGreaterEqual(len(with_split), 2)  # at least the two per-task tables
         for table in with_split:
-            order = [next(a for a in ("baseline", "skill", "mcp", "split") if f"| {a} " in ln) for ln in table[2:]]
+            order = [
+                next(a for a in ("baseline", "skill", "mcp", "split") if f"| {a} " in ln)
+                for ln in table[2:]
+            ]
             self.assertEqual(order, ["baseline", "skill", "mcp", "split"])
 
     def test_values_land_in_the_table_of_their_task(self) -> None:
@@ -494,7 +523,9 @@ class RenderMarkdownTest(unittest.TestCase):
             ]
         )
         text = render_markdown(rows)
-        skill_row = next(ln for ln in text.splitlines() if "skill" in ln and ln.lstrip().startswith("|"))
+        skill_row = next(
+            ln for ln in text.splitlines() if "skill" in ln and ln.lstrip().startswith("|")
+        )
         self.assertIn(self.NDASH, skill_row)
         self.assertNotIn("None", text)
 

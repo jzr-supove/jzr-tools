@@ -21,8 +21,19 @@ CSV_TEXT_NOTE = (
 )
 PRETTY_ROWS = '[\n  {\n    "a": 1,\n    "b": "x"\n  }\n]\n'
 EXPECTED_OPTIONS = [
-    "--from", "--to", "--output", "--delimiter", "--no-header", "--header-row", "--types",
-    "--nest", "--sheet", "--indent", "--minify", "--overwrite", "--help",
+    "--from",
+    "--to",
+    "--output",
+    "--delimiter",
+    "--no-header",
+    "--header-row",
+    "--types",
+    "--nest",
+    "--sheet",
+    "--indent",
+    "--minify",
+    "--overwrite",
+    "--help",
 ]
 
 
@@ -54,9 +65,7 @@ class ConvertCliCase(unittest.TestCase):
         return self.runner.invoke(app, ["data", "convert", *args], input=input)
 
     def describe(self, result) -> str:
-        return (
-            f"exit={result.exit_code}\nstdout={result.stdout_bytes!r}\nstderr={result.stderr!r}"
-        )
+        return f"exit={result.exit_code}\nstdout={result.stdout_bytes!r}\nstderr={result.stderr!r}"
 
     def assert_exit(self, result, code: int) -> None:
         self.assertEqual(result.exit_code, code, self.describe(result))
@@ -110,9 +119,15 @@ class FormatChoiceTests(ConvertCliCase):
 
     def test_every_extension_is_understood(self) -> None:
         cases = {
-            "x.json": '{"a": 1}', "x.jsonl": '{"a": 1}\n', "x.ndjson": '{"a": 1}\n',
-            "x.yaml": "a: 1\n", "x.yml": "a: 1\n", "x.csv": "a\n1\n", "x.tsv": "a\n1\n",
-            "x.toml": "a = 1\n", "X.JSON": '{"a": 1}',
+            "x.json": '{"a": 1}',
+            "x.jsonl": '{"a": 1}\n',
+            "x.ndjson": '{"a": 1}\n',
+            "x.yaml": "a: 1\n",
+            "x.yml": "a: 1\n",
+            "x.csv": "a\n1\n",
+            "x.tsv": "a\n1\n",
+            "x.toml": "a = 1\n",
+            "X.JSON": '{"a": 1}',
         }
         for name, content in cases.items():
             with self.subTest(name=name):
@@ -138,10 +153,20 @@ class FormatChoiceTests(ConvertCliCase):
         result = self.convert("a.csv", "--to", "json", "--delimiter", ";")
         self.assert_exit(result, 0)
         self.assertEqual(json.loads(result.stdout_bytes), [{"a": "1", "b": "x,y"}])
-        for name, expected in ((";", b"a;b\r\n1;x\r\n"), ("tab", b"a\tb\r\n1\tx\r\n"), ("|", b"a|b\r\n1|x\r\n")):
+        for name, expected in (
+            (";", b"a;b\r\n1;x\r\n"),
+            ("tab", b"a\tb\r\n1\tx\r\n"),
+            ("|", b"a|b\r\n1|x\r\n"),
+        ):
             with self.subTest(delimiter=name):
                 result = self.convert(
-                    "--from", "json", "--to", "csv", "--delimiter", name, input='[{"a": 1, "b": "x"}]'
+                    "--from",
+                    "json",
+                    "--to",
+                    "csv",
+                    "--delimiter",
+                    name,
+                    input='[{"a": 1, "b": "x"}]',
                 )
                 self.assert_exit(result, 0)
                 self.assertEqual(result.stdout_bytes, expected)
@@ -226,7 +251,9 @@ class OutputFileTests(ConvertCliCase):
         self.assertEqual(
             self.stderr_lines(result), [f"wrote out.csv (1 row, {size_text('out.csv')})"]
         )
-        result = self.convert("--from", "json", "--to", "jsonl", "-o", "lines.jsonl", input="[1, 2, 3]")
+        result = self.convert(
+            "--from", "json", "--to", "jsonl", "-o", "lines.jsonl", input="[1, 2, 3]"
+        )
         self.assertEqual(
             self.stderr_lines(result), [f"wrote lines.jsonl (3 lines, {size_text('lines.jsonl')})"]
         )
@@ -410,7 +437,9 @@ class XlsxCliTests(ConvertCliCase):
         result = self.convert(
             "book.xlsx", "--to", "json", "--sheet", "Places", "--sheet", "People", "--minify"
         )
-        self.assertEqual(result.stdout_bytes, b'{"People":[{"name":"Ann"}],"Places":[{"city":"Oslo"}]}\n')
+        self.assertEqual(
+            result.stdout_bytes, b'{"People":[{"name":"Ann"}],"Places":[{"city":"Oslo"}]}\n'
+        )
 
     def test_header_row_and_no_header_work_from_the_command_line(self) -> None:
         self.write("g.xlsx", fx.rows_workbook([["junk"], ["id", "w"], [1, "one"]]))
@@ -435,7 +464,9 @@ class XlsxCliTests(ConvertCliCase):
         self.write("macro.xlsm", fx.simple_workbook())
         result = self.convert("macro.xlsm", "--to", "csv")
         self.assert_exit(result, 0)
-        self.assertEqual(result.stdout_bytes, b"name,age,score,ok\r\nAnn,30,1.5,true\r\nBob,,2,false\r\n")
+        self.assertEqual(
+            result.stdout_bytes, b"name,age,score,ok\r\nAnn,30,1.5,true\r\nBob,,2,false\r\n"
+        )
 
 
 class UsageErrorTests(ConvertCliCase):
@@ -460,7 +491,8 @@ class UsageErrorTests(ConvertCliCase):
     def test_a_file_with_an_unknown_extension(self) -> None:
         self.write("notes.txt", "x")
         self.assert_usage_error(
-            self.convert("notes.txt", "--to", "json"), "cannot tell the format of notes.txt; give --from"
+            self.convert("notes.txt", "--to", "json"),
+            "cannot tell the format of notes.txt; give --from",
         )
 
     def test_refused_extensions(self) -> None:
@@ -493,14 +525,26 @@ class UsageErrorTests(ConvertCliCase):
         cases = [
             (("a.json", "--to", "yaml", "--sheet", "S"), "--sheet only applies to xlsx input."),
             (("a.csv", "--to", "json", "--sheet", "S"), "--sheet only applies to xlsx input."),
-            (("a.csv", "--to", "json", "--header-row", "2"), "--header-row only applies to xlsx input."),
+            (
+                ("a.csv", "--to", "json", "--header-row", "2"),
+                "--header-row only applies to xlsx input.",
+            ),
             (("a.json", "--to", "yaml", "--types"), "--types only applies to csv input."),
             (("book.xlsx", "--to", "json", "--types"), "--types only applies to csv input."),
             (("a.json", "--to", "yaml", "--nest"), "--nest only applies to csv and xlsx input."),
-            (("a.json", "--to", "yaml", "--no-header"), "--no-header only applies to csv and xlsx input."),
+            (
+                ("a.json", "--to", "yaml", "--no-header"),
+                "--no-header only applies to csv and xlsx input.",
+            ),
             (("a.json", "--to", "yaml", "--delimiter", ";"), "--delimiter only applies to csv."),
-            (("a.json", "--to", "csv", "--indent", "4"), "--indent and --minify only apply to json output."),
-            (("a.json", "--to", "yaml", "--minify"), "--indent and --minify only apply to json output."),
+            (
+                ("a.json", "--to", "csv", "--indent", "4"),
+                "--indent and --minify only apply to json output.",
+            ),
+            (
+                ("a.json", "--to", "yaml", "--minify"),
+                "--indent and --minify only apply to json output.",
+            ),
         ]
         for args, message in cases:
             with self.subTest(args=args):
@@ -518,14 +562,19 @@ class UsageErrorTests(ConvertCliCase):
         )
 
     def test_delimiter_is_allowed_when_either_side_is_csv(self) -> None:
-        result = self.convert("--from", "json", "--to", "csv", "--delimiter", ";", input='[{"a": 1}]')
+        result = self.convert(
+            "--from", "json", "--to", "csv", "--delimiter", ";", input='[{"a": 1}]'
+        )
         self.assert_exit(result, 0)
         result = self.convert("a.csv", "--to", "json", "--delimiter", ";")
         self.assert_exit(result, 0)
 
     def test_option_values_out_of_range(self) -> None:
         for args in (
-            ("--indent", "9"), ("--indent", "-1"), ("--indent", "x"), ("--delimiter", "x"),
+            ("--indent", "9"),
+            ("--indent", "-1"),
+            ("--indent", "x"),
+            ("--delimiter", "x"),
             ("--header-row", "0"),
         ):
             with self.subTest(args=args):
@@ -566,7 +615,9 @@ class FailureTests(ConvertCliCase):
         result = self.convert("--from", "yaml", "--to", "json", input="a: 1\n---\nb: 2\n")
         self.assertEqual(
             self.stderr_lines(result),
-            ["<stdin>: use one YAML document; this input has 2 (split it, or remove the extra --- lines)"],
+            [
+                "<stdin>: use one YAML document; this input has 2 (split it, or remove the extra --- lines)"
+            ],
         )
 
     def test_a_writing_error_leaves_no_output_file(self) -> None:
@@ -680,7 +731,9 @@ class HelpTests(ConvertCliCase):
 
     def test_the_root_help_has_the_new_group_text(self) -> None:
         result = self.runner.invoke(app, ["-h"])
-        self.assertRegex(result.stdout, r"(?m)^  data\s+Format, check and convert structured data\.")
+        self.assertRegex(
+            result.stdout, r"(?m)^  data\s+Format, check and convert structured data\."
+        )
         self.assertNotIn("Format and check JSON data.", result.stdout)
 
 

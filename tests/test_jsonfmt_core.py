@@ -203,21 +203,23 @@ class SortKeysTests(unittest.TestCase):
 
     def test_duplicates_keep_their_input_order(self) -> None:
         self.assertEqual(
-            format_json(r'{"b":1,"\u0062":2,"a":3,"a":4,"b":5}', Style(indent=None, sort_keys=True)),
+            format_json(
+                r'{"b":1,"\u0062":2,"a":3,"a":4,"b":5}', Style(indent=None, sort_keys=True)
+            ),
             r'{"a":3,"a":4,"b":1,"\u0062":2,"b":5}',
         )
 
     def test_nested_objects_and_objects_in_arrays_are_sorted(self) -> None:
         self.assertEqual(
-            format_json('{"z":{"y":1,"x":2},"a":[{"d":1,"c":2},[{"f":0,"e":0}]]}',
-                        Style(indent=None, sort_keys=True)),
+            format_json(
+                '{"z":{"y":1,"x":2},"a":[{"d":1,"c":2},[{"f":0,"e":0}]]}',
+                Style(indent=None, sort_keys=True),
+            ),
             '{"a":[{"c":2,"d":1},[{"e":0,"f":0}]],"z":{"x":2,"y":1}}',
         )
 
     def test_array_order_is_never_changed(self) -> None:
-        self.assertEqual(
-            format_json("[3,1,2]", Style(indent=None, sort_keys=True)), "[3,1,2]"
-        )
+        self.assertEqual(format_json("[3,1,2]", Style(indent=None, sort_keys=True)), "[3,1,2]")
 
     def test_values_are_copied_as_written_when_sorting(self) -> None:
         self.assertEqual(
@@ -369,7 +371,7 @@ class ErrorTests(unittest.TestCase):
             f"{MARKER}",
             f'"{MARKER}" {MARKER}',
             f'{{"{MARKER}":1,}}',
-            f'[1.{MARKER}]',
+            f"[1.{MARKER}]",
         ]
         for text in bad:
             with self.subTest(text=text):
@@ -417,10 +419,13 @@ class PythonLiteralTests(unittest.TestCase):
         )
 
     def test_style_is_applied(self) -> None:
-        self.assertEqual(python_to_json("{'b': 1, 'a': (2,)}", Style(indent="\t", sort_keys=True)),
-                         '{\n\t"a": [\n\t\t2\n\t],\n\t"b": 1\n}')
-        self.assertEqual(python_to_json("{'b': 1, 'a': 2}", Style(indent=4)),
-                         '{\n    "b": 1,\n    "a": 2\n}')
+        self.assertEqual(
+            python_to_json("{'b': 1, 'a': (2,)}", Style(indent="\t", sort_keys=True)),
+            '{\n\t"a": [\n\t\t2\n\t],\n\t"b": 1\n}',
+        )
+        self.assertEqual(
+            python_to_json("{'b': 1, 'a': 2}", Style(indent=4)), '{\n    "b": 1,\n    "a": 2\n}'
+        )
 
     def test_strings_are_not_ascii_escaped_but_are_json_escaped(self) -> None:
         self.assertEqual(self.convert("['é', 'a\"b', 'line\\n']"), '["é","a\\"b","line\\n"]')
@@ -464,8 +469,15 @@ class PythonLiteralTests(unittest.TestCase):
             "not a Python literal: only strings, numbers, True, False, None, "
             "lists, tuples and dicts can be read."
         )
-        for text in ("datetime(2020, 1, 1)", "foo", "{'when': datetime(2020, 1, 1)}",
-                     "__import__('os').getcwd()", "nan", "float('inf')", "[1, x]"):
+        for text in (
+            "datetime(2020, 1, 1)",
+            "foo",
+            "{'when': datetime(2020, 1, 1)}",
+            "__import__('os').getcwd()",
+            "nan",
+            "float('inf')",
+            "[1, x]",
+        ):
             with self.subTest(text=text):
                 self.assertEqual(self.refused(text), expected)
 

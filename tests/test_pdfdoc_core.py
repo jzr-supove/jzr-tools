@@ -108,7 +108,15 @@ class OpenCheckedTests(TempFolderCase):
         self.assertEqual(checked.pages[0].crop, (10.0, 20.0, 150.0, 250.0))
 
     def test_rotation_is_reported_as_0_90_180_or_270(self) -> None:
-        for given, expected in ((0, 0), (90, 90), (180, 180), (270, 270), (-90, 270), (360, 0), (450, 90)):
+        for given, expected in (
+            (0, 0),
+            (90, 90),
+            (180, 180),
+            (270, 270),
+            (-90, 270),
+            (360, 0),
+            (450, 90),
+        ):
             with self.subTest(rotate=given):
                 checked = self.check("a.pdf", fx.rotate(given))
                 self.assertEqual(checked.pages[0].rotation, expected)
@@ -119,7 +127,9 @@ class OpenCheckedTests(TempFolderCase):
 
     def test_a_page_wider_than_14400_points_is_unsupported(self) -> None:
         self.assertEqual(self.refusal(fx.huge_media_box(14401)), pdfdoc.UNSUPPORTED)
-        self.assertEqual(self.refusal(fx.huge_media_box()), "unsupported page size, scaling or rotation")
+        self.assertEqual(
+            self.refusal(fx.huge_media_box()), "unsupported page size, scaling or rotation"
+        )
 
     def test_an_empty_box_is_unsupported(self) -> None:
         self.assertEqual(self.refusal(fx.empty_media_box()), pdfdoc.UNSUPPORTED)
@@ -130,14 +140,18 @@ class OpenCheckedTests(TempFolderCase):
 
     def test_a_user_unit_other_than_one_is_unsupported(self) -> None:
         self.assertEqual(self.refusal(fx.user_unit(2)), pdfdoc.UNSUPPORTED)
-        self.assertEqual(self.check("one.pdf", fx.user_unit(1)).pages[0].media, (0.0, 0.0, 200.0, 200.0))
+        self.assertEqual(
+            self.check("one.pdf", fx.user_unit(1)).pages[0].media, (0.0, 0.0, 200.0, 200.0)
+        )
 
     def test_a_rotation_that_is_not_a_multiple_of_90_is_unsupported(self) -> None:
         self.assertEqual(self.refusal(fx.rotate(45)), pdfdoc.UNSUPPORTED)
 
     def test_an_encrypted_file_is_refused_even_with_an_empty_password(self) -> None:
         self.assertEqual(self.refusal(fx.encrypted()), pdfdoc.ENCRYPTED)
-        self.assertEqual(pdfdoc.ENCRYPTED, "encrypted PDFs are not supported; use an unencrypted copy")
+        self.assertEqual(
+            pdfdoc.ENCRYPTED, "encrypted PDFs are not supported; use an unencrypted copy"
+        )
 
     def test_damaged_files_are_refused_with_one_text(self) -> None:
         cases = {
@@ -177,8 +191,14 @@ class OpenCheckedTests(TempFolderCase):
 
 
 ORDER = [
-    "structure", "annotations", "opening-view", "links-removed",
-    "forms", "signatures", "active-content", "attachments",
+    "structure",
+    "annotations",
+    "opening-view",
+    "links-removed",
+    "forms",
+    "signatures",
+    "active-content",
+    "attachments",
 ]
 
 
@@ -274,8 +294,24 @@ class ParsePagesTests(unittest.TestCase):
 
     def test_every_malformed_text_gives_the_usage_text_with_the_page_count(self) -> None:
         bad = [
-            "", " ", "0", "00", "01", "1-03", "13", "1-13", "1,,2", "1,", ",1", "a", "-3",
-            "1-2-3", "1.5", "1,1", "1-3,2", "x-3",
+            "",
+            " ",
+            "0",
+            "00",
+            "01",
+            "1-03",
+            "13",
+            "1-13",
+            "1,,2",
+            "1,",
+            ",1",
+            "a",
+            "-3",
+            "1-2-3",
+            "1.5",
+            "1,1",
+            "1-3,2",
+            "x-3",
         ]
         for text in bad:
             with self.subTest(text=text):
@@ -307,7 +343,6 @@ class ParsePagesTests(unittest.TestCase):
         ok = ";".join(str(i) for i in range(1, 101))
         self.assertEqual(len(pdfdoc.parse_pages(ok, 200, groups=True)), 100)
 
-
     # ---- "last" stands for the number of the last page
 
     def test_the_usage_text_names_the_forms_the_page_count_and_last(self) -> None:
@@ -333,9 +368,7 @@ class ParsePagesTests(unittest.TestCase):
         self.assertEqual(pdfdoc.parse_pages("1-3,last", 12), [[1, 2, 3, 12]])
 
     def test_last_can_start_a_range_that_runs_down_when_that_is_allowed(self) -> None:
-        self.assertEqual(
-            pdfdoc.parse_pages("last-1", 5, backwards=True), [[5, 4, 3, 2, 1]]
-        )
+        self.assertEqual(pdfdoc.parse_pages("last-1", 5, backwards=True), [[5, 4, 3, 2, 1]])
         self.assertEqual(pdfdoc.parse_pages("last-3", 5, backwards=True), [[5, 4, 3]])
 
     def test_last_down_to_a_page_is_an_error_when_backwards_ranges_are_not_allowed(self) -> None:
@@ -346,7 +379,9 @@ class ParsePagesTests(unittest.TestCase):
         for count in (1, 2, 9, 100, 5000):
             with self.subTest(count=count):
                 self.assertEqual(pdfdoc.parse_pages("last", count), [[count]])
-                self.assertEqual(pdfdoc.parse_pages("1-last", min(count, 50))[0][-1], min(count, 50))
+                self.assertEqual(
+                    pdfdoc.parse_pages("1-last", min(count, 50))[0][-1], min(count, 50)
+                )
 
     def test_on_a_one_page_file_last_is_page_one(self) -> None:
         self.assertEqual(pdfdoc.parse_pages("last", 1), [[1]])
@@ -372,10 +407,36 @@ class ParsePagesTests(unittest.TestCase):
 
     def test_only_lowercase_last_is_a_word_for_the_last_page(self) -> None:
         for text in (
-            "Last", "LAST", "lAst", "end", "End", "final", "lastpage", "last page", "lastt",
-            "last1", "1last", "last-Last", "1-Last", "1-end", "1-LAST", "end-1", "Last-1",
-            "-last", "last-last-last", "last,,1", "last,", ",last", "last;1", "last.", "+last",
-            "last-0", "last-13", "13-last", "0-last", "last-1-2",
+            "Last",
+            "LAST",
+            "lAst",
+            "end",
+            "End",
+            "final",
+            "lastpage",
+            "last page",
+            "lastt",
+            "last1",
+            "1last",
+            "last-Last",
+            "1-Last",
+            "1-end",
+            "1-LAST",
+            "end-1",
+            "Last-1",
+            "-last",
+            "last-last-last",
+            "last,,1",
+            "last,",
+            ",last",
+            "last;1",
+            "last.",
+            "+last",
+            "last-0",
+            "last-13",
+            "13-last",
+            "0-last",
+            "last-1-2",
         ):
             with self.subTest(text=text):
                 self.assertEqual(self.rejected(text, 12, backwards=True), self.usage(12))
@@ -389,7 +450,9 @@ class ParsePagesTests(unittest.TestCase):
 class OutputNameTests(unittest.TestCase):
     def test_a_name_beside_the_source(self) -> None:
         source = Path("some") / "folder" / "report.pdf"
-        self.assertEqual(pdfdoc.output_name(source, "merged"), Path("some") / "folder" / "report_merged.pdf")
+        self.assertEqual(
+            pdfdoc.output_name(source, "merged"), Path("some") / "folder" / "report_merged.pdf"
+        )
 
     def test_an_index_is_added_with_three_digits(self) -> None:
         source = Path("a.pdf")
@@ -401,7 +464,8 @@ class OutputNameTests(unittest.TestCase):
             pdfdoc.output_name(Path("a.pdf"), "split", index=7, digits=4), Path("a_split-0007.pdf")
         )
         self.assertEqual(
-            pdfdoc.output_name(Path("a.pdf"), "split", index=1234, digits=4), Path("a_split-1234.pdf")
+            pdfdoc.output_name(Path("a.pdf"), "split", index=1234, digits=4),
+            Path("a_split-1234.pdf"),
         )
 
     def test_an_output_folder_replaces_the_source_folder(self) -> None:
@@ -409,7 +473,9 @@ class OutputNameTests(unittest.TestCase):
         self.assertEqual(target, Path("out") / "a_split-002.pdf")
 
     def test_the_stem_keeps_its_dots_and_the_extension_is_lowercase_pdf(self) -> None:
-        self.assertEqual(pdfdoc.output_name(Path("v1.2.PDF"), "organized"), Path("v1.2_organized.pdf"))
+        self.assertEqual(
+            pdfdoc.output_name(Path("v1.2.PDF"), "organized"), Path("v1.2_organized.pdf")
+        )
 
 
 class VerifyTests(TempFolderCase):
@@ -532,7 +598,6 @@ class PlanOrderTests(unittest.TestCase):
         self.assertEqual(self.rejected(delete="0"), f"--delete: {tail}")
         self.assertEqual(self.rejected(rotate=["7:90"]), f"--rotate: {tail}")
 
-
     def test_last_in_order_is_the_last_page(self) -> None:
         self.assertEqual(self.plan(4, order="last"), ([4], {}))
         self.assertEqual(self.plan(4, order="last,1"), ([4, 1], {}))
@@ -551,7 +616,9 @@ class PlanOrderTests(unittest.TestCase):
 
     def test_last_in_rotate_pages(self) -> None:
         self.assertEqual(self.plan(4, rotate=["last:90"]), ([1, 2, 3, 4], {4: 90}))
-        self.assertEqual(self.plan(5, rotate=["2-last:180"]), ([1, 2, 3, 4, 5], {2: 180, 3: 180, 4: 180, 5: 180}))
+        self.assertEqual(
+            self.plan(5, rotate=["2-last:180"]), ([1, 2, 3, 4, 5], {2: 180, 3: 180, 4: 180, 5: 180})
+        )
         self.assertEqual(self.plan(3, rotate=["1,last:270"]), ([1, 2, 3], {1: 270, 3: 270}))
         self.assertEqual(self.plan(1, rotate=["last:90"]), ([1], {1: 90}))
 
@@ -589,7 +656,10 @@ class MergeTests(TempFolderCase):
 
     def test_the_expected_boxes_describe_the_data(self) -> None:
         planned = pdf_pages.merge(
-            [self.check("a.pdf", fx.marked(2, rotate={2: 270})), self.check("b.pdf", fx.crop_box(10, 20, 150, 250))]
+            [
+                self.check("a.pdf", fx.marked(2, rotate={2: 270})),
+                self.check("b.pdf", fx.crop_box(10, 20, 150, 250)),
+            ]
         )
         self.assertIsNone(pdfdoc.verify(planned.data, planned.pages))
         self.assertEqual([box.rotation for box in planned.pages], [0, 270, 0])
@@ -613,18 +683,26 @@ class MergeTests(TempFolderCase):
 
     def test_text_survives(self) -> None:
         planned = pdf_pages.merge(
-            [self.check("a.pdf", fx.text_pdf(["alpha"])), self.check("b.pdf", fx.text_pdf(["bravo"]))]
+            [
+                self.check("a.pdf", fx.text_pdf(["alpha"])),
+                self.check("b.pdf", fx.text_pdf(["bravo"])),
+            ]
         )
         texts = [page.extract_text().strip() for page in read(planned.data).pages]
         self.assertEqual(texts, ["alpha", "bravo"])
 
     def test_bookmarks_are_carried(self) -> None:
-        planned = pdf_pages.merge([self.check("a.pdf", fx.with_outline()), self.check("b.pdf", fx.marked(1))])
+        planned = pdf_pages.merge(
+            [self.check("a.pdf", fx.with_outline()), self.check("b.pdf", fx.marked(1))]
+        )
         self.assertEqual(fx.outline_titles(planned.data), ["Chapter one", "Chapter two"])
 
     def test_a_malformed_link_is_disabled_and_a_good_one_is_kept(self) -> None:
         planned = pdf_pages.merge(
-            [self.check("a.pdf", fx.with_bad_link()), self.check("b.pdf", fx.with_link("https://example.com/ok"))]
+            [
+                self.check("a.pdf", fx.with_bad_link()),
+                self.check("b.pdf", fx.with_link("https://example.com/ok")),
+            ]
         )
         self.assertEqual(fx.link_uris(planned.data), [None, "https://example.com/ok"])
 

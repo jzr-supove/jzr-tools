@@ -29,7 +29,7 @@ runner = CliRunner()
 KEYFRAME = "jzr_tools.core.ffmpeg.keyframe_before"
 MP4_FAMILY = "mov,mp4,m4a,3gp,3g2,mj2"
 
-_SCRIPT = r'''
+_SCRIPT = r"""
 import json, os, sys
 
 spec_path = sys.argv[1]
@@ -51,7 +51,7 @@ for arg in args:
 sys.stdout.write(spec.get("stdout", ""))
 sys.stderr.write(spec.get("stderr", ""))
 sys.exit(spec.get("code", 0))
-'''
+"""
 
 
 def make_tool(folder: Path, name: str, **spec: object) -> str:
@@ -77,16 +77,28 @@ def make_tool(folder: Path, name: str, **spec: object) -> str:
 def video_probe(duration: float = 10.0, *, container: str = MP4_FAMILY) -> str:
     streams = [
         {
-            "index": 0, "codec_type": "video", "codec_name": "h264",
-            "width": 64, "height": 48, "avg_frame_rate": "20/1", "pix_fmt": "yuv420p",
+            "index": 0,
+            "codec_type": "video",
+            "codec_name": "h264",
+            "width": 64,
+            "height": 48,
+            "avg_frame_rate": "20/1",
+            "pix_fmt": "yuv420p",
         },
         {
-            "index": 1, "codec_type": "audio", "codec_name": "aac",
-            "channels": 2, "channel_layout": "stereo", "sample_rate": "44100",
+            "index": 1,
+            "codec_type": "audio",
+            "codec_name": "aac",
+            "channels": 2,
+            "channel_layout": "stereo",
+            "sample_rate": "44100",
         },
     ]
     return json.dumps(
-        {"streams": streams, "format": {"format_name": container, "duration": str(duration), "size": "1000"}}
+        {
+            "streams": streams,
+            "format": {"format_name": container, "duration": str(duration), "size": "1000"},
+        }
     )
 
 
@@ -94,13 +106,20 @@ def audio_probe(
     codec: str = "mp3", container: str = "mp3", duration: float = 10.0, *, bits: int = 0
 ) -> str:
     stream: dict[str, object] = {
-        "index": 0, "codec_type": "audio", "codec_name": codec,
-        "channels": 2, "channel_layout": "stereo", "sample_rate": "44100",
+        "index": 0,
+        "codec_type": "audio",
+        "codec_name": codec,
+        "channels": 2,
+        "channel_layout": "stereo",
+        "sample_rate": "44100",
     }
     if bits:
         stream["bits_per_sample"] = bits
     return json.dumps(
-        {"streams": [stream], "format": {"format_name": container, "duration": str(duration), "size": "1000"}}
+        {
+            "streams": [stream],
+            "format": {"format_name": container, "duration": str(duration), "size": "1000"},
+        }
     )
 
 
@@ -138,8 +157,10 @@ class TrimCase(unittest.TestCase):
 
     def install(self, probe: str | None = None, by_name: dict[str, str] | None = None) -> None:
         self.ffprobe = make_tool(
-            self.bin, "ffprobe",
-            stdout=self.PROBE if probe is None else probe, by_name=by_name or {},
+            self.bin,
+            "ffprobe",
+            stdout=self.PROBE if probe is None else probe,
+            by_name=by_name or {},
         )
         self.ffmpeg = make_tool(self.bin, "ffmpeg")
 
@@ -285,8 +306,16 @@ class HelpTests(TrimCase):
 
     def test_trim_help_lists_the_options_of_its_group(self) -> None:
         common = (
-            "--dir", "--pattern", "--recursive", "--output", "--outdir", "--start", "--end",
-            "--duration", "--overwrite", "--dry-run",
+            "--dir",
+            "--pattern",
+            "--recursive",
+            "--output",
+            "--outdir",
+            "--start",
+            "--end",
+            "--duration",
+            "--overwrite",
+            "--dry-run",
         )
         video = runner.invoke(app, ["video", "trim", "--help"])
         audio = runner.invoke(app, ["audio", "trim", "--help"])
@@ -352,13 +381,21 @@ class TargetTests(TrimCase):
             self.dir / "take.mp4", self.dir / "sub" / "take.mp4", "--start", "1", "--outdir", out
         )
         self.assertEqual(result.exit_code, 0, describe(result))
-        self.assertEqual(sorted(p.name for p in out.iterdir()), ["take_trim-2.mp4", "take_trim.mp4"])
+        self.assertEqual(
+            sorted(p.name for p in out.iterdir()), ["take_trim-2.mp4", "take_trim.mp4"]
+        )
 
 
 class ScanTests(TrimCase):
     def test_a_video_scan_takes_video_files_and_leaves_earlier_results_out(self) -> None:
         self.touch(
-            "a.mp4", "b.mkv", "old_trim.mp4", "older_trim-2.mkv", "song.wav", "song.mp3", "notes.txt"
+            "a.mp4",
+            "b.mkv",
+            "old_trim.mp4",
+            "older_trim-2.mkv",
+            "song.wav",
+            "song.mp3",
+            "notes.txt",
         )
         result = self.invoke("--dir", self.dir, "--start", "1")
         self.assertEqual(result.exit_code, 0, describe(result))
@@ -377,9 +414,7 @@ class ScanTests(TrimCase):
 
     def test_pattern_and_recursive_narrow_the_scan(self) -> None:
         self.touch("take1.mp4", "other.mp4", "sub/take2.mp4")
-        result = self.invoke(
-            "--dir", self.dir, "--recursive", "--pattern", r"take", "--start", "1"
-        )
+        result = self.invoke("--dir", self.dir, "--recursive", "--pattern", r"take", "--start", "1")
         self.assertEqual(result.exit_code, 0, describe(result))
         self.assertEqual(self.trimmed_sources(), {"take1.mp4", "take2.mp4"})
 
@@ -405,7 +440,8 @@ class CommandTests(TrimCase):
         lines = result.stdout.splitlines()
         self.assertIn(
             # The stand-in ffmpeg writes the seven bytes of "trimmed".
-            f"{clip} -> {self.dir / 'clip_trim.mp4'} (video encoded to h264, audio copied, 7 B)", lines
+            f"{clip} -> {self.dir / 'clip_trim.mp4'} (video encoded to h264, audio copied, 7 B)",
+            lines,
         )
         self.assertIn("1 converted", lines)
         self.assertEqual(err(result), "")
@@ -520,7 +556,9 @@ class FastTests(TrimCase):
         result = self.invoke_fast(clip, 4.0, "--start", "5", "--end", "8")
         self.assertEqual(result.exit_code, 0, describe(result))
         (line,) = [l for l in result.stdout.splitlines() if l.startswith(str(clip))]
-        self.assertTrue(line.startswith(f"{clip} -> {self.dir / 'clip_trim.mp4'} (video copied, audio copied"))
+        self.assertTrue(
+            line.startswith(f"{clip} -> {self.dir / 'clip_trim.mp4'} (video copied, audio copied")
+        )
         self.assertIn("starts at 0:04.000, the keyframe before 0:05.000", line)
         # The size is the last item, after the note about the keyframe.
         self.assertTrue(line.endswith(", 7 B)"), line)
@@ -530,7 +568,10 @@ class FastTests(TrimCase):
         result = self.invoke_fast(clip, 5.0, "--start", "5", "--end", "8")
         self.assertEqual(result.exit_code, 0, describe(result))
         self.assertNotIn("starts at", result.stdout)
-        self.assertIn(f"{clip} -> {self.dir / 'clip_trim.mp4'} (video copied, audio copied, 7 B)", result.stdout)
+        self.assertIn(
+            f"{clip} -> {self.dir / 'clip_trim.mp4'} (video copied, audio copied, 7 B)",
+            result.stdout,
+        )
 
     def test_an_unknown_keyframe_adds_no_such_note(self) -> None:
         (clip,) = self.touch("clip.mp4")
@@ -651,7 +692,9 @@ class FailureTests(TrimCase):
         self.assertIn("1 converted, 1 failed", result.stdout.splitlines())
 
     def test_a_start_past_the_end_fails_that_file_only(self) -> None:
-        self.install(by_name={"short": video_probe(duration=2.0), "long": video_probe(duration=10.0)})
+        self.install(
+            by_name={"short": video_probe(duration=2.0), "long": video_probe(duration=10.0)}
+        )
         short, long = self.touch("short.mp4", "long.mp4")
         result = self.invoke(short, long, "--start", "5", "--end", "8")
         self.assertEqual(result.exit_code, 1, describe(result))
@@ -675,15 +718,17 @@ class FailureTests(TrimCase):
         bare, clip = self.touch("noext", "clip.mp4")
         result = self.invoke(bare, clip, "--start", "1")
         self.assertEqual(result.exit_code, 1, describe(result))
-        self.assertIn(
-            f"fail {bare}: no file extension, so the container is unknown", err(result)
-        )
+        self.assertIn(f"fail {bare}: no file extension, so the container is unknown", err(result))
         self.assertTrue((self.dir / "clip_trim.mp4").is_file())
         self.assertEqual(self.names(), {"noext", "clip.mp4", "clip_trim.mp4"})
 
     def test_one_unreadable_file_fails_alone(self) -> None:
         self.ffprobe = make_tool(
-            self.bin, "ffprobe", stdout="", stderr="not a media file\n", code=1,
+            self.bin,
+            "ffprobe",
+            stdout="",
+            stderr="not a media file\n",
+            code=1,
             by_name={"good": self.PROBE},
         )
         bad, good = self.touch("bad.mp4", "good.mp4")
@@ -694,7 +739,9 @@ class FailureTests(TrimCase):
         self.assertFalse((self.dir / "bad_trim.mp4").exists())
 
     def test_an_ffmpeg_failure_is_reported_and_leaves_nothing(self) -> None:
-        self.ffmpeg = make_tool(self.bin, "ffmpeg", code=1, stderr="Error while encoding: disk is full\n")
+        self.ffmpeg = make_tool(
+            self.bin, "ffmpeg", code=1, stderr="Error while encoding: disk is full\n"
+        )
         (clip,) = self.touch("clip.mp4")
         result = self.invoke(clip, "--start", "1")
         self.assertEqual(result.exit_code, 1, describe(result))
@@ -736,7 +783,9 @@ class ToolLookupTests(TrimCase):
             with self.subTest(group=group):
                 result = run_without_tools([group, "trim", str(clip), "--start", "1"])
                 self.assertEqual(result.exit_code, 1, describe(result))
-                self.assertEqual(err(result).splitlines()[0], NOT_FOUND.format("ffmpeg"), describe(result))
+                self.assertEqual(
+                    err(result).splitlines()[0], NOT_FOUND.format("ffmpeg"), describe(result)
+                )
                 self.assertEqual(err(result).count("was not found"), 1, describe(result))
                 self.assertNotIn("Traceback", describe(result))
                 self.assertEqual(self.names(), {"clip.mp4"})

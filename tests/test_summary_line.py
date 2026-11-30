@@ -181,7 +181,17 @@ class StyledSummaryTests(SummaryLineCase):
 class ImageMagickSuffixTests(SummaryLineCase):
     def test_the_magick_backend_names_itself_at_the_end(self) -> None:
         result = self.run_jzr(
-            ["image", "convert", "a.png", "b.png", "--to", "jpg", "--backend", "magick", "--dry-run"]
+            [
+                "image",
+                "convert",
+                "a.png",
+                "b.png",
+                "--to",
+                "jpg",
+                "--backend",
+                "magick",
+                "--dry-run",
+            ]
         )
 
         self.assertEqual(result.exit_code, 0)
@@ -197,7 +207,17 @@ class ImageMagickSuffixTests(SummaryLineCase):
 
     def test_the_suffix_follows_the_styled_counts(self) -> None:
         result = self.run_jzr(
-            ["image", "convert", "a.png", "b.png", "--to", "jpg", "--backend", "magick", "--dry-run"],
+            [
+                "image",
+                "convert",
+                "a.png",
+                "b.png",
+                "--to",
+                "jpg",
+                "--backend",
+                "magick",
+                "--dry-run",
+            ],
             FORCE_COLOR="1",
             NO_COLOR="1",
         )

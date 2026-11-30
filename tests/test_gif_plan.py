@@ -277,8 +277,12 @@ class PlanArgumentsTests(unittest.TestCase):
         self.assertEqual(
             plan.args,
             (
-                "-filter_complex", graph("fps=15,scale=480:270:flags=lanczos"),
-                "-map", "[g]", "-loop", "0",
+                "-filter_complex",
+                graph("fps=15,scale=480:270:flags=lanczos"),
+                "-map",
+                "[g]",
+                "-loop",
+                "0",
             ),
         )
         self.assertEqual(plan.input_args, ())
@@ -295,9 +299,7 @@ class PlanArgumentsTests(unittest.TestCase):
 
     def test_a_small_slow_clip_has_no_filters_before_the_split(self) -> None:
         plan = plan_gif(clip(picture(64, 64, fps=10.0)), WHOLE)
-        self.assertEqual(
-            plan.args, ("-filter_complex", graph(), "-map", "[g]", "-loop", "0")
-        )
+        self.assertEqual(plan.args, ("-filter_complex", graph(), "-map", "[g]", "-loop", "0"))
         self.assertTrue(plan.args[1].startswith("[0:0]split[a][b];"))
 
     def test_a_large_slow_clip_is_only_scaled(self) -> None:
@@ -397,8 +399,14 @@ class PlanRangeTests(unittest.TestCase):
         self.assertEqual(
             plan.args,
             (
-                "-filter_complex", graph("fps=15,scale=480:270:flags=lanczos"),
-                "-map", "[g]", "-t", "7", "-loop", "0",
+                "-filter_complex",
+                graph("fps=15,scale=480:270:flags=lanczos"),
+                "-map",
+                "[g]",
+                "-t",
+                "7",
+                "-loop",
+                "0",
             ),
         )
         self.assertEqual(plan.duration, 7.0)

@@ -246,9 +246,7 @@ class BackgroundCliTests(unittest.TestCase):
         self.assertEqual(pixels(self.root / "strip.bmp")[0], (0, 0, 255))
 
     def test_convert_flattens_over_the_colour(self) -> None:
-        result = image_cli(
-            "convert", str(self.source), "--to", "bmp", "--background", "#FF8800"
-        )
+        result = image_cli("convert", str(self.source), "--to", "bmp", "--background", "#FF8800")
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(pixels(self.root / "strip.bmp")[0], (255, 136, 0))
 
@@ -345,9 +343,7 @@ class MagickBackgroundArgvTests(unittest.TestCase):
     SOURCE = Path("in.png")
 
     def command(self, target: str, **options: object) -> list[str]:
-        return build_command(
-            "magick", ["magick"], self.SOURCE, Path(target), **options
-        )
+        return build_command("magick", ["magick"], self.SOURCE, Path(target), **options)
 
     def test_opaque_target_gets_the_flatten_arguments_after_the_source(self) -> None:
         for extension in sorted(images.OPAQUE_EXTENSIONS):
@@ -421,9 +417,7 @@ class MagickBackgroundArgvTests(unittest.TestCase):
 
 class MagickLzwArgvTests(unittest.TestCase):
     def command(self, target: str, **options: object) -> list[str]:
-        return build_command(
-            "magick", ["magick"], Path("in.png"), Path(target), **options
-        )
+        return build_command("magick", ["magick"], Path("in.png"), Path(target), **options)
 
     def test_tiff_targets_get_lzw_just_before_the_output(self) -> None:
         for extension in ("tif", "tiff"):
@@ -484,9 +478,7 @@ class MagickRunTests(unittest.TestCase):
         self.source = alpha_strip(self.root / "strip.png")
 
     def test_background_colour_reaches_the_output(self) -> None:
-        result = image_cli(
-            "png2bmp", str(self.source), "-b", "magick", "--background", "#0000ff"
-        )
+        result = image_cli("png2bmp", str(self.source), "-b", "magick", "--background", "#0000ff")
         self.assertEqual(result.exit_code, 0, result.output)
         first, middle, last = pixels(self.root / "strip.bmp")
         self.assertTrue(near(first, (0, 0, 255), 3), first)
@@ -496,9 +488,7 @@ class MagickRunTests(unittest.TestCase):
     def test_tiff_output_is_lzw(self) -> None:
         for extension in ("tif", "tiff"):
             with self.subTest(extension=extension):
-                result = image_cli(
-                    "convert", str(self.source), "--to", extension, "-b", "magick"
-                )
+                result = image_cli("convert", str(self.source), "--to", extension, "-b", "magick")
                 self.assertEqual(result.exit_code, 0, result.output)
                 self.assertEqual(compression_tag(self.root / f"strip.{extension}"), 5)
 
@@ -525,7 +515,9 @@ class TiffLzwTests(unittest.TestCase):
 
     def test_png_source_goes_to_lzw_tiff_with_the_same_pixels(self) -> None:
         image = Image.new("RGB", (32, 32))
-        image.putdata([(x * 8 % 256, y * 8 % 256, (x + y) % 256) for y in range(32) for x in range(32)])
+        image.putdata(
+            [(x * 8 % 256, y * 8 % 256, (x + y) % 256) for y in range(32) for x in range(32)]
+        )
         source = self.root / "photo.png"
         image.save(source)
         target = self.root / "photo.tif"

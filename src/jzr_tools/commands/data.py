@@ -194,7 +194,9 @@ _FORMAT_CHOICE = click.Choice(
 
 @app.command("convert")
 @click.argument("file", required=False)
-@click.option("-f", "--from", "source", type=_FORMAT_CHOICE, help="Format of the input; needed for stdin.")
+@click.option(
+    "-f", "--from", "source", type=_FORMAT_CHOICE, help="Format of the input; needed for stdin."
+)
 @click.option(
     "-t",
     "--to",

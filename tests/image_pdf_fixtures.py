@@ -49,14 +49,18 @@ def quadrants(width: int = 96, height: int = 48) -> Image.Image:
     return image
 
 
-def solid(colour: tuple[int, ...], size: tuple[int, int] = (40, 30), mode: str = "RGB") -> Image.Image:
+def solid(
+    colour: tuple[int, ...], size: tuple[int, int] = (40, 30), mode: str = "RGB"
+) -> Image.Image:
     return Image.new(mode, size, colour)
 
 
 # ---- JPEG
 
 
-def solid_jpeg(colour: tuple[int, ...] = RED, size: tuple[int, int] = (40, 30), quality: int = 95) -> bytes:
+def solid_jpeg(
+    colour: tuple[int, ...] = RED, size: tuple[int, int] = (40, 30), quality: int = 95
+) -> bytes:
     return encode(solid(colour, size), "JPEG", quality=quality)
 
 
@@ -188,7 +192,12 @@ def too_many_pixels_png(width: int = 14000, height: int = 14000) -> bytes:
     """A valid, tiny file that claims about 196 million pixels (past Pillow's limit)."""
 
     def chunk(kind: bytes, payload: bytes) -> bytes:
-        return struct.pack(">I", len(payload)) + kind + payload + struct.pack(">I", zlib.crc32(kind + payload))
+        return (
+            struct.pack(">I", len(payload))
+            + kind
+            + payload
+            + struct.pack(">I", zlib.crc32(kind + payload))
+        )
 
     row = b"\x00" + bytes((width + 7) // 8)
     compressor = zlib.compressobj(9)

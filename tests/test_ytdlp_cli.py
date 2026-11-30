@@ -98,9 +98,12 @@ class YtDlpCliCase(FakeYtDlpCase):
 
     def run_install(self, args: list[str], *, input: str | None = None, release=None):  # noqa: A002, ANN001, ANN201
         release = release or self.release()
-        with mock.patch(f"{MODULE}.resolve", return_value=release) as resolve, mock.patch(
-            f"{MODULE}.install", return_value=self.installed_result(release.version)
-        ) as install:
+        with (
+            mock.patch(f"{MODULE}.resolve", return_value=release) as resolve,
+            mock.patch(
+                f"{MODULE}.install", return_value=self.installed_result(release.version)
+            ) as install,
+        ):
             result = self.invoke(["ytdlp", "install", *args], input=input)
         return result, resolve, install
 
@@ -168,9 +171,10 @@ class InstallCommandTests(YtDlpCliCase):
 
     def test_a_failed_lookup_is_one_line_on_stderr_with_exit_1(self) -> None:
         text = f"could not download yt-dlp from {HOST}: connection refused. Install it yourself: winget install yt-dlp.yt-dlp"
-        with mock.patch(
-            f"{MODULE}.resolve", side_effect=self.install_module.InstallError(text)
-        ), mock.patch(f"{MODULE}.install") as install:
+        with (
+            mock.patch(f"{MODULE}.resolve", side_effect=self.install_module.InstallError(text)),
+            mock.patch(f"{MODULE}.install") as install,
+        ):
             result = self.invoke(["ytdlp", "install", "--yes"])
         self.assertEqual(result.exit_code, 1, describe(result))
         self.assertIn(text, err(result))
@@ -180,9 +184,10 @@ class InstallCommandTests(YtDlpCliCase):
 
 class StatusCommandTests(YtDlpCliCase):
     def status(self, **extra: str | None):  # noqa: ANN201
-        with mock.patch(
-            f"{MODULE}.resolve", side_effect=AssertionError("looked up a release")
-        ), mock.patch(f"{MODULE}.urlopen_fetch", side_effect=AssertionError("fetched")):
+        with (
+            mock.patch(f"{MODULE}.resolve", side_effect=AssertionError("looked up a release")),
+            mock.patch(f"{MODULE}.urlopen_fetch", side_effect=AssertionError("fetched")),
+        ):
             return self.invoke(["ytdlp", "status"], **extra)
 
     def test_shows_path_version_and_origin_of_a_jzr_ytdlp_copy(self) -> None:
@@ -205,7 +210,9 @@ class StatusCommandTests(YtDlpCliCase):
         runtimes = self.root / "runtimes"
         runtimes.mkdir()
         write_fake_program(runtimes, "bun")
-        result = self.status(PATH=path_without("deno", "node", "bun", "quickjs", "qjs", first=(runtimes,)))
+        result = self.status(
+            PATH=path_without("deno", "node", "bun", "quickjs", "qjs", first=(runtimes,))
+        )
         self.assertEqual(result.exit_code, 0, describe(result))
         self.assertIn("bun", result.stdout)
 
@@ -258,9 +265,12 @@ class UpdateOnDownloadTests(YtDlpCliCase):
     def test_a_week_old_copy_is_updated_before_the_download(self) -> None:
         self.write_copy(OLD_VERSION, checked=self.due())
         newer = self.release(NEW_VERSION)
-        with mock.patch(f"{MODULE}.resolve", return_value=newer) as resolve, mock.patch(
-            f"{MODULE}.install", return_value=self.installed_result(NEW_VERSION)
-        ) as install:
+        with (
+            mock.patch(f"{MODULE}.resolve", return_value=newer) as resolve,
+            mock.patch(
+                f"{MODULE}.install", return_value=self.installed_result(NEW_VERSION)
+            ) as install,
+        ):
             result = self.download()
         self.assertEqual(result.exit_code, 0, describe(result))
         resolve.assert_called_once()
@@ -274,9 +284,10 @@ class UpdateOnDownloadTests(YtDlpCliCase):
         failure = self.install_module.InstallError(
             f"could not download yt-dlp from {HOST}: connection refused"
         )
-        with mock.patch(f"{MODULE}.resolve", side_effect=failure), mock.patch(
-            f"{MODULE}.install"
-        ) as install:
+        with (
+            mock.patch(f"{MODULE}.resolve", side_effect=failure),
+            mock.patch(f"{MODULE}.install") as install,
+        ):
             result = self.download()
         self.assertEqual(result.exit_code, 0, describe(result))
         install.assert_not_called()
@@ -289,9 +300,10 @@ class UpdateOnDownloadTests(YtDlpCliCase):
 
     def test_a_current_copy_is_checked_but_not_reinstalled_and_the_clock_restarts(self) -> None:
         self.write_copy(OLD_VERSION, checked=self.due())
-        with mock.patch(f"{MODULE}.resolve", return_value=self.release(OLD_VERSION)) as resolve, mock.patch(
-            f"{MODULE}.install"
-        ) as install:
+        with (
+            mock.patch(f"{MODULE}.resolve", return_value=self.release(OLD_VERSION)) as resolve,
+            mock.patch(f"{MODULE}.install") as install,
+        ):
             result = self.download()
         self.assertEqual(result.exit_code, 0, describe(result))
         resolve.assert_called_once()

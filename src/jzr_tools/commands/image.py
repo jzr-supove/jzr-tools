@@ -243,9 +243,7 @@ def _convert(
 
     if sources:
         if directory is not None or recursive:
-            raise click.UsageError(
-                "--dir and --recursive only apply when no SOURCES are listed."
-            )
+            raise click.UsageError("--dir and --recursive only apply when no SOURCES are listed.")
         selected = [_resolve_source(path, source_extension) for path in sources]
         if regex is not None:
             selected = [path for path in selected if regex.search(path.name) is not None]
@@ -257,9 +255,7 @@ def _convert(
             extensions = SUPPORTED_EXTENSIONS - equivalent_extensions(target_extension)
         else:
             extensions = equivalent_extensions(source_extension)
-        selected = find_sources(
-            root, extensions=extensions, pattern=regex, recursive=recursive
-        )
+        selected = find_sources(root, extensions=extensions, pattern=regex, recursive=recursive)
 
     _run(
         selected,
@@ -337,8 +333,6 @@ def _build_pair_command(name: str, source_extension: str, target_extension: str)
 def formats() -> None:
     """Show supported extensions and the conversion engines available."""
     from importlib.metadata import version
-
-
 
     magick = detect_backends().get("magick")
     rows = [
@@ -521,9 +515,7 @@ def resize(
         written = normalize_extension(output.suffix)
         if target_extension is not None:
             if written not in equivalent_extensions(target_extension):
-                raise click.UsageError(
-                    f"--output {output} does not end in .{target_extension}."
-                )
+                raise click.UsageError(f"--output {output} does not end in .{target_extension}.")
         elif not written:
             raise click.UsageError(f"--output {output} has no extension; add one or give --to.")
         else:
@@ -531,9 +523,7 @@ def resize(
 
     if sources:
         if directory is not None or recursive:
-            raise click.UsageError(
-                "--dir and --recursive only apply when no SOURCES are listed."
-            )
+            raise click.UsageError("--dir and --recursive only apply when no SOURCES are listed.")
         selected = [_resolve_source(path, None) for path in sources]
         if regex is not None:
             selected = [path for path in selected if regex.search(path.name) is not None]
@@ -713,16 +703,16 @@ def compress(
 
     if sources:
         if directory is not None or recursive:
-            raise click.UsageError(
-                "--dir and --recursive only apply when no SOURCES are listed."
-            )
+            raise click.UsageError("--dir and --recursive only apply when no SOURCES are listed.")
         selected = [_resolve_source(path, None) for path in sources]
         if regex is not None:
             selected = [path for path in selected if regex.search(path.name) is not None]
         root = None
     else:
         root = directory if directory is not None else Path(".")
-        extensions = SUPPORTED_EXTENSIONS if target_extension is not None else compressor.COMPRESSIBLE
+        extensions = (
+            SUPPORTED_EXTENSIONS if target_extension is not None else compressor.COMPRESSIBLE
+        )
         found = find_sources(root, extensions=extensions, pattern=regex, recursive=recursive)
         # Earlier results are not compressed again.
         selected = [path for path in found if not path.stem.endswith(compressor.COMPRESSED_STEM)]
@@ -731,9 +721,7 @@ def compress(
         written = output.suffix.lstrip(".")
         if target_extension is not None:
             if normalize_extension(written) not in equivalent_extensions(target_extension):
-                raise click.UsageError(
-                    f"--output {output} does not end in .{target_extension}."
-                )
+                raise click.UsageError(f"--output {output} does not end in .{target_extension}.")
         elif written:
             own = selected[0].suffix if selected else ""
             if not (
@@ -860,9 +848,7 @@ def strip(
 
     if sources:
         if directory is not None or recursive:
-            raise click.UsageError(
-                "--dir and --recursive only apply when no SOURCES are listed."
-            )
+            raise click.UsageError("--dir and --recursive only apply when no SOURCES are listed.")
         selected = [_resolve_source(path, None) for path in sources]
         if regex is not None:
             selected = [path for path in selected if regex.search(path.name) is not None]

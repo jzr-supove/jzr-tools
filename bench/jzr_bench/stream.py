@@ -110,7 +110,12 @@ def parse_stream(lines: Iterable[str]) -> StreamMetrics:
             message = event.get("message") or {}
             message_id, usage = message.get("id"), message.get("usage")
             model = message.get("model") or (m.init or {}).get("model")
-            if isinstance(message_id, str) and message_id and isinstance(usage, dict) and isinstance(model, str):
+            if (
+                isinstance(message_id, str)
+                and message_id
+                and isinstance(usage, dict)
+                and isinstance(model, str)
+            ):
                 messages[message_id] = (model, _message_usage(usage))
             content = message.get("content") or []
             for block in content:
@@ -137,7 +142,8 @@ def parse_stream(lines: Iterable[str]) -> StreamMetrics:
             m.duration_ms = event.get("duration_ms")
             m.model_usage = event.get("modelUsage") or {}
             m.auth_failed = (
-                event.get("api_error_status") == 401 or event.get("api_error_type") == "authentication_error"
+                event.get("api_error_status") == 401
+                or event.get("api_error_type") == "authentication_error"
             )
 
     m.partial_usage = _add_up(messages)
@@ -151,7 +157,18 @@ def parse_stream(lines: Iterable[str]) -> StreamMetrics:
 _SEPARATORS = re.compile(r"\$\(|&&|\|\||[;\n|&()`]")
 _ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 # Programs that run the command given after their own options.
-_WRAPPERS = {"env", "sudo", "time", "exec", "nohup", "command", "xargs", "timeout", "nice", "stdbuf"}
+_WRAPPERS = {
+    "env",
+    "sudo",
+    "time",
+    "exec",
+    "nohup",
+    "command",
+    "xargs",
+    "timeout",
+    "nice",
+    "stdbuf",
+}
 # Package runners that take the program anywhere in their arguments (uvx --from jzr-tools jzr ...).
 _RUNNERS = {"uvx", "uv", "pipx"}
 
@@ -187,7 +204,9 @@ def mentions_jzr_command(command: str) -> bool:
             if name in _WRAPPERS:
                 i += 1
                 while i < len(words) and (
-                    words[i].startswith("-") or _ASSIGNMENT.match(words[i]) or re.fullmatch(r"[\d.]+[smhd]?", words[i])
+                    words[i].startswith("-")
+                    or _ASSIGNMENT.match(words[i])
+                    or re.fullmatch(r"[\d.]+[smhd]?", words[i])
                 ):
                     i += 1
                 continue

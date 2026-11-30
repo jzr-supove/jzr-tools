@@ -47,7 +47,9 @@ class _ProgressLine:
         from jzr_tools.core.media import format_size
 
         if total:
-            text = f"downloading {format_size(done)} of {format_size(total)} ({done * 100 // total}%)"
+            text = (
+                f"downloading {format_size(done)} of {format_size(total)} ({done * 100 // total}%)"
+            )
         else:
             text = f"downloading {format_size(done)}"
         click.echo(f"\r{text:<60}", nl=False, err=True)
@@ -94,8 +96,7 @@ def install_ffmpeg(*, assume_yes: bool, offer: bool = False) -> bool:
         if not assume_yes:
             size = format_size(release.size) if release.size is not None else "size unknown"
             question = (
-                f"Download ffmpeg {release.version} ({size}) from {source.host} "
-                f"into {destination}?"
+                f"Download ffmpeg {release.version} ({size}) from {source.host} into {destination}?"
             )
             if not click.confirm(question, default=True, err=True):
                 if not offer:

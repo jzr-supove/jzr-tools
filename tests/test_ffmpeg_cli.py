@@ -98,11 +98,18 @@ class CliTestCase(unittest.TestCase):
                 environ[key] = value
         return mock.patch.dict(os.environ, environ, clear=True)
 
-    def invoke(self, args: list[str], *, input: str | None = None, path: dict[str, str] | None = None,  # noqa: A002
-               **extra: str | None):  # noqa: ANN201
+    def invoke(
+        self,
+        args: list[str],
+        *,
+        input: str | None = None,
+        path: dict[str, str] | None = None,  # noqa: A002
+        **extra: str | None,
+    ):  # noqa: ANN201
         found = path or {}
-        with self.environment(**extra), mock.patch(
-            WHICH, side_effect=lambda name, *a, **k: found.get(Path(name).stem)
+        with (
+            self.environment(**extra),
+            mock.patch(WHICH, side_effect=lambda name, *a, **k: found.get(Path(name).stem)),
         ):
             return runner.invoke(app, args, input=input)
 
@@ -182,11 +189,12 @@ class InstallCommandTests(CliTestCase):
         ]
         for system, machine, route in cases:
             with self.subTest(system=system):
-                with mock.patch("platform.system", return_value=system), mock.patch(
-                    "platform.machine", return_value=machine
-                ), mock.patch(f"{INSTALL_MODULE}.resolve") as resolve_mock, mock.patch(
-                    f"{INSTALL_MODULE}.install"
-                ) as install_mock:
+                with (
+                    mock.patch("platform.system", return_value=system),
+                    mock.patch("platform.machine", return_value=machine),
+                    mock.patch(f"{INSTALL_MODULE}.resolve") as resolve_mock,
+                    mock.patch(f"{INSTALL_MODULE}.install") as install_mock,
+                ):
                     result = self.invoke(["ffmpeg", "install", "--yes"])
                 self.assertEqual(result.exit_code, 1, describe(result))
                 self.assertIn(route, result.output)
@@ -202,19 +210,28 @@ class InstallCommandTests(CliTestCase):
 
     def test_the_linux_hint_names_the_package_manager_of_the_distribution(self) -> None:
         cases = [
-            ("fedora", 'NAME="Fedora Linux"\nID=fedora\nVERSION_ID=44\n', "sudo dnf install ffmpeg-free"),
+            (
+                "fedora",
+                'NAME="Fedora Linux"\nID=fedora\nVERSION_ID=44\n',
+                "sudo dnf install ffmpeg-free",
+            ),
             ("rocky", 'ID="rocky"\nID_LIKE="rhel centos fedora"\n', "sudo dnf install ffmpeg-free"),
             ("ubuntu", "ID=ubuntu\nID_LIKE=debian\n", "sudo apt install ffmpeg"),
             ("arch", "ID=arch\n", "sudo pacman -S ffmpeg"),
         ]
         for name, content, route in cases:
-            for machine, why in (("i686", "no build for this machine"), ("x86_64", "download fails")):
+            for machine, why in (
+                ("i686", "no build for this machine"),
+                ("x86_64", "download fails"),
+            ):
                 with self.subTest(distro=name, case=why):
                     patches = [
                         mock.patch("platform.system", return_value="Linux"),
                         mock.patch("platform.machine", return_value=machine),
                         self.os_release(content),
-                        mock.patch(f"{INSTALL_MODULE}.urlopen_fetch", side_effect=OSError("refused")),
+                        mock.patch(
+                            f"{INSTALL_MODULE}.urlopen_fetch", side_effect=OSError("refused")
+                        ),
                         mock.patch(f"{INSTALL_MODULE}.install"),
                     ]
                     with patches[0], patches[1], patches[2], patches[3], patches[4] as install_mock:
@@ -225,10 +242,11 @@ class InstallCommandTests(CliTestCase):
                     install_mock.assert_not_called()
 
     def test_the_fedora_message_does_not_send_the_user_to_apt(self) -> None:
-        with mock.patch("platform.system", return_value="Linux"), mock.patch(
-            "platform.machine", return_value="x86_64"
-        ), self.os_release("ID=fedora\n"), mock.patch(
-            f"{INSTALL_MODULE}.urlopen_fetch", side_effect=OSError("refused")
+        with (
+            mock.patch("platform.system", return_value="Linux"),
+            mock.patch("platform.machine", return_value="x86_64"),
+            self.os_release("ID=fedora\n"),
+            mock.patch(f"{INSTALL_MODULE}.urlopen_fetch", side_effect=OSError("refused")),
         ):
             result = self.invoke(["ffmpeg", "install", "--yes"])
         self.assertEqual(result.exit_code, 1, describe(result))
@@ -237,9 +255,12 @@ class InstallCommandTests(CliTestCase):
 
     def test_a_failure_while_looking_up_the_release_is_one_line_on_stderr(self) -> None:
         text = f"could not download ffmpeg from {HOST}: connection refused. Install it yourself: winget install Gyan.FFmpeg"
-        with mock.patch(
-            f"{INSTALL_MODULE}.resolve", side_effect=self.ffmpeg_install.InstallError(text)
-        ), mock.patch(f"{INSTALL_MODULE}.pick_source", return_value=self.source):
+        with (
+            mock.patch(
+                f"{INSTALL_MODULE}.resolve", side_effect=self.ffmpeg_install.InstallError(text)
+            ),
+            mock.patch(f"{INSTALL_MODULE}.pick_source", return_value=self.source),
+        ):
             result = self.invoke(["ffmpeg", "install", "--yes"])
         self.assertEqual(result.exit_code, 1, describe(result))
         self.assertIn(text, err(result))
@@ -260,10 +281,12 @@ class InstallCommandTests(CliTestCase):
 
 class StatusCommandTests(CliTestCase):
     def status(self, **kwargs):  # noqa: ANN003, ANN201
-        with mock.patch.object(ffmpeg, "version", return_value="1.2.3"), mock.patch(
-            f"{INSTALL_MODULE}.resolve", side_effect=AssertionError("looked up a release")
-        ), mock.patch(
-            f"{INSTALL_MODULE}.urlopen_fetch", side_effect=AssertionError("fetched")
+        with (
+            mock.patch.object(ffmpeg, "version", return_value="1.2.3"),
+            mock.patch(
+                f"{INSTALL_MODULE}.resolve", side_effect=AssertionError("looked up a release")
+            ),
+            mock.patch(f"{INSTALL_MODULE}.urlopen_fetch", side_effect=AssertionError("fetched")),
         ):
             return self.invoke(["ffmpeg", "status"], **kwargs)
 
@@ -359,7 +382,9 @@ class OfferTests(CliTestCase):
         self.resolve = mock.patch(f"{INSTALL_MODULE}.resolve", return_value=self.release)
         self.pick = mock.patch(f"{INSTALL_MODULE}.pick_source", return_value=self.source)
         self.installer = mock.patch(f"{INSTALL_MODULE}.install", side_effect=self.drop_tools)
-        self.fetch = mock.patch(f"{INSTALL_MODULE}.urlopen_fetch", side_effect=AssertionError("fetched"))
+        self.fetch = mock.patch(
+            f"{INSTALL_MODULE}.urlopen_fetch", side_effect=AssertionError("fetched")
+        )
         self.resolve_mock = self.resolve.start()
         self.pick_mock = self.pick.start()
         self.install_mock = self.installer.start()
@@ -378,11 +403,20 @@ class OfferTests(CliTestCase):
         """Make the stand-in install do nothing, so the tools stay missing."""
         self.install_mock.side_effect = None
 
-    def run_info(self, group: str, *files: Path, input: str | None = None,  # noqa: A002
-                 interactive: bool = False, **extra: str | None):  # noqa: ANN201
-        with mock.patch(INTERACTIVE, return_value=interactive), mock.patch.object(
-            ffmpeg, "probe", side_effect=media.MediaError("not a readable media file")
-        ) as probe:
+    def run_info(
+        self,
+        group: str,
+        *files: Path,
+        input: str | None = None,  # noqa: A002
+        interactive: bool = False,
+        **extra: str | None,
+    ):  # noqa: ANN201
+        with (
+            mock.patch(INTERACTIVE, return_value=interactive),
+            mock.patch.object(
+                ffmpeg, "probe", side_effect=media.MediaError("not a readable media file")
+            ) as probe,
+        ):
             result = self.invoke([group, "info", *map(str, files)], input=input, **extra)
         return result, probe
 
@@ -452,9 +486,12 @@ class OfferTests(CliTestCase):
     def run_convert(self, *, input: str | None = None, interactive: bool = False):  # noqa: A002, ANN201
         song = self.root / "song.wav"
         song.write_bytes(b"not really media")
-        with mock.patch(INTERACTIVE, return_value=interactive), mock.patch.object(
-            ffmpeg, "probe", side_effect=media.MediaError("not a readable media file")
-        ) as probe:
+        with (
+            mock.patch(INTERACTIVE, return_value=interactive),
+            mock.patch.object(
+                ffmpeg, "probe", side_effect=media.MediaError("not a readable media file")
+            ) as probe,
+        ):
             result = self.invoke(["audio", "convert", str(song), "--to", "mp3"], input=input)
         return result, probe, song
 
@@ -488,8 +525,11 @@ class OfferTests(CliTestCase):
                 self.resolve_mock.assert_not_called()
 
     def test_ffprobe_on_path_means_no_question(self) -> None:
-        with mock.patch(INTERACTIVE, return_value=True), mock.patch.object(
-            ffmpeg, "probe", side_effect=media.MediaError("not a readable media file")
+        with (
+            mock.patch(INTERACTIVE, return_value=True),
+            mock.patch.object(
+                ffmpeg, "probe", side_effect=media.MediaError("not a readable media file")
+            ),
         ):
             result = self.invoke(
                 ["video", "info", str(self.clip)], input="y\n", path={"ffprobe": "C:/bin/ffprobe"}

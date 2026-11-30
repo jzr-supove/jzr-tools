@@ -107,7 +107,9 @@ class AddPlaceholderTests(PlaceholderTestCase):
         result = self.jzr("bind", "add", "--force", "t", "echo", "{1}")
 
         self.assertEqual(result.exit_code, 0, result.stderr)
-        self.assertEqual(result.stdout.strip(), f"Replaced t: {shown(['echo', '{1}'])} (takes 1 argument)")
+        self.assertEqual(
+            result.stdout.strip(), f"Replaced t: {shown(['echo', '{1}'])} (takes 1 argument)"
+        )
 
     def test_commands_without_placeholders_get_no_suffix(self) -> None:
         cases = [
@@ -382,13 +384,16 @@ class HandEditedFileTests(PlaceholderTestCase):
         gap, fake = self.run_with_mock("gap", "a", "b")
         self.assertEqual(gap.exit_code, 1, gap.stderr)
         self.assertTrue(
-            gap.stderr.startswith("gap: {2} is used but {1} is not; number the arguments from {1}."),
+            gap.stderr.startswith(
+                "gap: {2} is used but {1} is not; number the arguments from {1}."
+            ),
             gap.stderr,
         )
         zero, _ = self.run_with_mock("zero", "a")
         self.assertEqual(zero.exit_code, 1, zero.stderr)
         self.assertTrue(
-            zero.stderr.startswith("zero: {0} is not a placeholder; they start at {1}."), zero.stderr
+            zero.stderr.startswith("zero: {0} is not a placeholder; they start at {1}."),
+            zero.stderr,
         )
         fake.assert_not_called()
 

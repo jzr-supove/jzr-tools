@@ -99,7 +99,9 @@ class ResultLineTests(FakeYtDlpCase):
     def test_output_text_is_decoded_as_utf_8_with_windows_line_endings(self) -> None:
         # The stand-in prints with the platform's line ending; a path with
         # non-ASCII text must come back whole on the result line.
-        result = self.invoke(["download", "https://example.test/watch?v=видео", "--outdir", str(self.out)])
+        result = self.invoke(
+            ["download", "https://example.test/watch?v=видео", "--outdir", str(self.out)]
+        )
         self.assertEqual(result.exit_code, 0, describe(result))
         self.assertTrue((self.out / "Clip видео [видео].mp4").is_file())
         lines = result_lines(result)
@@ -273,11 +275,24 @@ class UsageErrorTests(FakeYtDlpCase):
     def test_an_unknown_format_lists_the_known_ones(self) -> None:
         self.assert_usage_error(
             [URL, "--to", "avi", "--outdir", str(self.out)],
-            "avi", "mp4", "mov", "mkv", "webm", "mp3", "m4a", "opus", "ogg", "flac", "wav", "gif",
+            "avi",
+            "mp4",
+            "mov",
+            "mkv",
+            "webm",
+            "mp3",
+            "m4a",
+            "opus",
+            "ogg",
+            "flac",
+            "wav",
+            "gif",
         )
 
     def test_width_and_fps_need_gif(self) -> None:
-        self.assert_usage_error([URL, "--width", "320", "--outdir", str(self.out)], "--width", "gif")
+        self.assert_usage_error(
+            [URL, "--width", "320", "--outdir", str(self.out)], "--width", "gif"
+        )
         self.assert_usage_error([URL, "--fps", "5", "--outdir", str(self.out)], "--fps", "gif")
         self.assert_usage_error(
             [URL, "--fps", "5", "--to", "mp4", "--outdir", str(self.out)], "--fps", "gif"
@@ -396,7 +411,9 @@ class DryRunTests(FakeYtDlpCase):
         self.assertTrue(lines[1].endswith(shlex.quote(OTHER_URL)))
 
     def test_dry_run_for_gif_says_jzr_makes_the_gif_afterwards(self) -> None:
-        result = self.invoke(["download", URL, "--to", "gif", "--outdir", str(self.out), "--dry-run"])
+        result = self.invoke(
+            ["download", URL, "--to", "gif", "--outdir", str(self.out), "--dry-run"]
+        )
         self.assertEqual(result.exit_code, 0, describe(result))
         self.assertIn("then: jzr makes the GIF from the download", result.stdout)
         self.assertEqual(self.downloads(), [])
@@ -404,10 +421,13 @@ class DryRunTests(FakeYtDlpCase):
     def test_dry_run_neither_uses_the_network_nor_looks_for_updates(self) -> None:
         from jzr_tools.core import ytdlp_install
 
-        with mock.patch.object(
-            ytdlp_install, "resolve", side_effect=AssertionError("looked up a release")
-        ) as resolve, mock.patch.object(
-            ytdlp_install, "urlopen_fetch", side_effect=AssertionError("fetched")
+        with (
+            mock.patch.object(
+                ytdlp_install, "resolve", side_effect=AssertionError("looked up a release")
+            ) as resolve,
+            mock.patch.object(
+                ytdlp_install, "urlopen_fetch", side_effect=AssertionError("fetched")
+            ),
         ):
             result = self.invoke(["download", URL, "--dry-run"])
         self.assertEqual(result.exit_code, 0, describe(result))
@@ -491,12 +511,14 @@ class NoUpdateCheckTests(FakeYtDlpCase):
     def test_a_copy_from_jzr_ytdlp_is_never_looked_up_or_updated(self) -> None:
         from jzr_tools.core import ytdlp_install
 
-        with mock.patch.object(
-            ytdlp_install, "resolve", side_effect=AssertionError("looked up a release")
-        ) as resolve, mock.patch.object(
-            ytdlp_install, "install", side_effect=AssertionError("installed")
-        ), mock.patch.object(
-            ytdlp_install, "urlopen_fetch", side_effect=AssertionError("fetched")
+        with (
+            mock.patch.object(
+                ytdlp_install, "resolve", side_effect=AssertionError("looked up a release")
+            ) as resolve,
+            mock.patch.object(ytdlp_install, "install", side_effect=AssertionError("installed")),
+            mock.patch.object(
+                ytdlp_install, "urlopen_fetch", side_effect=AssertionError("fetched")
+            ),
         ):
             result = self.invoke(["download", URL, "--outdir", str(self.out)])
         self.assertEqual(result.exit_code, 0, describe(result))
@@ -527,7 +549,18 @@ class GifRouteTests(FakeYtDlpCase):
 
     def test_gif_downloads_a_video_then_leaves_only_the_gif(self) -> None:
         result = self.invoke(
-            ["download", URL, "--to", "gif", "--width", "32", "--fps", "5", "--outdir", str(self.out)],
+            [
+                "download",
+                URL,
+                "--to",
+                "gif",
+                "--width",
+                "32",
+                "--fps",
+                "5",
+                "--outdir",
+                str(self.out),
+            ],
             **self.real,
         )
         self.assertEqual(result.exit_code, 0, describe(result))
@@ -557,7 +590,9 @@ class GifRouteTests(FakeYtDlpCase):
         self.out.mkdir(parents=True)
         target = self.out / "Clip abc123 [abc123].gif"
         target.write_bytes(b"old gif")
-        skipped = self.invoke(["download", URL, "--to", "gif", "--outdir", str(self.out)], **self.real)
+        skipped = self.invoke(
+            ["download", URL, "--to", "gif", "--outdir", str(self.out)], **self.real
+        )
         self.assertEqual(skipped.exit_code, 0, describe(skipped))
         self.assertIn("exists (use --overwrite)", err(skipped))
         self.assertEqual(target.read_bytes(), b"old gif")

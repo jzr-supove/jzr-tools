@@ -80,7 +80,10 @@ def _cell_problem(cell: object, value: object) -> tuple[str, str] | None:
         return "date", f"{value!r} does not start with the cell's date {want}"
     if _is_number(cell):
         if not _is_number(value):
-            return "type", f"{value!r} is {type(value).__name__ if value is not None else 'null'}, not a JSON number"
+            return (
+                "type",
+                f"{value!r} is {type(value).__name__ if value is not None else 'null'}, not a JSON number",
+            )
         if abs(float(value) - float(cell)) > TOLERANCE:  # type: ignore[arg-type]
             return "value", f"{value!r}, the cell holds {cell!r}"
         return None
@@ -89,13 +92,19 @@ def _cell_problem(cell: object, value: object) -> tuple[str, str] | None:
     return None
 
 
-def _check_sheet(name: str, header: list[str], rows: list[list[object]], records: object) -> list[str]:
+def _check_sheet(
+    name: str, header: list[str], rows: list[list[object]], records: object
+) -> list[str]:
     if not isinstance(records, list):
-        return [f"the key {name} holds {type(records).__name__}, not a list of the sheet's rows as objects"]
+        return [
+            f"the key {name} holds {type(records).__name__}, not a list of the sheet's rows as objects"
+        ]
     problems = []
     if len(records) != len(rows):
         problems.append(f"{name} has {len(records)} rows, the sheet has {len(rows)} data rows")
-    not_objects = [number for number, record in enumerate(records, 1) if not isinstance(record, dict)]
+    not_objects = [
+        number for number, record in enumerate(records, 1) if not isinstance(record, dict)
+    ]
     if not_objects:
         problems.append(
             f"{len(not_objects)} rows of {name} are not objects keyed by the header row, first: row {not_objects[0]}"

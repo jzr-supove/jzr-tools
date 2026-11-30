@@ -42,7 +42,9 @@ def context(
     command: click.Command, name: str, parent: click.Context | None, **extra: object
 ) -> click.Context:
     """A context as Click makes one when the command is run."""
-    return click.Context(command, info_name=name, parent=parent, **{**command.context_settings, **extra})
+    return click.Context(
+        command, info_name=name, parent=parent, **{**command.context_settings, **extra}
+    )
 
 
 def _walk(group: click.Group, ctx: click.Context, names: tuple[str, ...]) -> Iterator[Entry]:

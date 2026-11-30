@@ -85,7 +85,12 @@ class ExpansionDecisionTests(unittest.TestCase):
         return self.cli.should_expand_windows_args(list(argv))
 
     def test_bind_commands_are_not_expanded(self) -> None:
-        for argv in (["bind"], ["bind", "add", "x", "$HOME"], ["bind", "run", "x", "%PATH%"], ["bind", "list"]):
+        for argv in (
+            ["bind"],
+            ["bind", "add", "x", "$HOME"],
+            ["bind", "run", "x", "%PATH%"],
+            ["bind", "list"],
+        ):
             with self.subTest(argv=argv):
                 self.assertIs(self.decide(*argv), False)
 
@@ -97,8 +102,12 @@ class ExpansionDecisionTests(unittest.TestCase):
     def test_other_commands_keep_the_expansion(self) -> None:
         self.bind(tunnel=["ngrok", "http"])
         for argv in (
-            ["text", "x"], ["image", "convert", "*.png"], ["port", "kill", "8080"],
-            ["host", "procs"], ["killport", "8080"], ["version"],
+            ["text", "x"],
+            ["image", "convert", "*.png"],
+            ["port", "kill", "8080"],
+            ["host", "procs"],
+            ["killport", "8080"],
+            ["version"],
         ):
             with self.subTest(argv=argv):
                 self.assertIs(self.decide(*argv), True)
@@ -128,11 +137,17 @@ class ExpansionDecisionTests(unittest.TestCase):
 
     def test_main_hands_the_decision_to_click(self) -> None:
         self.bind(tunnel=["ngrok"])
-        cases = {("bind", "add", "x", "$HOME"): False, ("tunnel", "*.py"): False, ("text", "*.py"): True}
+        cases = {
+            ("bind", "add", "x", "$HOME"): False,
+            ("tunnel", "*.py"): False,
+            ("text", "*.py"): True,
+        }
         for argv, expected in cases.items():
             with self.subTest(argv=argv):
-                with mock.patch.object(self.cli, "app") as app, \
-                     mock.patch.object(sys, "argv", ["jzr", *argv]):
+                with (
+                    mock.patch.object(self.cli, "app") as app,
+                    mock.patch.object(sys, "argv", ["jzr", *argv]),
+                ):
                     self.cli.main()
 
                 app.assert_called_once()
@@ -142,7 +157,17 @@ class ExpansionDecisionTests(unittest.TestCase):
 class RealExpansionTests(bind_tests.BindTestCase):
     """Real ``python -m jzr_tools`` processes; the words reach the program as typed."""
 
-    WORDS = ["$JZR_TEST_VALUE", "$HOME", "%JZR_TEST_VALUE%", "%PATH%", "~", "~/sub", "*.py", "?.py", "two words"]
+    WORDS = [
+        "$JZR_TEST_VALUE",
+        "$HOME",
+        "%JZR_TEST_VALUE%",
+        "%PATH%",
+        "~",
+        "~/sub",
+        "*.py",
+        "?.py",
+        "two words",
+    ]
 
     def env(self) -> dict[str, str]:
         env = self.subprocess_env()
@@ -154,7 +179,12 @@ class RealExpansionTests(bind_tests.BindTestCase):
         # The tests folder holds *.py files, so a glob would find something.
         return subprocess.run(
             [sys.executable, "-m", "jzr_tools", *args],
-            cwd=TESTS_DIR, env=self.env(), capture_output=True, text=True, encoding="utf-8", check=False,
+            cwd=TESTS_DIR,
+            env=self.env(),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
         )
 
     def test_extra_arguments_of_a_binding_are_passed_verbatim(self) -> None:
@@ -190,7 +220,9 @@ class RealExpansionTests(bind_tests.BindTestCase):
 # .cmd / .bat programs: the exact command line (subprocess faked)
 # --------------------------------------------------------------------------
 
-CMD_LINE = re.compile(r'^(?P<shell>"?[^"]*cmd(?:\.exe)?"?) /d /s /c "(?P<inner>.*)"$', re.DOTALL | re.IGNORECASE)
+CMD_LINE = re.compile(
+    r'^(?P<shell>"?[^"]*cmd(?:\.exe)?"?) /d /s /c "(?P<inner>.*)"$', re.DOTALL | re.IGNORECASE
+)
 
 
 class FakePopen:
@@ -211,9 +243,11 @@ class BatchCommandLineTests(unittest.TestCase):
     def run_batch(self, arguments, program=PROGRAM, windows=True):
         b = bindings()
         calls: list = []
-        with fake_windows(windows), \
-             mock.patch.object(b.shutil, "which", return_value=program), \
-             mock.patch.object(b.subprocess, "Popen", side_effect=FakePopen(calls)):
+        with (
+            fake_windows(windows),
+            mock.patch.object(b.shutil, "which", return_value=program),
+            mock.patch.object(b.subprocess, "Popen", side_effect=FakePopen(calls)),
+        ):
             code = b.run(arguments)
         return code, calls
 
@@ -227,7 +261,9 @@ class BatchCommandLineTests(unittest.TestCase):
         return match
 
     def test_run_through_cmd_with_every_argument_double_quoted(self) -> None:
-        match = self.command_line(["prog", "a", "two words", "x&y", "p|q", "<", ">", "c^d", "(e)", ""])
+        match = self.command_line(
+            ["prog", "a", "two words", "x&y", "p|q", "<", ">", "c^d", "(e)", ""]
+        )
 
         self.assertEqual(
             match["inner"],
@@ -251,15 +287,21 @@ class BatchCommandLineTests(unittest.TestCase):
     def test_extension_is_matched_without_regard_to_case(self) -> None:
         for program in ("C:\\t\\a.CMD", "C:\\t\\a.Bat", "C:\\t\\a.bat"):
             with self.subTest(program=program):
-                self.assertTrue(self.command_line(["a", "x"], program=program)["inner"].startswith('"' + program))
+                self.assertTrue(
+                    self.command_line(["a", "x"], program=program)["inner"].startswith(
+                        '"' + program
+                    )
+                )
 
     def test_the_exit_code_of_the_batch_file_is_returned(self) -> None:
         b = bindings()
         process = mock.MagicMock()
         process.wait.return_value = 7
-        with fake_windows(True), \
-             mock.patch.object(b.shutil, "which", return_value=self.PROGRAM), \
-             mock.patch.object(b.subprocess, "Popen", return_value=process):
+        with (
+            fake_windows(True),
+            mock.patch.object(b.shutil, "which", return_value=self.PROGRAM),
+            mock.patch.object(b.subprocess, "Popen", return_value=process),
+        ):
             self.assertEqual(b.run(["prog"]), 7)
 
     def test_an_executable_is_started_directly_without_cmd(self) -> None:
@@ -275,9 +317,11 @@ class BatchCommandLineTests(unittest.TestCase):
     def refused(self, arguments, program=PROGRAM):
         b = bindings()
         calls: list = []
-        with fake_windows(True), \
-             mock.patch.object(b.shutil, "which", return_value=program), \
-             mock.patch.object(b.subprocess, "Popen", side_effect=FakePopen(calls)):
+        with (
+            fake_windows(True),
+            mock.patch.object(b.shutil, "which", return_value=program),
+            mock.patch.object(b.subprocess, "Popen", side_effect=FakePopen(calls)),
+        ):
             with self.assertRaises(b.BindingError) as caught:
                 b.run(arguments)
         self.assertEqual(calls, [], "the program must not be started")
@@ -301,9 +345,11 @@ class BatchCommandLineTests(unittest.TestCase):
     def test_the_same_characters_are_fine_for_an_executable(self) -> None:
         b = bindings()
         calls: list = []
-        with fake_windows(True), \
-             mock.patch.object(b.shutil, "which", return_value="C:\\tools\\prog.exe"), \
-             mock.patch.object(b.subprocess, "Popen", side_effect=FakePopen(calls)):
+        with (
+            fake_windows(True),
+            mock.patch.object(b.shutil, "which", return_value="C:\\tools\\prog.exe"),
+            mock.patch.object(b.subprocess, "Popen", side_effect=FakePopen(calls)),
+        ):
             b.run(["prog", "50%", 'say "hi"', "wow!"])
 
         self.assertEqual(calls[0][0][0], ["C:\\tools\\prog.exe", "50%", 'say "hi"', "wow!"])
@@ -319,9 +365,11 @@ class RefusalThroughTheCommandTests(bind_tests.BindTestCase):
         b = bindings()
         self.write_file({"show": ["prog"]})
         calls: list = []
-        with fake_windows(True), \
-             mock.patch.object(b.shutil, "which", return_value="C:\\tools\\prog.cmd"), \
-             mock.patch.object(b.subprocess, "Popen", side_effect=FakePopen(calls)):
+        with (
+            fake_windows(True),
+            mock.patch.object(b.shutil, "which", return_value="C:\\tools\\prog.cmd"),
+            mock.patch.object(b.subprocess, "Popen", side_effect=FakePopen(calls)),
+        ):
             result = self.jzr("show", "50%")
 
         self.assertEqual(result.exit_code, 1, result.output)
@@ -335,9 +383,11 @@ class RefusalThroughTheCommandTests(bind_tests.BindTestCase):
         b = bindings()
         self.write_file({"show": ["prog"]})
         calls: list = []
-        with fake_windows(True), \
-             mock.patch.object(b.shutil, "which", return_value="C:\\tools\\prog.cmd"), \
-             mock.patch.object(b.subprocess, "Popen", side_effect=FakePopen(calls)):
+        with (
+            fake_windows(True),
+            mock.patch.object(b.shutil, "which", return_value="C:\\tools\\prog.cmd"),
+            mock.patch.object(b.subprocess, "Popen", side_effect=FakePopen(calls)),
+        ):
             result = self.jzr("bind", "run", "show", 'a"b')
 
         self.assertEqual(result.exit_code, 1, result.output)
@@ -363,7 +413,9 @@ class RealBatchTests(bind_tests.BindTestCase):
 
     def make_script(self, suffix: str) -> Path:
         script = self.dir / f"echo-args{suffix}"
-        script.write_text(f'@echo off\r\n"{sys.executable}" "%~dp0printer.py" %*\r\n', encoding="utf-8")
+        script.write_text(
+            f'@echo off\r\n"{sys.executable}" "%~dp0printer.py" %*\r\n', encoding="utf-8"
+        )
         return script
 
     def jzr_process(self, *args: str, input: str | None = None) -> subprocess.CompletedProcess:
@@ -371,15 +423,31 @@ class RealBatchTests(bind_tests.BindTestCase):
         # the arguments would create or read files in the working directory.
         return subprocess.run(
             [sys.executable, "-m", "jzr_tools", *args],
-            cwd=self.dir, env=self.subprocess_env(), input=input,
-            capture_output=True, text=True, encoding="utf-8", check=False,
+            cwd=self.dir,
+            env=self.subprocess_env(),
+            input=input,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
         )
 
     def bind(self, script: Path, *stored: str) -> None:
         added = self.jzr_process("bind", "add", "--force", "batch", str(script), *stored)
         self.assertEqual(added.returncode, 0, added.stderr)
 
-    AWKWARD = ["a&b", "c|d", "e<f", "g>h", "i^j", "two  words", "(paren)", "--flag", "back\\slash", "k&echo pwned"]
+    AWKWARD = [
+        "a&b",
+        "c|d",
+        "e<f",
+        "g>h",
+        "i^j",
+        "two  words",
+        "(paren)",
+        "--flag",
+        "back\\slash",
+        "k&echo pwned",
+    ]
 
     def test_special_characters_reach_the_program_literally(self) -> None:
         for suffix in (".cmd", ".bat"):
@@ -453,12 +521,16 @@ TRICKY = [
 class WindowsDescribeTests(unittest.TestCase):
     def test_a_word_with_a_space_is_double_quoted(self) -> None:
         with fake_windows(True):
-            self.assertEqual(bindings().describe(["echo", "hello world", "x y"]), 'echo "hello world" "x y"')
+            self.assertEqual(
+                bindings().describe(["echo", "hello world", "x y"]), 'echo "hello world" "x y"'
+            )
 
     def test_plain_words_are_not_decorated(self) -> None:
         with fake_windows(True):
-            self.assertEqual(bindings().describe(["ngrok", "http", "5173", "--url", "https://x.dev"]),
-                             "ngrok http 5173 --url https://x.dev")
+            self.assertEqual(
+                bindings().describe(["ngrok", "http", "5173", "--url", "https://x.dev"]),
+                "ngrok http 5173 --url https://x.dev",
+            )
 
     def test_an_empty_word_is_written_as_two_quotes(self) -> None:
         with fake_windows(True):
@@ -494,7 +566,10 @@ class WindowsSplitTests(unittest.TestCase):
         )
 
     def test_double_quotes_group_words(self) -> None:
-        self.assertEqual(self.split('git commit -m "two words" "and more"'), ["git", "commit", "-m", "two words", "and more"])
+        self.assertEqual(
+            self.split('git commit -m "two words" "and more"'),
+            ["git", "commit", "-m", "two words", "and more"],
+        )
 
     def test_backslashes_in_paths_are_kept(self) -> None:
         self.assertEqual(
@@ -535,7 +610,9 @@ class WindowsBindLinesTests(bind_tests.BindTestCase):
             listed = self.jzr("bind", "list")
 
         self.assertEqual(added.exit_code, 0, added.stderr)
-        self.assertEqual(added.stdout.splitlines()[0], 'Bound greet: echo "hello world" "C:\\a b\\\\"')
+        self.assertEqual(
+            added.stdout.splitlines()[0], 'Bound greet: echo "hello world" "C:\\a b\\\\"'
+        )
         self.assertEqual(listed.stdout.strip(), 'greet  echo "hello world" "C:\\a b\\\\"')
 
     def test_the_line_printed_by_add_reads_back_to_the_stored_words(self) -> None:

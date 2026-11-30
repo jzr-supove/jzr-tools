@@ -161,7 +161,9 @@ class RunnerCase(unittest.TestCase):
         return (self.rec / name).read_text()
 
     def child_env(self) -> dict[str, str]:
-        return dict(line.split("=", 1) for line in self.recorded("env.txt").splitlines() if "=" in line)
+        return dict(
+            line.split("=", 1) for line in self.recorded("env.txt").splitlines() if "=" in line
+        )
 
 
 class SuccessfulRunTest(RunnerCase):
@@ -207,7 +209,9 @@ class SuccessfulRunTest(RunnerCase):
     def test_transcript_is_the_raw_stdout(self) -> None:
         events = self.good_events()
         self.run_it(self.printing_claude(*events))
-        written = [json.loads(line) for line in self.transcript.read_text().splitlines() if line.strip()]
+        written = [
+            json.loads(line) for line in self.transcript.read_text().splitlines() if line.strip()
+        ]
         self.assertEqual(written, events)
 
     def test_the_check_runs_once_with_work_dir_fixture_dir_and_final_text(self) -> None:
@@ -219,13 +223,17 @@ class SuccessfulRunTest(RunnerCase):
         self.assertEqual(text, "all done")
 
     def test_real_hello_task_end_to_end(self) -> None:
-        record, _ = self.run_it(self.printing_claude(*self.good_events(text="ok")), task=get_task("hello"))
+        record, _ = self.run_it(
+            self.printing_claude(*self.good_events(text="ok")), task=get_task("hello")
+        )
         self.assertEqual(record["task"], "hello")
         self.assertIs(record["passed"], True)
         self.assertIs(record["isolation_ok"], True)
 
     def test_failing_check_gives_passed_false_but_isolation_ok(self) -> None:
-        record, _ = self.run_it(self.printing_claude(*self.good_events()), task=self.task(passes=False))
+        record, _ = self.run_it(
+            self.printing_claude(*self.good_events()), task=self.task(passes=False)
+        )
         self.assertIs(record["passed"], False)
         self.assertIs(record["isolation_ok"], True)
         self.assertIs(record["timed_out"], False)
@@ -243,7 +251,9 @@ class SuccessfulRunTest(RunnerCase):
     def test_cli_use_is_detected_from_bash_commands(self) -> None:
         events = [
             fx.init_for_arm("skill"),
-            fx.assistant_event(fx.tool_use("Skill", skill="jzr-media"), fx.bash("jzr video gif clip.mp4")),
+            fx.assistant_event(
+                fx.tool_use("Skill", skill="jzr-media"), fx.bash("jzr video gif clip.mp4")
+            ),
             fx.result_event(),
         ]
         record, _ = self.run_it(self.printing_claude(*events), arm="skill")
@@ -300,10 +310,15 @@ class SuccessfulRunTest(RunnerCase):
         init = fx.init_event(skills=[*fx.JZR_SKILLS[:3], *fx.OTHER_SKILLS])
         record, _ = self.run_it(self.printing_claude(init, fx.result_event()), arm="skill")
         self.assertIs(record["isolation_ok"], False)
-        self.assertTrue(any(fx.JZR_SKILLS[3] in p for p in record["isolation_problems"]), record["isolation_problems"])
+        self.assertTrue(
+            any(fx.JZR_SKILLS[3] in p for p in record["isolation_problems"]),
+            record["isolation_problems"],
+        )
 
     def test_skill_arm_run_with_the_baseline_init_fails_isolation(self) -> None:
-        record, _ = self.run_it(self.printing_claude(fx.init_for_arm("baseline"), fx.result_event()), arm="skill")
+        record, _ = self.run_it(
+            self.printing_claude(fx.init_for_arm("baseline"), fx.result_event()), arm="skill"
+        )
         self.assertIs(record["isolation_ok"], False)
 
     def test_a_baseline_run_that_sees_one_of_the_four_skills_fails_isolation(self) -> None:
@@ -377,7 +392,9 @@ class ChildProcessContractTest(RunnerCase):
         for key, value in setup.env.items():
             self.assertEqual(env[key], value, key)
 
-    @unittest.skipUnless(Path("/proc/self/fd/0").exists(), "needs /proc to inspect the child's stdin")
+    @unittest.skipUnless(
+        Path("/proc/self/fd/0").exists(), "needs /proc to inspect the child's stdin"
+    )
     def test_stdin_is_dev_null(self) -> None:
         self.run_recording()
         self.assertEqual(self.recorded("stdin_target.txt").strip(), os.devnull)
@@ -471,7 +488,9 @@ class TimeoutTest(RunnerCase):
                 if not process_alive(sleeper):
                     break
                 time.sleep(0.1)
-            self.assertFalse(process_alive(sleeper), "a grandchild of the agent survived the timeout")
+            self.assertFalse(
+                process_alive(sleeper), "a grandchild of the agent survived the timeout"
+            )
         finally:
             if pidfile.exists():
                 try:
@@ -482,10 +501,12 @@ class TimeoutTest(RunnerCase):
 
 def needs_the_real_source(cls: type) -> type:
     """run_all uses the repo's own jzr executable; skip where it is missing or a jzr is on the system PATH."""
-    cls = unittest.skipIf(find_jzr_on(SYSTEM_PATH) is not None, "a jzr executable is on the system PATH")(cls)
-    return unittest.skipUnless(os.access(REPO / ".venv" / "bin" / "jzr", os.X_OK), "needs the repo's .venv/bin/jzr")(
-        cls
-    )
+    cls = unittest.skipIf(
+        find_jzr_on(SYSTEM_PATH) is not None, "a jzr executable is on the system PATH"
+    )(cls)
+    return unittest.skipUnless(
+        os.access(REPO / ".venv" / "bin" / "jzr", os.X_OK), "needs the repo's .venv/bin/jzr"
+    )(cls)
 
 
 class RunAllCase(RunnerCase):
@@ -611,7 +632,11 @@ class RunAllCase(RunnerCase):
         return [call for call in self.bwrap_calls() if "--" in call and "--chdir" in call]
 
     def records(self, out: Path) -> list[dict[str, Any]]:
-        return [json.loads(line) for line in (out / "runs.jsonl").read_text().splitlines() if line.strip()]
+        return [
+            json.loads(line)
+            for line in (out / "runs.jsonl").read_text().splitlines()
+            if line.strip()
+        ]
 
     def meta(self, out: Path) -> dict[str, Any]:
         return json.loads((out / "meta.json").read_text())
@@ -688,7 +713,8 @@ class RunAllSkillsTest(RunAllCase):
         for name in fx.JZR_SKILLS:
             with self.subTest(name=name):
                 self.assertEqual(
-                    (self.rec / "copied" / name / "SKILL.md").read_text(), (packaged / name / "SKILL.md").read_text()
+                    (self.rec / "copied" / name / "SKILL.md").read_text(),
+                    (packaged / name / "SKILL.md").read_text(),
                 )
 
     def test_no_split_skills_folder_is_written_into_the_results_folder(self) -> None:
@@ -698,7 +724,9 @@ class RunAllSkillsTest(RunAllCase):
                 code, output, out = self.run_all_with("--arms", arm, claude=self.good_claude(arm))
                 self.assertEqual(code, 0, output)
                 self.assertFalse((out / "split-skills").exists())
-                self.assertEqual({p.name for p in out.iterdir()} & {"split-skills", "skills"}, set())
+                self.assertEqual(
+                    {p.name for p in out.iterdir()} & {"split-skills", "skills"}, set()
+                )
 
     def test_split_is_rejected_with_exit_2_before_anything_runs(self) -> None:
         for arms in ("split", "baseline,skill,split"):
@@ -707,7 +735,9 @@ class RunAllSkillsTest(RunAllCase):
                 code, output, out = self.run_all_with("--arms", arms, claude=self.good_claude())
                 self.assertEqual(code, 2, output)
                 self.assertIn("arms must be some of baseline, skill, mcp", output)
-                self.assertFalse((self.rec / "env.txt").exists(), "claude must not have been started")
+                self.assertFalse(
+                    (self.rec / "env.txt").exists(), "claude must not have been started"
+                )
                 self.assertFalse(out.exists(), "no results folder for a rejected command line")
 
     def test_split_is_rejected_for_a_dry_run_too(self) -> None:
@@ -723,7 +753,9 @@ class RunAllSkillsTest(RunAllCase):
         self.assertNotIn("--mcp-config", output)
 
     def test_dry_run_of_two_arms_plans_two_runs(self) -> None:
-        code, output, _ = self.run_all_with("--arms", "baseline,skill", "--dry-run", claude="/bin/true")
+        code, output, _ = self.run_all_with(
+            "--arms", "baseline,skill", "--dry-run", claude="/bin/true"
+        )
         self.assertEqual(code, 0, output)
         self.assertIn("2 runs", output)
         self.assertNotIn("-split", output)
@@ -753,7 +785,8 @@ class CliOptionTest(unittest.TestCase):
             ["run", "--shared-tmp", "--keep-sandboxes", "--sandbox-dir", "/x", "--dry-run"]
         )
         self.assertEqual(
-            (args.shared_tmp, args.keep_sandboxes, args.sandbox_dir, args.dry_run), (True, True, "/x", True)
+            (args.shared_tmp, args.keep_sandboxes, args.sandbox_dir, args.dry_run),
+            (True, True, "/x", True),
         )
 
 
@@ -776,7 +809,8 @@ class DefaultSandboxParentTest(unittest.TestCase):
         self.system_temp.mkdir()
 
     @unittest.skipUnless(
-        os.path.isdir("/var/tmp") and os.access("/var/tmp", os.W_OK), "/var/tmp is not a writable folder here"
+        os.path.isdir("/var/tmp") and os.access("/var/tmp", os.W_OK),
+        "/var/tmp is not a writable folder here",
     )
     def test_var_tmp_when_it_is_a_writable_folder(self) -> None:
         with mock.patch("tempfile.gettempdir", return_value=str(self.system_temp)):
@@ -797,7 +831,10 @@ class DefaultSandboxParentTest(unittest.TestCase):
         with (
             mock.patch("tempfile.gettempdir", return_value=str(self.system_temp)),
             mock.patch("os.path.isdir", refuse_var_tmp(os.path.isdir)),
-            mock.patch("pathlib.Path.is_dir", lambda self, **kw: str(self) != "/var/tmp" and os.path.isdir(self)),
+            mock.patch(
+                "pathlib.Path.is_dir",
+                lambda self, **kw: str(self) != "/var/tmp" and os.path.isdir(self),
+            ),
             mock.patch("os.access", refuse_var_tmp(os.access)),
         ):
             parent = runner_module.default_sandbox_parent()
@@ -814,7 +851,12 @@ class PrivateTmpRunAllTest(RunAllCase):
     def run_private(self, *argv: str, arms: str = "baseline") -> tuple[int, str, Path]:
         folder = self.fake_bwrap_folder()
         return self.run_all_with(
-            "--arms", arms, "--keep-sandboxes", *argv, claude=self.good_claude(), path=self.path_with(folder)
+            "--arms",
+            arms,
+            "--keep-sandboxes",
+            *argv,
+            claude=self.good_claude(),
+            path=self.path_with(folder),
         )
 
     # -- on by default -------------------------------------------------------------------------
@@ -826,7 +868,9 @@ class PrivateTmpRunAllTest(RunAllCase):
         [command] = self.bwrap_commands()
         [record] = self.records(out)
         sandbox = record["sandbox"]
-        self.assertIn(["--bind", f"{sandbox}/tmp", "/tmp"], [command[i : i + 3] for i in range(len(command))])
+        self.assertIn(
+            ["--bind", f"{sandbox}/tmp", "/tmp"], [command[i : i + 3] for i in range(len(command))]
+        )
         self.assertIn("--dev-bind", command)
         self.assertIn("--die-with-parent", command)
         self.assertEqual(command[command.index("--chdir") + 1], f"{sandbox}/work")
@@ -867,17 +911,24 @@ class PrivateTmpRunAllTest(RunAllCase):
     def test_shared_tmp_does_not_start_bwrap_and_the_child_gets_tmpdir(self) -> None:
         folder = self.fake_bwrap_folder()
         code, output, out = self.run_all_with(
-            "--shared-tmp", "--keep-sandboxes", claude=self.good_claude(), path=self.path_with(folder)
+            "--shared-tmp",
+            "--keep-sandboxes",
+            claude=self.good_claude(),
+            path=self.path_with(folder),
         )
         self.assertEqual(code, 0, output)
-        self.assertEqual(self.bwrap_calls(), [], "bwrap must not be started at all, not even to probe it")
+        self.assertEqual(
+            self.bwrap_calls(), [], "bwrap must not be started at all, not even to probe it"
+        )
         self.assertIs(self.meta(out)["private_tmp"], False)
         [record] = self.records(out)
         self.assertEqual(self.child_env()["TMPDIR"], f"{record['sandbox']}/tmp")
         self.assertEqual(self.recorded("argv.txt").splitlines()[:2], ["-p", HELLO_PROMPT])
 
     def test_shared_tmp_runs_on_a_machine_without_bwrap(self) -> None:
-        code, output, out = self.run_all_with("--shared-tmp", claude=self.good_claude(), path=self.path_without_bwrap())
+        code, output, out = self.run_all_with(
+            "--shared-tmp", claude=self.good_claude(), path=self.path_without_bwrap()
+        )
         self.assertEqual(code, 0, output)
         self.assertIs(self.meta(out)["private_tmp"], False)
         [record] = self.records(out)
@@ -892,15 +943,21 @@ class PrivateTmpRunAllTest(RunAllCase):
         self.assertFalse((self.rec / "env.txt").exists(), "claude must not have been started")
         self.assertEqual(list(self.sandboxes.iterdir()), [], "no sandbox may be created")
         runs = out / "runs.jsonl"
-        self.assertTrue(not runs.exists() or runs.read_text().strip() == "", "no run may be recorded")
+        self.assertTrue(
+            not runs.exists() or runs.read_text().strip() == "", "no run may be recorded"
+        )
 
     def test_exit_2_before_any_run_when_bwrap_is_not_on_path(self) -> None:
-        code, output, out = self.run_all_with(claude=self.good_claude(), path=self.path_without_bwrap())
+        code, output, out = self.run_all_with(
+            claude=self.good_claude(), path=self.path_without_bwrap()
+        )
         self.assert_refused_before_any_run(code, output, out)
 
     def test_exit_2_before_any_run_when_bwrap_cannot_start(self) -> None:
         folder = self.fake_bwrap_folder(working=False)
-        code, output, out = self.run_all_with(claude=self.good_claude(), path=self.path_with(folder))
+        code, output, out = self.run_all_with(
+            claude=self.good_claude(), path=self.path_with(folder)
+        )
         self.assert_refused_before_any_run(code, output, out)
 
     def test_the_refusal_also_holds_with_keep_sandboxes_and_several_arms(self) -> None:
@@ -921,8 +978,15 @@ class PrivateTmpRunAllTest(RunAllCase):
             with self.subTest(shared_tmp=shared):
                 shutil.rmtree(self.tmp / "results", ignore_errors=True)
                 shutil.rmtree(self.sandboxes, ignore_errors=True)
-                argv = ["--arms", "baseline,skill,mcp", "--keep-sandboxes", *(["--shared-tmp"] if shared else [])]
-                code, output, out = self.run_all_with(*argv, claude=self.good_claude(), path=self.path_with(folder))
+                argv = [
+                    "--arms",
+                    "baseline,skill,mcp",
+                    "--keep-sandboxes",
+                    *(["--shared-tmp"] if shared else []),
+                ]
+                code, output, out = self.run_all_with(
+                    *argv, claude=self.good_claude(), path=self.path_with(folder)
+                )
                 self.assertEqual(code, 0, output)
                 records = self.records(out)
                 self.assertEqual(len(records), 3)
@@ -930,7 +994,9 @@ class PrivateTmpRunAllTest(RunAllCase):
                     name = Path(record["sandbox"]).name
                     self.assertTrue(name, record)
                     for word in ("jzr", "bench", record["task"], record["arm"], record["run_id"]):
-                        self.assertNotIn(word.lower(), name.lower(), f"{name} (run {record['run_id']})")
+                        self.assertNotIn(
+                            word.lower(), name.lower(), f"{name} (run {record['run_id']})"
+                        )
                     self.assertNotIn(record["run_id"], record["sandbox"])
 
     def test_keep_sandboxes_prints_and_records_which_folder_belongs_to_which_run(self) -> None:
@@ -949,7 +1015,9 @@ class PrivateTmpRunAllTest(RunAllCase):
 
     def test_without_keep_sandboxes_the_folders_are_removed_and_not_recorded(self) -> None:
         folder = self.fake_bwrap_folder()
-        code, output, out = self.run_all_with(claude=self.good_claude(), path=self.path_with(folder))
+        code, output, out = self.run_all_with(
+            claude=self.good_claude(), path=self.path_with(folder)
+        )
         self.assertEqual(code, 0, output)
         self.assertEqual(list(self.sandboxes.iterdir()), [])
         [record] = self.records(out)
@@ -961,7 +1029,10 @@ class PrivateTmpRunAllTest(RunAllCase):
         folder = self.fake_bwrap_folder()
         with mock.patch("jzr_bench.runner.default_sandbox_parent", return_value=default_parent):
             code, output, out = self.run_all_with(
-                "--keep-sandboxes", claude=self.good_claude(), path=self.path_with(folder), sandbox_dir=False
+                "--keep-sandboxes",
+                claude=self.good_claude(),
+                path=self.path_with(folder),
+                sandbox_dir=False,
             )
         self.assertEqual(code, 0, output)
         [record] = self.records(out)
@@ -1000,13 +1071,23 @@ class PrivateTmpRunAllTest(RunAllCase):
 
     def test_dry_run_shows_the_first_command_with_the_wrapper_in_front(self) -> None:
         folder = self.fake_bwrap_folder()
-        code, output, _ = self.run_all_with("--dry-run", claude="/bin/true", path=self.path_with(folder))
+        code, output, _ = self.run_all_with(
+            "--dry-run", claude="/bin/true", path=self.path_with(folder)
+        )
         self.assertEqual(code, 0, output)
         line = self.line_starting(output, "first command:")
         bwrap = f"{folder}/bwrap"
         order = [
             line.index(word)
-            for word in (bwrap, "--dev-bind", "--die-with-parent", "--chdir", " -- ", "/bin/true", " -p ")
+            for word in (
+                bwrap,
+                "--dev-bind",
+                "--die-with-parent",
+                "--chdir",
+                " -- ",
+                "/bin/true",
+                " -p ",
+            )
         ]
         self.assertEqual(order, sorted(order), line)
         self.assertEqual(self.bwrap_commands(), [], "a dry run must not run anything under bwrap")
@@ -1031,11 +1112,14 @@ class BareCliOptionTest(unittest.TestCase):
 
     def test_the_option_takes_a_comma_separated_list(self) -> None:
         self.assertEqual(
-            build_parser().parse_args(["run", "--bare-arms", "baseline,skill"]).bare_arms, "baseline,skill"
+            build_parser().parse_args(["run", "--bare-arms", "baseline,skill"]).bare_arms,
+            "baseline,skill",
         )
 
     def test_the_other_options_keep_working_next_to_it(self) -> None:
-        args = build_parser().parse_args(["run", "--bare-arms", "skill", "--arms", "baseline", "--runs", "2"])
+        args = build_parser().parse_args(
+            ["run", "--bare-arms", "skill", "--arms", "baseline", "--runs", "2"]
+        )
         self.assertEqual((args.bare_arms, args.arms, args.runs), ("skill", "baseline", 2))
 
 
@@ -1046,20 +1130,27 @@ class RunRecordMachineTest(RunnerCase):
             planned,
             self.task(),
             setup,
-            claude_bin=self.printing_claude(fx.init_for_arm("baseline"), fx.result_event(text="ok")),
+            claude_bin=self.printing_claude(
+                fx.init_for_arm("baseline"), fx.result_event(text="ok")
+            ),
             fixture_dir=self.fixture_dir,
             transcript_path=self.transcript,
             timeout_s=20,
         )
 
     def test_the_record_carries_the_machine_of_the_planned_run(self) -> None:
-        record = self.run_planned(PlannedRun("r01-probe-baseline-bare", 1, "probe", "baseline", "bare"))
+        record = self.run_planned(
+            PlannedRun("r01-probe-baseline-bare", 1, "probe", "baseline", "bare")
+        )
         self.assertEqual(record["machine"], "bare")
         self.assertEqual(record["run_id"], "r01-probe-baseline-bare")
         json.dumps(record)
 
     def test_a_full_run_says_full(self) -> None:
-        self.assertEqual(self.run_planned(PlannedRun("r01-probe-baseline", 1, "probe", "baseline"))["machine"], "full")
+        self.assertEqual(
+            self.run_planned(PlannedRun("r01-probe-baseline", 1, "probe", "baseline"))["machine"],
+            "full",
+        )
 
 
 @needs_the_real_source
@@ -1078,7 +1169,10 @@ class BareRunAllTest(RunAllCase):
         self.shared_ffmpeg = self.tmp / "jzr-data" / "ffmpeg"
         (self.shared_ffmpeg / "bin").mkdir(parents=True)
         (self.shared_ffmpeg / "bin" / "ffmpeg").write_text("stand-in\n")
-        for name, side_effect in (("check_bare", self.fake_check_bare), ("ensure_jzr_ffmpeg", self.fake_ensure)):
+        for name, side_effect in (
+            ("check_bare", self.fake_check_bare),
+            ("ensure_jzr_ffmpeg", self.fake_ensure),
+        ):
             patcher = mock.patch.object(runner_module, name, side_effect=side_effect)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -1090,7 +1184,9 @@ class BareRunAllTest(RunAllCase):
                 "bwrap": bwrap,
                 "bare": bare,
                 "parent": parent,
-                "sandboxes": sorted(p.name for p in self.sandboxes.iterdir()) if self.sandboxes.exists() else [],
+                "sandboxes": sorted(p.name for p in self.sandboxes.iterdir())
+                if self.sandboxes.exists()
+                else [],
                 "recorded": runs.read_text() if runs.exists() else "",
             }
         )
@@ -1178,7 +1274,10 @@ class BareRunAllTest(RunAllCase):
         self.assertEqual(code, 0, output)
         records = self.records(out)
         self.assertEqual({r["machine"] for r in records}, {"bare"})
-        self.assertEqual(sorted(r["run_id"] for r in records), ["r01-hello-baseline-bare", "r02-hello-baseline-bare"])
+        self.assertEqual(
+            sorted(r["run_id"] for r in records),
+            ["r01-hello-baseline-bare", "r02-hello-baseline-bare"],
+        )
         self.assertEqual(self.meta(out)["arms"], [])
 
     # -- what bubblewrap is asked to do ------------------------------------------------------------
@@ -1210,7 +1309,8 @@ class BareRunAllTest(RunAllCase):
         env = self.child_env()
         self.assertNotIn("TMPDIR", env)
         self.assertEqual(
-            set(env) - SHELL_EXTRAS, {"HOME", "CLAUDE_CONFIG_DIR", "PATH", "LANG", "TERM", "CLAUDE_CODE_OAUTH_TOKEN"}
+            set(env) - SHELL_EXTRAS,
+            {"HOME", "CLAUDE_CONFIG_DIR", "PATH", "LANG", "TERM", "CLAUDE_CODE_OAUTH_TOKEN"},
         )
 
     # -- the check before the first run ------------------------------------------------------------
@@ -1227,7 +1327,9 @@ class BareRunAllTest(RunAllCase):
         self.assertIsInstance(check["parent"], Path)
 
     def test_the_check_is_not_made_without_bare_arms(self) -> None:
-        code, output, _ = self.run_all_with(claude=self.good_claude(), path=self.path_with(self.bwrap_folder))
+        code, output, _ = self.run_all_with(
+            claude=self.good_claude(), path=self.path_with(self.bwrap_folder)
+        )
         self.assertEqual(code, 0, output)
         self.assertEqual(self.checks, [])
 
@@ -1240,7 +1342,9 @@ class BareRunAllTest(RunAllCase):
         self.assertFalse(self.started(), "claude must not have been started for a run")
         self.assertEqual(list(self.sandboxes.iterdir()), [], "no sandbox may be left")
         runs = out / "runs.jsonl"
-        self.assertTrue(not runs.exists() or runs.read_text().strip() == "", "no run may be recorded")
+        self.assertTrue(
+            not runs.exists() or runs.read_text().strip() == "", "no run may be recorded"
+        )
         self.assertEqual(len(self.checks), 1)
 
     def test_a_failed_check_also_stops_the_full_runs_of_the_same_invocation(self) -> None:
@@ -1299,7 +1403,9 @@ class BareRunAllTest(RunAllCase):
     # -- jzr's ffmpeg ------------------------------------------------------------------------------
 
     def test_the_cache_is_in_the_bench_results_folder(self) -> None:
-        self.assertEqual(runner_module.JZR_FFMPEG_CACHE, REPO / "bench" / "results" / ".cache" / "jzr-data")
+        self.assertEqual(
+            runner_module.JZR_FFMPEG_CACHE, REPO / "bench" / "results" / ".cache" / "jzr-data"
+        )
 
     def test_a_bare_jzr_arm_installs_once_however_many_runs(self) -> None:
         code, output, out = self.run_bare("--runs", "3", bare="baseline,skill")
@@ -1336,11 +1442,15 @@ class BareRunAllTest(RunAllCase):
         self.assertEqual(code, 0, output)
         self.assertEqual(self.ensure_calls, [])
 
-    def test_the_skill_run_gets_the_folder_read_only_under_its_home_and_the_baseline_does_not(self) -> None:
+    def test_the_skill_run_gets_the_folder_read_only_under_its_home_and_the_baseline_does_not(
+        self,
+    ) -> None:
         code, output, out = self.run_bare(arms="skill", bare="baseline,skill")
         self.assertEqual(code, 0, output)
         records = {r["run_id"]: r for r in self.records(out)}
-        self.assertEqual(set(records), {"r01-hello-skill", "r01-hello-baseline-bare", "r01-hello-skill-bare"})
+        self.assertEqual(
+            set(records), {"r01-hello-skill", "r01-hello-baseline-bare", "r01-hello-skill-bare"}
+        )
         commands = self.commands_by_run_id(out)
         home = records["r01-hello-skill-bare"]["sandbox"] + "/home"
         self.assertTrue(
@@ -1352,7 +1462,11 @@ class BareRunAllTest(RunAllCase):
             )
         )
         self.assertNotIn(str(self.shared_ffmpeg), commands["r01-hello-baseline-bare"])
-        self.assertNotIn(str(self.shared_ffmpeg), commands["r01-hello-skill"], "the full machine has its own ffmpeg")
+        self.assertNotIn(
+            str(self.shared_ffmpeg),
+            commands["r01-hello-skill"],
+            "the full machine has its own ffmpeg",
+        )
 
     def test_the_mcp_run_gets_the_same_folder(self) -> None:
         code, output, out = self.run_bare(arms="", bare="mcp")
@@ -1363,7 +1477,10 @@ class BareRunAllTest(RunAllCase):
         command = self.commands_by_run_id(out)["r01-hello-mcp-bare"]
         self.assertTrue(
             self.has_run(
-                command, "--ro-bind", str(self.shared_ffmpeg), f"{record['sandbox']}/home/.local/share/jzr/ffmpeg"
+                command,
+                "--ro-bind",
+                str(self.shared_ffmpeg),
+                f"{record['sandbox']}/home/.local/share/jzr/ffmpeg",
             )
         )
         self.assertEqual(len(self.ensure_calls), 1)
@@ -1378,13 +1495,24 @@ class BareRunAllTest(RunAllCase):
 
     def test_the_dry_run_of_the_acceptance_plans_135_runs(self) -> None:
         code, output = self.dry(
-            "--tasks", self.ALL_NINE, "--arms", "baseline,skill,mcp", "--bare-arms", "baseline,skill", "--runs", "3"
+            "--tasks",
+            self.ALL_NINE,
+            "--arms",
+            "baseline,skill,mcp",
+            "--bare-arms",
+            "baseline,skill",
+            "--runs",
+            "3",
         )
         if code == 2 and "mcp extra" in output:
             self.skipTest("the MCP arm needs the mcp extra here")
         self.assertEqual(code, 0, output)
         self.assertIn("135 runs", output)
-        ids = [line for line in output.splitlines() if re.fullmatch(r"r\d\d-\w+-(baseline|skill|mcp)(-bare)?", line)]
+        ids = [
+            line
+            for line in output.splitlines()
+            if re.fullmatch(r"r\d\d-\w+-(baseline|skill|mcp)(-bare)?", line)
+        ]
         self.assertEqual(len(ids), 135)
         self.assertEqual(len([i for i in ids if i.endswith("-bare")]), 54)
         self.assertIn("r03-rename-skill-bare", ids)
@@ -1393,13 +1521,24 @@ class BareRunAllTest(RunAllCase):
 
     def test_the_same_arithmetic_with_the_tasks_there_have_always_been(self) -> None:
         code, output = self.dry(
-            "--tasks", "hello,gif", "--arms", "baseline,skill,mcp", "--bare-arms", "baseline,skill", "--runs", "3"
+            "--tasks",
+            "hello,gif",
+            "--arms",
+            "baseline,skill,mcp",
+            "--bare-arms",
+            "baseline,skill",
+            "--runs",
+            "3",
         )
         if code == 2 and "mcp extra" in output:
             self.skipTest("the MCP arm needs the mcp extra here")
         self.assertEqual(code, 0, output)
         self.assertIn("30 runs", output)
-        ids = [line for line in output.splitlines() if re.fullmatch(r"r\d\d-\w+-(baseline|skill|mcp)(-bare)?", line)]
+        ids = [
+            line
+            for line in output.splitlines()
+            if re.fullmatch(r"r\d\d-\w+-(baseline|skill|mcp)(-bare)?", line)
+        ]
         self.assertEqual(len(ids), 30)
         self.assertEqual(len([i for i in ids if i.endswith("-bare")]), 12)
 
@@ -1477,7 +1616,9 @@ class EnsureJzrFfmpegTest(unittest.TestCase):
         self.assertEqual(Path(folder), self.cache / "ffmpeg")
         self.assertTrue((self.cache / "ffmpeg" / "bin" / "ffmpeg").is_file())
 
-    def test_it_asks_jzr_to_install_without_a_prompt_with_the_cache_as_its_data_folder(self) -> None:
+    def test_it_asks_jzr_to_install_without_a_prompt_with_the_cache_as_its_data_folder(
+        self,
+    ) -> None:
         runner_module.ensure_jzr_ffmpeg(self.jzr, self.cache)
         [(args, data_dir)] = self.calls()
         words = args.split()
@@ -1504,7 +1645,9 @@ class EnsureJzrFfmpegTest(unittest.TestCase):
         folder = runner_module.ensure_jzr_ffmpeg(self.jzr, self.cache)
         self.assertEqual(self.calls(), [])
         self.assertEqual(Path(folder), self.cache / "ffmpeg")
-        self.assertEqual((self.cache / "ffmpeg" / "bin" / "ffmpeg").read_text(), "downloaded earlier\n")
+        self.assertEqual(
+            (self.cache / "ffmpeg" / "bin" / "ffmpeg").read_text(), "downloaded earlier\n"
+        )
 
     def test_a_failing_install_is_an_error_not_a_path_to_nothing(self) -> None:
         self.write_jzr(install=False, exit_code=1)

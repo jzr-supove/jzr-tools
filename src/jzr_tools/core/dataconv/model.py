@@ -149,7 +149,10 @@ def normalize(value: Any, *, source: str, target: str, notes: Notes) -> Any:
                     return _object(item, path, depth)
                 if isinstance(item, dict):
                     return _object(Pairs(item.items()), path, depth)
-                return [visit(entry, join_path(path, index), depth + 1) for index, entry in enumerate(item)]
+                return [
+                    visit(entry, join_path(path, index), depth + 1)
+                    for index, entry in enumerate(item)
+                ]
             finally:
                 on_path.discard(marker)
         if isinstance(item, float) and (math.isnan(item) or math.isinf(item)):

@@ -243,7 +243,14 @@ class TooOldTests(unittest.TestCase):
                 self.assertTrue(too_old(text))
 
     def test_the_minimum_and_newer_versions_are_not_too_old(self) -> None:
-        for text in ("2025.11.12", "2025.11.13", "2025.12.1", "2026.1.2", "2026.01.02", "2026.11.23"):
+        for text in (
+            "2025.11.12",
+            "2025.11.13",
+            "2025.12.1",
+            "2026.1.2",
+            "2026.01.02",
+            "2026.11.23",
+        ):
             with self.subTest(version=text):
                 self.assertFalse(too_old(text))
 
@@ -300,7 +307,9 @@ class BuildCommandTests(TempDirCase):
         self.outdir = self.root / "out"
         self.ffmpeg = self.root / "ffmpeg bin"
 
-    def build(self, ffmpeg_dir: Path | None = None, tool: YtDlp | None = None, **options: object) -> list[str]:
+    def build(
+        self, ffmpeg_dir: Path | None = None, tool: YtDlp | None = None, **options: object
+    ) -> list[str]:
         options.setdefault("outdir", self.outdir)
         return build_command(
             tool or self.tool, self.url, DownloadOptions(**options), ffmpeg_dir=ffmpeg_dir
@@ -316,8 +325,15 @@ class BuildCommandTests(TempDirCase):
 
     def test_every_argument_is_a_string(self) -> None:
         command = self.build(
-            to="mov", max_height=720, start=1.5, end=9.0, subs="en", cookies_from_browser="firefox",
-            output=self.root / "x.mov", overwrite=True, playlist=True,
+            to="mov",
+            max_height=720,
+            start=1.5,
+            end=9.0,
+            subs="en",
+            cookies_from_browser="firefox",
+            output=self.root / "x.mov",
+            overwrite=True,
+            playlist=True,
         )
         for item in command:
             self.assertIsInstance(item, str)
@@ -326,7 +342,9 @@ class BuildCommandTests(TempDirCase):
     def test_the_url_is_last_after_a_double_dash(self) -> None:
         for url in (self.url, "--exec=evil", "-x"):
             with self.subTest(url=url):
-                command = build_command(self.tool, url, DownloadOptions(outdir=self.outdir), ffmpeg_dir=None)
+                command = build_command(
+                    self.tool, url, DownloadOptions(outdir=self.outdir), ffmpeg_dir=None
+                )
                 self.assertEqual(command[-2:], ["--", url])
                 self.assertEqual(command.count("--"), 1)
 
@@ -360,7 +378,7 @@ class BuildCommandTests(TempDirCase):
     def test_the_default_output_template_sits_in_the_outdir(self) -> None:
         (value,) = pairs(self.build(), "-o")
         self.assertTrue(value.startswith(str(self.outdir)), value)
-        self.assertEqual(value[len(str(self.outdir)):].lstrip("/\\"), TEMPLATE_TAIL)
+        self.assertEqual(value[len(str(self.outdir)) :].lstrip("/\\"), TEMPLATE_TAIL)
 
     def test_an_explicit_output_is_used_as_given(self) -> None:
         output = self.root / "my clip.mp4"
@@ -373,7 +391,14 @@ class BuildCommandTests(TempDirCase):
             with self.subTest(options=options):
                 command = self.build(**options)
                 self.assertTrue(has_pair(command, "-t", "mp4"))
-                for absent in ("-f", "-x", "--audio-format", "--merge-output-format", "--remux-video", "-S"):
+                for absent in (
+                    "-f",
+                    "-x",
+                    "--audio-format",
+                    "--merge-output-format",
+                    "--remux-video",
+                    "-S",
+                ):
                     self.assertNotIn(absent, command)
 
     def test_mkv_and_webm_merge_and_remux_into_the_container(self) -> None:
@@ -388,7 +413,9 @@ class BuildCommandTests(TempDirCase):
 
     def test_mov_prefers_h264_and_aac_then_merges_and_remuxes_into_mov(self) -> None:
         command = self.build(to="mov")
-        self.assertEqual(pairs(command, "-S"), ["vcodec:h264,lang,quality,res,fps,hdr:12,acodec:aac"])
+        self.assertEqual(
+            pairs(command, "-S"), ["vcodec:h264,lang,quality,res,fps,hdr:12,acodec:aac"]
+        )
         self.assertTrue(has_pair(command, "--merge-output-format", "mov"))
         self.assertTrue(has_pair(command, "--remux-video", "mov"))
         self.assertNotIn("-t", command)
@@ -407,7 +434,14 @@ class BuildCommandTests(TempDirCase):
         self.assertTrue(has_pair(command, "--remux-video", "mkv"))
 
     def test_each_audio_format_extracts_audio_and_prefers_a_stream_already_in_it(self) -> None:
-        matches = {"mp3": "mp3", "m4a": "mp4a", "opus": "opus", "ogg": "vorbis", "flac": "flac", "wav": "wav"}
+        matches = {
+            "mp3": "mp3",
+            "m4a": "mp4a",
+            "opus": "opus",
+            "ogg": "vorbis",
+            "flac": "flac",
+            "wav": "wav",
+        }
         for audio, codec in matches.items():
             with self.subTest(audio=audio):
                 command = self.build(to=audio)
@@ -526,7 +560,9 @@ class BuildCommandTests(TempDirCase):
 
     def test_cookies_from_browser_is_passed_through(self) -> None:
         self.assertTrue(
-            has_pair(self.build(cookies_from_browser="firefox"), "--cookies-from-browser", "firefox")
+            has_pair(
+                self.build(cookies_from_browser="firefox"), "--cookies-from-browser", "firefox"
+            )
         )
         self.assertNotIn("--cookies-from-browser", self.build())
 
@@ -543,7 +579,9 @@ class ParseLineTests(unittest.TestCase):
         event = parse_line("[jzr-progress] downloading 1048576 2097152 NA 524288.5 4")
         self.assertEqual(
             event,
-            ProgressEvent(status="downloading", downloaded=1048576, total=2097152, speed=524288.5, eta=4),
+            ProgressEvent(
+                status="downloading", downloaded=1048576, total=2097152, speed=524288.5, eta=4
+            ),
         )
 
     def test_the_estimate_is_the_total_when_there_is_no_exact_total(self) -> None:
@@ -563,7 +601,9 @@ class ParseLineTests(unittest.TestCase):
                 event = parse_line(line)
                 self.assertEqual(
                     event,
-                    ProgressEvent(status="downloading", downloaded=None, total=None, speed=None, eta=None),
+                    ProgressEvent(
+                        status="downloading", downloaded=None, total=None, speed=None, eta=None
+                    ),
                 )
 
     def test_a_finished_line(self) -> None:
@@ -588,7 +628,7 @@ class ParseLineTests(unittest.TestCase):
             for ending in ("", "\n", "\r\n"):
                 with self.subTest(line=line, ending=repr(ending)):
                     event = parse_line(line + ending)
-                    self.assertEqual(event, FileEvent(Path(line[len("[jzr-file] "):])))
+                    self.assertEqual(event, FileEvent(Path(line[len("[jzr-file] ") :])))
                     self.assertTrue(str(event.path).endswith(name))
                     self.assertNotIn("\n", str(event.path))
                     self.assertNotIn("\r", str(event.path))
@@ -625,7 +665,9 @@ class ErrorMessageTests(unittest.TestCase):
 
     def test_no_error_gives_none(self) -> None:
         self.assertIsNone(error_message([]))
-        self.assertIsNone(error_message(["WARNING: x", "[download] 100%", "some ERROR: in the middle"]))
+        self.assertIsNone(
+            error_message(["WARNING: x", "[download] 100%", "some ERROR: in the middle"])
+        )
 
     def test_any_iterable_and_line_endings_are_accepted(self) -> None:
         lines = iter(["ERROR: one\r\n", "ERROR: two\n"])
@@ -638,7 +680,7 @@ class ErrorMessageTests(unittest.TestCase):
 # --- run ----------------------------------------------------------------------------------------
 
 
-FAKE_YTDLP = '''\
+FAKE_YTDLP = """\
 import os
 import sys
 
@@ -663,7 +705,7 @@ for step in sys.argv[1:]:
     elif kind == "exit":
         code = int(value)
 sys.exit(code)
-'''
+"""
 
 
 class RunTests(TempDirCase):
@@ -700,9 +742,7 @@ class RunTests(TempDirCase):
         long_ago = time.time() - 86400
         os.utime(old, (long_ago, long_ago))
         new = self.root / "out" / "2 - New [b].mp4"
-        outcome = self.run_fake(
-            f"out=[jzr-file] {old}", f"make={new}", f"out=[jzr-file] {new}"
-        )
+        outcome = self.run_fake(f"out=[jzr-file] {old}", f"make={new}", f"out=[jzr-file] {new}")
         self.assertEqual(outcome.skipped, (old,))
         self.assertEqual(outcome.written, (new,))
         self.assertEqual(outcome.returncode, 0)
@@ -737,7 +777,9 @@ class RunTests(TempDirCase):
     def test_progress_without_a_callback_is_fine(self) -> None:
         target = self.root / "q.mp4"
         outcome = self.run_fake(
-            "out=[jzr-progress] downloading 1 2 NA NA NA", f"make={target}", f"out=[jzr-file] {target}"
+            "out=[jzr-progress] downloading 1 2 NA NA NA",
+            f"make={target}",
+            f"out=[jzr-file] {target}",
         )
         self.assertEqual(outcome.written, (target,))
 
@@ -760,7 +802,10 @@ class RunTests(TempDirCase):
         good = self.root / "list" / "1 - Good [a].mp4"
         good.parent.mkdir()
         outcome = self.run_fake(
-            f"make={good}", f"out=[jzr-file] {good}", "err=ERROR: [youtube] b: unavailable", "exit=1"
+            f"make={good}",
+            f"out=[jzr-file] {good}",
+            "err=ERROR: [youtube] b: unavailable",
+            "exit=1",
         )
         self.assertEqual(outcome.written, (good,))
         self.assertEqual(outcome.errors, ("[youtube] b: unavailable",))

@@ -37,7 +37,7 @@ SAVE_TARGETS = {
 
 CYRILLIC = "Привет, мир"
 CJK = "日本語のタイトル"
-EMOJI = "Party \U0001F389\U0001F3B6 time"
+EMOJI = "Party \U0001f389\U0001f3b6 time"
 
 
 def make_png(width: int = 8, height: int = 8, *, noise: bool = False) -> bytes:
@@ -52,7 +52,9 @@ def make_png(width: int = 8, height: int = 8, *, noise: bool = False) -> bytes:
         if noise:
             pixels = os.urandom(width * 3)
         else:
-            pixels = bytes((x * 30 % 256, y * 30 % 256, 128) [i] for x in range(width) for i in range(3))
+            pixels = bytes(
+                (x * 30 % 256, y * 30 % 256, 128)[i] for x in range(width) for i in range(3)
+            )
         rows.append(b"\x00" + pixels)
     header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
     return (
@@ -84,7 +86,12 @@ class AudioSet:
         for name, codec in _CODECS.items():
             ffmpeg_run(*sine, *codec, str(self.dir / f"fresh.{name}"))
         ffmpeg_run(
-            "-f", "lavfi", "-i", "testsrc2=size=64x64", "-frames:v", "1",
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc2=size=64x64",
+            "-frames:v",
+            "1",
             str(self.dir / "cover.jpg"),
         )
         (self.dir / "cover.png").write_bytes(make_png())
@@ -102,8 +109,18 @@ def audio_md5(path: Path) -> str:
     """Hash of the audio packets alone, whatever tags surround them."""
     completed = subprocess.run(
         [
-            shutil.which("ffmpeg") or "ffmpeg", "-v", "error", "-i", str(path),
-            "-map", "0:a", "-c", "copy", "-f", "md5", "-",
+            shutil.which("ffmpeg") or "ffmpeg",
+            "-v",
+            "error",
+            "-i",
+            str(path),
+            "-map",
+            "0:a",
+            "-c",
+            "copy",
+            "-f",
+            "md5",
+            "-",
         ],
         capture_output=True,
         check=True,

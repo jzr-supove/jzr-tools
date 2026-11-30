@@ -78,7 +78,9 @@ class MatrixTests(DrawnSizeCase):
         self.assertSize(sizes, image, (100, 50))
 
     def test_nested_q_levels_restore_one_at_a_time(self) -> None:
-        _, image, sizes = self.draw(b"q 2 0 0 2 0 0 cm q 5 0 0 5 0 0 cm Q 10 0 0 10 0 0 cm /Im1 Do Q")
+        _, image, sizes = self.draw(
+            b"q 2 0 0 2 0 0 cm q 5 0 0 5 0 0 cm Q 10 0 0 10 0 0 cm /Im1 Do Q"
+        )
         self.assertSize(sizes, image, (20, 20))
 
     def test_only_the_last_six_numbers_before_cm_count(self) -> None:
@@ -216,9 +218,7 @@ class FormTests(DrawnSizeCase):
     def test_the_form_matrix_comes_before_the_matrix_of_the_page(self) -> None:
         writer = PdfWriter()
         image = cf.tiny_image(writer)
-        form = cf.add_form(
-            writer, b"/Im1 Do", xobjects={"/Im1": image}, matrix=(0, 1, -1, 0, 0, 0)
-        )
+        form = cf.add_form(writer, b"/Im1 Do", xobjects={"/Im1": image}, matrix=(0, 1, -1, 0, 0, 0))
         cf.add_page(writer, b"2 0 0 1 0 0 cm /Fm1 Do", {"/Fm1": form})
         self.assertSize(drawn_sizes(writer), image, (1, 2))
 

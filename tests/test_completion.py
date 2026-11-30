@@ -42,15 +42,13 @@ class Completed:
         self.modules: set[str] = set()
         for line in proc.stderr.splitlines():
             if line.startswith("@@MODULES@@"):
-                self.modules = set(filter(None, line[len("@@MODULES@@"):].split(",")))
+                self.modules = set(filter(None, line[len("@@MODULES@@") :].split(",")))
 
     def describe(self) -> str:
         return f"rc={self.returncode}\nstdout={self.stdout!r}\nstderr={self.stderr[-500:]!r}"
 
 
-def _complete(
-    mode: str, words: str, cword: int, *, code: str = _MAIN
-) -> Completed:
+def _complete(mode: str, words: str, cword: int, *, code: str = _MAIN) -> Completed:
     env = os.environ.copy()
     env["PYTHONPATH"] = str(SRC_PATH)
     env["JZR_CONFIG_DIR"] = _CONFIG_DIR.name
@@ -162,7 +160,9 @@ class CompletionScriptTests(unittest.TestCase):
     def test_root_help_shows_the_group_short_help(self) -> None:
         result = runner.invoke(app, ["--help"])
 
-        self.assertRegex(result.stdout, r"(?m)^  completion\s+Set up shell completion, or print its script\.$")
+        self.assertRegex(
+            result.stdout, r"(?m)^  completion\s+Set up shell completion, or print its script\.$"
+        )
 
 
 class BashCompletionRuntimeTests(unittest.TestCase):
@@ -229,7 +229,9 @@ class PowershellCompletionRuntimeTests(unittest.TestCase):
         done = _complete("powershell_complete", "jzr te", 1, code=_MAIN_AS_EXE)
 
         self.assertEqual(done.returncode, 0, done.describe())
-        self.assertTrue(any(line.startswith("plain\ttext\t") for line in done.lines), done.describe())
+        self.assertTrue(
+            any(line.startswith("plain\ttext\t") for line in done.lines), done.describe()
+        )
 
     def test_group_subcommands_are_listed(self) -> None:
         done = _complete("powershell_complete", "jzr port ", 2)

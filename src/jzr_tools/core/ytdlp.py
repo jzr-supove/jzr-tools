@@ -57,7 +57,14 @@ TARGETS = VIDEO_TARGETS + AUDIO_TARGETS + ("gif",)
 _COVER_TARGETS = frozenset({"mp4", "mkv", "mov", "m4a", "mp3", "opus", "ogg", "flac"})
 # How yt-dlp names the codec of each audio target in format filters, and the
 # --audio-format value that writes it.
-_AUDIO_CODEC = {"mp3": "mp3", "m4a": "mp4a", "opus": "opus", "ogg": "vorbis", "flac": "flac", "wav": "wav"}
+_AUDIO_CODEC = {
+    "mp3": "mp3",
+    "m4a": "mp4a",
+    "opus": "opus",
+    "ogg": "vorbis",
+    "flac": "flac",
+    "wav": "wav",
+}
 _AUDIO_FORMAT = {"ogg": "vorbis"}
 # yt-dlp's `-t mp4` sort, used for MOV, which has no preset.
 _COMPATIBLE_SORT = ("vcodec:h264", "lang", "quality", "res", "fps", "hdr:12", "acodec:aac")
@@ -149,9 +156,7 @@ def version(tool: YtDlp) -> str:
         raise YtDlpError(f"yt-dlp at {tool.path} does not run ({error}).") from error
     lines = completed.stdout.decode("utf-8", errors="replace").splitlines()
     if completed.returncode != 0 or not lines:
-        raise YtDlpError(
-            f"yt-dlp at {tool.path} does not run (exit code {completed.returncode})."
-        )
+        raise YtDlpError(f"yt-dlp at {tool.path} does not run (exit code {completed.returncode}).")
     return lines[0].strip()
 
 
@@ -204,8 +209,11 @@ def _format_args(options: DownloadOptions) -> list[str]:
     if target in _AUDIO_CODEC:
         codec = _AUDIO_CODEC[target]
         return [
-            "-f", f"ba[acodec^={codec}]/ba/b",
-            "-x", "--audio-format", _AUDIO_FORMAT.get(target, target),
+            "-f",
+            f"ba[acodec^={codec}]/ba/b",
+            "-x",
+            "--audio-format",
+            _AUDIO_FORMAT.get(target, target),
         ]
 
     height = options.max_height
@@ -243,7 +251,8 @@ def build_command(
     target = options.to or "mp4"
     command = [*tool.command]
     command += [
-        "--encoding", "utf-8",
+        "--encoding",
+        "utf-8",
         "--newline",
         "--progress",
         "--no-colors",
@@ -277,10 +286,14 @@ def build_command(
     else:
         template = os.path.join(str(options.outdir), _TEMPLATE)
     command += [
-        "--progress-template", _PROGRESS_TEMPLATE,
-        "--print", _FILE_PRINT,
-        "-o", template,
-        "--", url,
+        "--progress-template",
+        _PROGRESS_TEMPLATE,
+        "--print",
+        _FILE_PRINT,
+        "-o",
+        template,
+        "--",
+        url,
     ]
     return command
 
@@ -318,10 +331,10 @@ def parse_line(line: str) -> ProgressEvent | FileEvent | None:
     """Read one stdout line of yt-dlp; ``None`` for anything that is not a marker."""
     line = line.rstrip("\r\n")
     if line.startswith(_FILE):
-        path = line[len(_FILE):]
+        path = line[len(_FILE) :]
         return FileEvent(Path(path)) if path else None
     if line.startswith(_PROGRESS):
-        fields = line[len(_PROGRESS):].split()
+        fields = line[len(_PROGRESS) :].split()
         if len(fields) != 6:
             return None
         status, downloaded, total, estimate, speed, eta = fields
@@ -341,7 +354,7 @@ def _errors(lines: Iterable[str]) -> list[str]:
     for line in lines:
         line = line.rstrip("\r\n")
         if line.startswith("ERROR: "):
-            found.append(line[len("ERROR: "):])
+            found.append(line[len("ERROR: ") :])
     return found
 
 

@@ -36,9 +36,7 @@ from jzr_tools.core import skill as core_skill
 PACKAGED_SKILLS = Path(jzr_tools.__file__).resolve().parent / "data" / "skill"
 MARKER = ".jzr-version"
 RESTART = "Restart the agent, or start a new session, to use it."
-NO_AGENT = (
-    "error: no AI agent found (looked for ~/.claude, ~/.codex and ~/.cursor); name one with --agent, or use --project"
-)
+NO_AGENT = "error: no AI agent found (looked for ~/.claude, ~/.codex and ~/.cursor); name one with --agent, or use --project"
 NAMES = ("jzr-media", "jzr-pdf", "jzr-data", "jzr-system")
 OLD = "jzr"
 HINT = "Print one with: jzr agent skill NAME"
@@ -148,7 +146,9 @@ class AgentCase(unittest.TestCase):
             write_skills(self.skills_src)
             # create=True: while skills_dir does not exist yet the tests fail on what
             # they check, not here.
-            packaged = mock.patch.object(core_skill, "skills_dir", return_value=self.skills_src, create=True)
+            packaged = mock.patch.object(
+                core_skill, "skills_dir", return_value=self.skills_src, create=True
+            )
             packaged.start()
             self.addCleanup(packaged.stop)
 
@@ -280,7 +280,9 @@ class SkillCommandTests(AgentCase):
 
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(result.stderr, "")
-        self.assertEqual(result.stdout.splitlines(), [f"{name}: {DESCRIPTIONS[name]}" for name in NAMES] + [HINT])
+        self.assertEqual(
+            result.stdout.splitlines(), [f"{name}: {DESCRIPTIONS[name]}" for name in NAMES] + [HINT]
+        )
 
     def test_a_name_prints_that_skills_skill_file_in_utf8_with_lf(self) -> None:
         for name in NAMES:
@@ -289,11 +291,15 @@ class SkillCommandTests(AgentCase):
 
                 self.assertEqual(result.exit_code, 0, result.output)
                 self.assertEqual(result.stderr, "")
-                expected = (self.skills_src / name / "SKILL.md").read_bytes().replace(b"\r\n", b"\n")
+                expected = (
+                    (self.skills_src / name / "SKILL.md").read_bytes().replace(b"\r\n", b"\n")
+                )
                 printed = result.stdout_bytes
                 self.assertNotIn(b"\r", printed)
                 self.assertTrue(printed.startswith(b"---\n"), printed[:40])
-                self.assertEqual(printed.decode("utf-8").rstrip("\n"), expected.decode("utf-8").rstrip("\n"))
+                self.assertEqual(
+                    printed.decode("utf-8").rstrip("\n"), expected.decode("utf-8").rstrip("\n")
+                )
                 self.assertTrue(printed.endswith(b"\n"))
                 self.assertIn(f"Only {name} lives here.", printed.decode("utf-8"))
 
@@ -326,7 +332,9 @@ class SkillCommandTests(AgentCase):
         self.assertEqual(result.exit_code, 2, result.output)
         self.assertEqual(result.stdout, "")
 
-    def test_path_without_a_name_prints_the_folder_that_holds_the_four_and_nothing_else(self) -> None:
+    def test_path_without_a_name_prints_the_folder_that_holds_the_four_and_nothing_else(
+        self,
+    ) -> None:
         result = self.jzr("skill", "--path")
 
         self.assertEqual(result.exit_code, 0, result.output)
@@ -453,7 +461,9 @@ class InstallDetectionTests(AgentCase):
 
         result = self.jzr("install")
 
-        self.assertEqual(result.stdout.splitlines()[:4], self.installed_lines(self.claude, "claude"))
+        self.assertEqual(
+            result.stdout.splitlines()[:4], self.installed_lines(self.claude, "claude")
+        )
 
     def test_each_skill_is_its_own_folder_with_its_own_files_and_marker_with_lf_only(self) -> None:
         self.make_home(".claude")
@@ -466,7 +476,9 @@ class InstallDetectionTests(AgentCase):
                 marker = installed.pop(MARKER)
                 self.assertEqual(installed, _skill_files(self.skills_src / name))
                 self.assertIn("SKILL.md", installed)
-                self.assertTrue(any(f.startswith("reference/") for f in installed), sorted(installed))
+                self.assertTrue(
+                    any(f.startswith("reference/") for f in installed), sorted(installed)
+                )
                 self.assertIn(f"Only {name} lives here.".encode(), installed["SKILL.md"])
                 self.assertEqual(marker.split(b"\n")[0].decode("utf-8"), __version__)
                 for file, content in {**installed, MARKER: marker}.items():
@@ -481,7 +493,9 @@ class InstallDetectionTests(AgentCase):
         digests = set()
         for name in NAMES:
             marker = (self.claude / name / MARKER).read_text(encoding="utf-8").split("\n")
-            self.assertEqual(marker[1], core_skill.digest(core_skill.files(self.claude / name)), name)
+            self.assertEqual(
+                marker[1], core_skill.digest(core_skill.files(self.claude / name)), name
+            )
             digests.add(marker[1])
         self.assertEqual(len(digests), 4)
 
@@ -502,7 +516,9 @@ class InstallDetectionTests(AgentCase):
         self.assertEqual(self.present(self.agents), list(NAMES))
         self.assertFalse((self.home / ".claude").exists())
 
-    def test_claude_and_codex_both_get_four_lines_and_the_restart_line_comes_once_at_the_end(self) -> None:
+    def test_claude_and_codex_both_get_four_lines_and_the_restart_line_comes_once_at_the_end(
+        self,
+    ) -> None:
         self.make_home(".claude", ".codex")
 
         result = self.jzr("install")
@@ -512,7 +528,10 @@ class InstallDetectionTests(AgentCase):
         self.assertEqual(len(lines), 9, result.stdout)
         self.assertEqual(
             sorted(lines[:8]),
-            sorted(self.installed_lines(self.claude, "claude") + self.installed_lines(self.agents, "codex")),
+            sorted(
+                self.installed_lines(self.claude, "claude")
+                + self.installed_lines(self.agents, "codex")
+            ),
         )
         self.assertEqual(lines[8], RESTART)
         self.assertEqual(self.present(self.claude), list(NAMES))
@@ -533,7 +552,9 @@ class InstallDetectionTests(AgentCase):
         result = self.jzr("install")
 
         self.assertEqual(result.exit_code, 0, result.output)
-        self.assertLines(result.stdout, self.installed_lines(self.agents, "codex, cursor"), restart=True)
+        self.assertLines(
+            result.stdout, self.installed_lines(self.agents, "codex, cursor"), restart=True
+        )
 
     def test_cursor_next_to_claude_adds_no_folder_of_its_own(self) -> None:
         self.make_home(".claude", ".cursor")
@@ -591,7 +612,9 @@ class InstallOptionTests(AgentCase):
         result = self.jzr("install", "--project")
 
         self.assertEqual(result.exit_code, 0, result.output)
-        self.assertLines(result.stdout, self.installed_lines(self.project_claude, "claude"), restart=True)
+        self.assertLines(
+            result.stdout, self.installed_lines(self.project_claude, "claude"), restart=True
+        )
         self.assertEqual(self.present(self.project_claude), list(NAMES))
         self.assertEqual(list(self.home.iterdir()), [])
 
@@ -601,20 +624,26 @@ class InstallOptionTests(AgentCase):
         result = self.jzr("install", "--project", "--agent", "codex")
 
         self.assertEqual(result.exit_code, 0, result.output)
-        self.assertLines(result.stdout, self.installed_lines(self.project_agents, "codex"), restart=True)
+        self.assertLines(
+            result.stdout, self.installed_lines(self.project_agents, "codex"), restart=True
+        )
         self.assertFalse(self.project_claude.exists())
         self.assertFalse(self.claude.exists())
 
 
 class DryRunTests(AgentCase):
-    def test_dry_run_says_would_install_for_each_skill_and_writes_nothing_not_even_parents(self) -> None:
+    def test_dry_run_says_would_install_for_each_skill_and_writes_nothing_not_even_parents(
+        self,
+    ) -> None:
         self.make_home(".claude")
         before = _snapshot(self.root)
 
         result = self.jzr("install", "--dry-run")
 
         self.assertEqual(result.exit_code, 0, result.output)
-        self.assertEqual(result.stdout.splitlines(), self.would_install_lines(self.claude, "claude"))
+        self.assertEqual(
+            result.stdout.splitlines(), self.would_install_lines(self.claude, "claude")
+        )
         self.assertNotIn("Restart", result.output)
         self.assertEqual(_snapshot(self.root), before)
         self.assertFalse((self.home / ".claude" / "skills").exists())
@@ -625,10 +654,14 @@ class DryRunTests(AgentCase):
         result = self.jzr("install", "--project", "--dry-run")
 
         self.assertEqual(result.exit_code, 0, result.output)
-        self.assertEqual(result.stdout.splitlines(), self.would_install_lines(self.project_claude, "claude"))
+        self.assertEqual(
+            result.stdout.splitlines(), self.would_install_lines(self.project_claude, "claude")
+        )
         self.assertEqual(_snapshot(self.root), before)
 
-    def test_dry_run_of_an_update_says_would_update_with_both_versions_and_keeps_the_old_copies(self) -> None:
+    def test_dry_run_of_an_update_says_would_update_with_both_versions_and_keeps_the_old_copies(
+        self,
+    ) -> None:
         self.make_home(".claude")
         self.install_first()
         for name in NAMES:
@@ -640,12 +673,17 @@ class DryRunTests(AgentCase):
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(
             result.stdout.splitlines(),
-            [f"would update {n} skill 0.0.1 to {__version__} -> {self.claude / n} (claude)" for n in NAMES],
+            [
+                f"would update {n} skill 0.0.1 to {__version__} -> {self.claude / n} (claude)"
+                for n in NAMES
+            ],
         )
         self.assertNotIn("Restart", result.output)
         self.assertEqual(_snapshot(self.root), before)
 
-    def test_dry_run_of_a_refusal_still_reports_it_and_fails_while_the_others_are_only_shown(self) -> None:
+    def test_dry_run_of_a_refusal_still_reports_it_and_fails_while_the_others_are_only_shown(
+        self,
+    ) -> None:
         self.make_home(".claude")
         (self.claude / "jzr-pdf").mkdir(parents=True)
         (self.claude / "jzr-pdf" / "mine.md").write_text("mine", encoding="utf-8")
@@ -659,7 +697,12 @@ class DryRunTests(AgentCase):
             f"skip {self.claude / 'jzr-pdf'}: not installed by jzr; use --overwrite to replace it",
         )
         self.assertLines(
-            result.stdout, [line for line in self.would_install_lines(self.claude, "claude") if "jzr-pdf" not in line]
+            result.stdout,
+            [
+                line
+                for line in self.would_install_lines(self.claude, "claude")
+                if "jzr-pdf" not in line
+            ],
         )
         self.assertEqual(_snapshot(self.root), before)
 
@@ -679,7 +722,9 @@ class DryRunTests(AgentCase):
 
 
 class SecondRunTests(AgentCase):
-    def test_a_second_install_says_each_skill_is_already_installed_and_touches_nothing(self) -> None:
+    def test_a_second_install_says_each_skill_is_already_installed_and_touches_nothing(
+        self,
+    ) -> None:
         self.make_home(".claude")
         self.install_first()
         before = _snapshot(self.root)
@@ -739,7 +784,9 @@ class SecondRunTests(AgentCase):
             restart=True,
         )
 
-    def test_a_marker_version_that_cannot_be_read_counts_as_older_and_is_left_out_of_the_line(self) -> None:
+    def test_a_marker_version_that_cannot_be_read_counts_as_older_and_is_left_out_of_the_line(
+        self,
+    ) -> None:
         self.make_home(".claude")
         self.install_first()
         self.set_marker_version(self.claude / "jzr-media", "garbage")
@@ -770,7 +817,9 @@ class SecondRunTests(AgentCase):
             [self.current_line(self.claude, "claude", n) for n in NAMES if n != "jzr-pdf"],
         )
         self.assertNotIn("Restart", refused.output)
-        self.assertTrue((self.claude / "jzr-pdf" / MARKER).read_text(encoding="utf-8").startswith("99.0.0"))
+        self.assertTrue(
+            (self.claude / "jzr-pdf" / MARKER).read_text(encoding="utf-8").startswith("99.0.0")
+        )
 
         forced = self.jzr("install", "--overwrite")
 
@@ -781,11 +830,15 @@ class SecondRunTests(AgentCase):
             + [self.current_line(self.claude, "claude", n) for n in NAMES if n != "jzr-pdf"],
             restart=True,
         )
-        self.assertTrue((self.claude / "jzr-pdf" / MARKER).read_text(encoding="utf-8").startswith(__version__))
+        self.assertTrue(
+            (self.claude / "jzr-pdf" / MARKER).read_text(encoding="utf-8").startswith(__version__)
+        )
 
 
 class RefusalTests(AgentCase):
-    def test_an_edited_skill_is_refused_and_left_as_the_user_made_it_while_the_rest_stay_current(self) -> None:
+    def test_an_edited_skill_is_refused_and_left_as_the_user_made_it_while_the_rest_stay_current(
+        self,
+    ) -> None:
         self.make_home(".claude")
         self.install_first()
         skill = self.claude / "jzr-data" / "SKILL.md"
@@ -798,7 +851,10 @@ class RefusalTests(AgentCase):
             result.stderr.strip(),
             f"skip {self.claude / 'jzr-data'}: changed since jzr installed it; use --overwrite to replace it",
         )
-        self.assertLines(result.stdout, [self.current_line(self.claude, "claude", n) for n in NAMES if n != "jzr-data"])
+        self.assertLines(
+            result.stdout,
+            [self.current_line(self.claude, "claude", n) for n in NAMES if n != "jzr-data"],
+        )
         self.assertNotIn("Restart", result.output)
         self.assertEqual(skill.read_text(encoding="utf-8"), "my own edits\n")
 
@@ -830,13 +886,22 @@ class RefusalTests(AgentCase):
         refused = self.jzr("install")
 
         self.assertEqual(refused.exit_code, 1, refused.output)
-        self.assertEqual(refused.stderr.strip(), f"skip {foreign}: not installed by jzr; use --overwrite to replace it")
+        self.assertEqual(
+            refused.stderr.strip(),
+            f"skip {foreign}: not installed by jzr; use --overwrite to replace it",
+        )
         self.assertLines(
             refused.stdout,
-            [line for line in self.installed_lines(self.claude, "claude") if "jzr-media" not in line],
+            [
+                line
+                for line in self.installed_lines(self.claude, "claude")
+                if "jzr-media" not in line
+            ],
             restart=True,
         )
-        self.assertEqual((foreign / "custom.md").read_text(encoding="utf-8"), "someone else's skill\n")
+        self.assertEqual(
+            (foreign / "custom.md").read_text(encoding="utf-8"), "someone else's skill\n"
+        )
         self.assertFalse((foreign / "SKILL.md").exists())
         for name in others:
             self.assertTrue((self.claude / name / "SKILL.md").is_file(), name)
@@ -873,7 +938,9 @@ class RefusalTests(AgentCase):
             f"skip {self.claude / 'jzr-pdf'}: not installed by jzr; use --overwrite to replace it",
         )
         self.assertEqual(self.present(self.agents), list(NAMES))
-        self.assertEqual((self.claude / "jzr-pdf" / "custom.md").read_text(encoding="utf-8"), "mine\n")
+        self.assertEqual(
+            (self.claude / "jzr-pdf" / "custom.md").read_text(encoding="utf-8"), "mine\n"
+        )
 
     def test_a_refused_skill_does_not_stop_the_skills_after_it(self) -> None:
         self.make_home(".claude")
@@ -885,7 +952,9 @@ class RefusalTests(AgentCase):
         for name in NAMES[1:]:
             self.assertTrue((self.claude / name / MARKER).is_file(), name)
 
-    def test_when_every_skill_is_refused_there_are_four_skip_lines_and_no_restart_line(self) -> None:
+    def test_when_every_skill_is_refused_there_are_four_skip_lines_and_no_restart_line(
+        self,
+    ) -> None:
         self.make_home(".claude")
         for name in NAMES:
             (self.claude / name).mkdir(parents=True)
@@ -895,7 +964,10 @@ class RefusalTests(AgentCase):
         self.assertEqual(result.exit_code, 1, result.output)
         self.assertEqual(
             sorted(result.stderr.splitlines()),
-            sorted(f"skip {self.claude / n}: not installed by jzr; use --overwrite to replace it" for n in NAMES),
+            sorted(
+                f"skip {self.claude / n}: not installed by jzr; use --overwrite to replace it"
+                for n in NAMES
+            ),
         )
         self.assertEqual(result.stdout, "")
         self.assertNotIn("Restart", result.output)
@@ -942,7 +1014,8 @@ class OldSkillInstallTests(AgentCase):
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertLines(
             result.stdout,
-            self.installed_lines(self.claude, "claude") + [self.old_removed_line(self.claude, "claude")],
+            self.installed_lines(self.claude, "claude")
+            + [self.old_removed_line(self.claude, "claude")],
             restart=True,
         )
         self.assertEqual(result.stderr, "")
@@ -959,7 +1032,9 @@ class OldSkillInstallTests(AgentCase):
                 result = self.jzr("install")
 
                 self.assertEqual(result.exit_code, 0, result.output)
-                self.assertIn(self.old_removed_line(self.claude, "claude"), result.stdout.splitlines())
+                self.assertIn(
+                    self.old_removed_line(self.claude, "claude"), result.stdout.splitlines()
+                )
                 self.assertFalse(os.path.lexists(old))
 
     def test_when_only_the_old_skill_was_removed_the_restart_line_is_still_printed(self) -> None:
@@ -972,7 +1047,8 @@ class OldSkillInstallTests(AgentCase):
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertLines(
             result.stdout,
-            self.current_lines(self.claude, "claude") + [self.old_removed_line(self.claude, "claude")],
+            self.current_lines(self.claude, "claude")
+            + [self.old_removed_line(self.claude, "claude")],
             restart=True,
         )
         self.assertFalse(os.path.lexists(old))
@@ -1008,7 +1084,8 @@ class OldSkillInstallTests(AgentCase):
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertLines(
             result.stdout,
-            self.installed_lines(self.agents, "codex") + [self.old_removed_line(self.agents, "codex")],
+            self.installed_lines(self.agents, "codex")
+            + [self.old_removed_line(self.agents, "codex")],
             restart=True,
         )
         self.assertFalse(os.path.lexists(self.agents / OLD))
@@ -1049,7 +1126,9 @@ class OldSkillInstallTests(AgentCase):
         self.assertEqual(_snapshot(self.root), before)
         self.assertTrue(old.is_dir())
 
-    def test_a_changed_old_skill_is_left_with_a_skip_line_and_exit_1_while_the_four_are_installed(self) -> None:
+    def test_a_changed_old_skill_is_left_with_a_skip_line_and_exit_1_while_the_four_are_installed(
+        self,
+    ) -> None:
         self.make_home(".claude")
         old = self.make_old(self.claude)
         (old / "SKILL.md").write_text("my own edits\n", encoding="utf-8")
@@ -1058,7 +1137,8 @@ class OldSkillInstallTests(AgentCase):
 
         self.assertEqual(result.exit_code, 1, result.output)
         self.assertEqual(
-            result.stderr.strip(), f"skip {old}: changed since jzr installed it; use --overwrite to remove it"
+            result.stderr.strip(),
+            f"skip {old}: changed since jzr installed it; use --overwrite to remove it",
         )
         self.assertLines(result.stdout, self.installed_lines(self.claude, "claude"), restart=True)
         self.assertEqual((old / "SKILL.md").read_text(encoding="utf-8"), "my own edits\n")
@@ -1086,7 +1166,8 @@ class OldSkillInstallTests(AgentCase):
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertLines(
             result.stdout,
-            self.installed_lines(self.claude, "claude") + [self.old_removed_line(self.claude, "claude")],
+            self.installed_lines(self.claude, "claude")
+            + [self.old_removed_line(self.claude, "claude")],
             restart=True,
         )
         self.assertEqual(result.stderr, "")
@@ -1102,11 +1183,14 @@ class OldSkillInstallTests(AgentCase):
 
         self.assertEqual(result.exit_code, 1, result.output)
         self.assertEqual(
-            result.stderr.strip(), f"skip {old}: changed since jzr installed it; use --overwrite to remove it"
+            result.stderr.strip(),
+            f"skip {old}: changed since jzr installed it; use --overwrite to remove it",
         )
         self.assertEqual(_snapshot(self.root), before)
 
-    def test_what_jzr_did_not_install_is_left_with_a_note_and_does_not_change_the_exit_code(self) -> None:
+    def test_what_jzr_did_not_install_is_left_with_a_note_and_does_not_change_the_exit_code(
+        self,
+    ) -> None:
         for kind in ("folder", "file", "symlink"):
             for extra in ((), ("--overwrite",)):
                 with self.subTest(kind=kind, extra=extra):
@@ -1125,7 +1209,9 @@ class OldSkillInstallTests(AgentCase):
                     )
                     self.assertEqual(self.state_of(old), state)
 
-    def test_a_foreign_old_skill_with_everything_else_current_prints_the_note_and_no_restart_line(self) -> None:
+    def test_a_foreign_old_skill_with_everything_else_current_prints_the_note_and_no_restart_line(
+        self,
+    ) -> None:
         self.make_home(".claude")
         self.install_first()
         old = self.make_foreign_old(self.claude, "folder")
@@ -1133,7 +1219,9 @@ class OldSkillInstallTests(AgentCase):
         result = self.jzr("install")
 
         self.assertEqual(result.exit_code, 0, result.output)
-        self.assertLines(result.stdout, self.current_lines(self.claude, "claude") + [self.note_line(self.claude)])
+        self.assertLines(
+            result.stdout, self.current_lines(self.claude, "claude") + [self.note_line(self.claude)]
+        )
         self.assertNotIn("Restart", result.output)
         self.assertTrue((old / "SKILL.md").is_file())
 
@@ -1145,11 +1233,16 @@ class OldSkillInstallTests(AgentCase):
         result = self.jzr("install", "--dry-run")
 
         self.assertEqual(result.exit_code, 0, result.output)
-        self.assertLines(result.stdout, self.would_install_lines(self.claude, "claude") + [self.note_line(self.claude)])
+        self.assertLines(
+            result.stdout,
+            self.would_install_lines(self.claude, "claude") + [self.note_line(self.claude)],
+        )
         self.assertEqual(_snapshot(self.root), before)
         self.assertTrue(old.is_file())
 
-    def test_a_foreign_old_skill_in_one_folder_does_not_keep_the_other_folder_from_losing_its_own(self) -> None:
+    def test_a_foreign_old_skill_in_one_folder_does_not_keep_the_other_folder_from_losing_its_own(
+        self,
+    ) -> None:
         self.make_home(".claude", ".codex")
         self.make_foreign_old(self.claude, "folder")
         self.make_old(self.agents)
@@ -1252,7 +1345,8 @@ class RemoveTests(AgentCase):
             f"skip {self.claude / 'jzr-media'}: changed since jzr installed it; use --overwrite to remove it",
         )
         self.assertLines(
-            refused.stdout, [line for line in self.removed_lines(self.claude, "claude") if "jzr-media" not in line]
+            refused.stdout,
+            [line for line in self.removed_lines(self.claude, "claude") if "jzr-media" not in line],
         )
         self.assertEqual(self.present(self.claude), ["jzr-media"])
 
@@ -1277,7 +1371,10 @@ class RemoveTests(AgentCase):
                 result = self.jzr("remove", *extra)
 
                 self.assertEqual(result.exit_code, 1, result.output)
-                self.assertEqual(result.stderr.strip(), f"skip {foreign}: not installed by jzr; remove it yourself")
+                self.assertEqual(
+                    result.stderr.strip(),
+                    f"skip {foreign}: not installed by jzr; remove it yourself",
+                )
                 self.assertEqual((foreign / "custom.md").read_text(encoding="utf-8"), "mine\n")
 
     def test_remove_with_agent_touches_only_that_agent(self) -> None:
@@ -1299,7 +1396,9 @@ class RemoveTests(AgentCase):
         result = self.jzr("remove", "--project")
 
         self.assertEqual(result.exit_code, 0, result.output)
-        self.assertEqual(result.stdout.splitlines(), self.removed_lines(self.project_claude, "claude"))
+        self.assertEqual(
+            result.stdout.splitlines(), self.removed_lines(self.project_claude, "claude")
+        )
         self.assertEqual(self.present(self.project_claude), [])
         self.assertEqual(self.present(self.claude), list(NAMES))
 
@@ -1310,7 +1409,9 @@ class RemoveTests(AgentCase):
         result = self.jzr("remove")
 
         self.assertEqual(result.exit_code, 0, result.output)
-        self.assertEqual(result.stdout.splitlines(), self.removed_lines(self.agents, "codex, cursor"))
+        self.assertEqual(
+            result.stdout.splitlines(), self.removed_lines(self.agents, "codex, cursor")
+        )
 
     def test_one_refused_removal_does_not_stop_the_others(self) -> None:
         self.make_home(".claude", ".codex")
@@ -1325,7 +1426,9 @@ class RemoveTests(AgentCase):
             [line for line in self.removed_lines(self.claude, "claude") if "jzr-system" not in line]
             + self.removed_lines(self.agents, "codex"),
         )
-        self.assertIn(f"skip {self.claude / 'jzr-system'}: changed since jzr installed it", result.stderr)
+        self.assertIn(
+            f"skip {self.claude / 'jzr-system'}: changed since jzr installed it", result.stderr
+        )
         self.assertEqual(self.present(self.agents), [])
         self.assertEqual(self.present(self.claude), ["jzr-system"])
 
@@ -1343,7 +1446,9 @@ class RemoveOldSkillTests(AgentCase):
         self.assertEqual(result.stderr, "")
         self.assertNotIn("the old ", result.output)
 
-    def test_an_absent_old_skill_next_to_absent_new_ones_prints_only_the_four_absent_lines(self) -> None:
+    def test_an_absent_old_skill_next_to_absent_new_ones_prints_only_the_four_absent_lines(
+        self,
+    ) -> None:
         self.make_home(".claude")
 
         result = self.jzr("remove")
@@ -1404,7 +1509,8 @@ class RemoveOldSkillTests(AgentCase):
 
         self.assertEqual(refused.exit_code, 1, refused.output)
         self.assertEqual(
-            refused.stderr.strip(), f"skip {old}: changed since jzr installed it; use --overwrite to remove it"
+            refused.stderr.strip(),
+            f"skip {old}: changed since jzr installed it; use --overwrite to remove it",
         )
         self.assertTrue(old.is_dir())
 
@@ -1426,7 +1532,8 @@ class RemoveOldSkillTests(AgentCase):
                     self.assertEqual(result.exit_code, 0, result.output)
                     self.assertEqual(result.stderr, "")
                     self.assertLines(
-                        result.stdout, self.absent_lines(self.claude, "claude") + [self.note_line(self.claude)]
+                        result.stdout,
+                        self.absent_lines(self.claude, "claude") + [self.note_line(self.claude)],
                     )
                     self.assertEqual(self.state_of(old), state)
 
@@ -1458,7 +1565,9 @@ class GroupHelpTests(AgentCase):
         result = self.jzr("--help")
 
         self.assertEqual(result.exit_code, 0, result.output)
-        self.assertIn("Connect jzr to AI agents (skill and MCP server).", " ".join(result.stdout.split()))
+        self.assertIn(
+            "Connect jzr to AI agents (skill and MCP server).", " ".join(result.stdout.split())
+        )
         listed = re.findall(r"^  (\S+)", result.stdout.split("Commands:", 1)[1], flags=re.MULTILINE)
         self.assertEqual(sorted(listed), ["install", "mcp", "remove", "skill"])
 
@@ -1542,14 +1651,20 @@ class McpCase(AgentCase):
         self.unregistration = mcp_setup.Registration("removed")
 
         def which(name: str, *args: object, **kwargs: object) -> str | None:
-            return {"claude": self.claude_path, "codex": self.codex_path, "code": self.code_path}.get(name)
+            return {
+                "claude": self.claude_path,
+                "codex": self.codex_path,
+                "code": self.code_path,
+            }.get(name)
 
         self.register = mock.Mock(side_effect=lambda *a, **k: self.registration)
         self.unregister = mock.Mock(side_effect=lambda *a, **k: self.unregistration)
         for patcher in (
             mock.patch("shutil.which", side_effect=which),
             mock.patch.object(mcp_setup, "available", side_effect=lambda: self.available),
-            mock.patch.object(mcp_setup, "jzr_command", side_effect=lambda *a, **k: list(self.jzr_words)),
+            mock.patch.object(
+                mcp_setup, "jzr_command", side_effect=lambda *a, **k: list(self.jzr_words)
+            ),
             mock.patch.object(mcp_setup, "register", self.register),
             mock.patch.object(mcp_setup, "unregister", self.unregister),
         ):
@@ -1564,7 +1679,9 @@ class McpCase(AgentCase):
         """The lines after the Claude Desktop header and the JSON document in them."""
         lines = stdout.splitlines()
         start = lines.index(DESKTOP_ADD)
-        end = next(i for i in range(start + 1, len(lines)) if lines[i].startswith("The file is usually "))
+        end = next(
+            i for i in range(start + 1, len(lines)) if lines[i].startswith("The file is usually ")
+        )
         return lines[start : end + 1], json.loads("\n".join(lines[start + 1 : end]))
 
 
@@ -1602,11 +1719,17 @@ class InstallMcpTests(McpCase):
 
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(result.stderr, "")
-        self.assertIn("the jzr MCP server is already registered with Claude Code", result.stdout.splitlines())
-        self.assertNotIn("registered the jzr MCP server with Claude Code", result.stdout.splitlines())
+        self.assertIn(
+            "the jzr MCP server is already registered with Claude Code", result.stdout.splitlines()
+        )
+        self.assertNotIn(
+            "registered the jzr MCP server with Claude Code", result.stdout.splitlines()
+        )
         self.assertIn(DESKTOP_ADD, result.stdout.splitlines())
 
-    def test_a_failed_registration_is_an_error_line_exit_1_and_the_skill_stays_installed(self) -> None:
+    def test_a_failed_registration_is_an_error_line_exit_1_and_the_skill_stays_installed(
+        self,
+    ) -> None:
         self.make_home(".claude")
         self.registration = self.setup_module.Registration("failed", "cannot write the config")
 
@@ -1618,9 +1741,13 @@ class InstallMcpTests(McpCase):
         self.assertEqual(self.present(self.claude), list(NAMES))
         for line in self.installed_lines(self.claude, "claude"):
             self.assertIn(line, result.stdout.splitlines())
-        self.assertNotIn("registered the jzr MCP server with Claude Code", result.stdout.splitlines())
+        self.assertNotIn(
+            "registered the jzr MCP server with Claude Code", result.stdout.splitlines()
+        )
 
-    def test_without_claude_on_path_it_prints_the_command_to_run_and_registers_nothing(self) -> None:
+    def test_without_claude_on_path_it_prints_the_command_to_run_and_registers_nothing(
+        self,
+    ) -> None:
         self.make_home(".claude")
         self.claude_path = None
         self.jzr_words = [JZR_SPACED]
@@ -1643,7 +1770,9 @@ class InstallMcpTests(McpCase):
         result = self.jzr("install", "--mcp")
 
         self.assertEqual(result.exit_code, 0, result.output)
-        self.assertIn(["/py/python", "-m", "jzr_tools", "agent", "mcp"], self.values(self.register.call_args))
+        self.assertIn(
+            ["/py/python", "-m", "jzr_tools", "agent", "mcp"], self.values(self.register.call_args)
+        )
 
     def test_dry_run_writes_and_runs_nothing_and_shows_the_command(self) -> None:
         self.make_home(".claude")
@@ -1799,7 +1928,9 @@ class RemoveMcpTests(McpCase):
         self.assertEqual(lines[:4], self.removed_lines(self.claude, "claude"))
         self.assertEqual(lines.count("removed the jzr MCP server from Claude Code"), 1, lines)
         self.assertEqual(lines.count(DESKTOP_REMOVE), 1, lines)
-        self.assertLess(lines.index("removed the jzr MCP server from Claude Code"), lines.index(DESKTOP_REMOVE))
+        self.assertLess(
+            lines.index("removed the jzr MCP server from Claude Code"), lines.index(DESKTOP_REMOVE)
+        )
         self.assertEqual(self.unregister.call_count, 1)
         self.assertIn(FAKE_CLAUDE, self.values(self.unregister.call_args))
         self.assertEqual(self.present(self.claude), [])
@@ -1811,10 +1942,14 @@ class RemoveMcpTests(McpCase):
         result = self.jzr("remove", "--mcp")
 
         self.assertEqual(result.exit_code, 0, result.output)
-        self.assertIn("the jzr MCP server is not registered with Claude Code", result.stdout.splitlines())
+        self.assertIn(
+            "the jzr MCP server is not registered with Claude Code", result.stdout.splitlines()
+        )
         self.assertIn(DESKTOP_REMOVE, result.stdout.splitlines())
 
-    def test_a_failed_unregistration_is_an_error_line_exit_1_and_the_skill_is_still_removed(self) -> None:
+    def test_a_failed_unregistration_is_an_error_line_exit_1_and_the_skill_is_still_removed(
+        self,
+    ) -> None:
         self.make_home(".claude")
         self.install_first()
         self.unregistration = self.setup_module.Registration("failed", "cannot write the config")
@@ -1885,7 +2020,9 @@ VSCODE_FILE = {
     "win32": "%APPDATA%\\Code\\User\\mcp.json",
     "darwin": "~/Library/Application Support/Code/User/mcp.json",
 }.get(sys.platform, "~/.config/Code/User/mcp.json")
-VSCODE_REMOVE = f'VS Code: remove the jzr entry from {VSCODE_FILE} (or run "MCP: Open User Configuration").'
+VSCODE_REMOVE = (
+    f'VS Code: remove the jzr entry from {VSCODE_FILE} (or run "MCP: Open User Configuration").'
+)
 CLIENT_NAMES = ("claude", "codex", "vscode", "cursor", "desktop")
 
 
@@ -1909,7 +2046,9 @@ class FakePrograms:
             )
         else:
             wrapper = self.folder / name
-            wrapper.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{script}" {name} "$@"\n', encoding="utf-8")
+            wrapper.write_text(
+                f'#!/bin/sh\nexec "{sys.executable}" "{script}" {name} "$@"\n', encoding="utf-8"
+            )
             wrapper.chmod(0o755)
         return str(wrapper)
 
@@ -1991,7 +2130,9 @@ class ClientOptionTests(ClientCase):
 
                 self.assertEqual(result.exit_code, 0, result.output)
 
-    def test_agent_codex_with_mcp_installs_the_skill_for_codex_and_still_registers_every_client(self) -> None:
+    def test_agent_codex_with_mcp_installs_the_skill_for_codex_and_still_registers_every_client(
+        self,
+    ) -> None:
         self.make_home(".claude", ".codex")
         self.add_codex()
 
@@ -2006,7 +2147,9 @@ class ClientOptionTests(ClientCase):
         self.assertIn(CODEX_REGISTERED, lines)
         self.assertEqual(len(self.fakes.calls("codex")), 1)
 
-    def test_agent_does_not_pick_the_mcp_client_and_client_does_not_pick_the_skill_folder(self) -> None:
+    def test_agent_does_not_pick_the_mcp_client_and_client_does_not_pick_the_skill_folder(
+        self,
+    ) -> None:
         self.make_home(".claude", ".codex")
         self.add_codex()
 
@@ -2014,7 +2157,9 @@ class ClientOptionTests(ClientCase):
 
         self.assertEqual(result.exit_code, 0, result.output)
         lines = result.stdout.splitlines()
-        for line in self.installed_lines(self.claude, "claude") + self.installed_lines(self.agents, "codex"):
+        for line in self.installed_lines(self.claude, "claude") + self.installed_lines(
+            self.agents, "codex"
+        ):
             self.assertIn(line, lines)
         self.assertEqual(self.register.call_count, 0)
         self.assertIn(CODEX_REGISTERED, lines)
@@ -2029,7 +2174,9 @@ class CodexInstallTests(ClientCase):
 
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(result.stderr, "")
-        self.assertEqual(self.fakes.calls("codex"), [["mcp", "add", "jzr", "--", JZR_EXE, "agent", "mcp"]])
+        self.assertEqual(
+            self.fakes.calls("codex"), [["mcp", "add", "jzr", "--", JZR_EXE, "agent", "mcp"]]
+        )
         lines = result.stdout.splitlines()
         self.assertEqual(lines.count(CODEX_REGISTERED), 1, lines)
         self.assertEqual(self.register.call_count, 1)
@@ -2099,7 +2246,10 @@ class CodexInstallTests(ClientCase):
         hint = [line for line in lines if "not on PATH" in line]
         self.assertEqual(len(hint), 1, lines)
         self.assertTrue(hint[0].startswith("Codex"), hint[0])
-        self.assertTrue(hint[0].endswith("run: " + shown(["codex", "mcp", "add", "jzr", "--", *SERVER])), hint[0])
+        self.assertTrue(
+            hint[0].endswith("run: " + shown(["codex", "mcp", "add", "jzr", "--", *SERVER])),
+            hint[0],
+        )
         self.assertEqual(self.register.call_count, 0)
 
     def test_client_codex_handles_codex_alone(self) -> None:
@@ -2215,9 +2365,16 @@ class VscodeInstallTests(ClientCase):
         result = self.jzr("install", "--mcp", "--dry-run")
 
         self.assertEqual(result.exit_code, 0, result.output)
-        shown_lines = [line for line in result.stdout.splitlines() if line.startswith("would run: ") and "--add-mcp" in line]
+        shown_lines = [
+            line
+            for line in result.stdout.splitlines()
+            if line.startswith("would run: ") and "--add-mcp" in line
+        ]
         self.assertEqual(len(shown_lines), 1, result.stdout)
-        self.assertEqual(shown_lines[0], "would run: " + shown(self.setup_module.vscode_add_command(code, SERVER)))
+        self.assertEqual(
+            shown_lines[0],
+            "would run: " + shown(self.setup_module.vscode_add_command(code, SERVER)),
+        )
         self.assertEqual(self.fakes.calls("code"), [])
         self.assertNotIn(VSCODE_REGISTERED, result.stdout.splitlines())
 
@@ -2243,9 +2400,15 @@ class CursorAndDesktopInstallTests(ClientCase):
         result = self.jzr("install", "--mcp")
 
         _document, link = self.cursor_block(result.stdout)
-        compact = json.dumps({"command": JZR_SPACED, "args": ["agent", "mcp"]}, separators=(",", ":"))
-        self.assertEqual(link, CURSOR_LINK + base64.b64encode(compact.encode("utf-8")).decode("ascii"))
-        self.assertEqual(base64.b64decode(link[len(CURSOR_LINK):], validate=True).decode("utf-8"), compact)
+        compact = json.dumps(
+            {"command": JZR_SPACED, "args": ["agent", "mcp"]}, separators=(",", ":")
+        )
+        self.assertEqual(
+            link, CURSOR_LINK + base64.b64encode(compact.encode("utf-8")).decode("ascii")
+        )
+        self.assertEqual(
+            base64.b64decode(link[len(CURSOR_LINK) :], validate=True).decode("utf-8"), compact
+        )
 
     def test_the_desktop_entry_is_still_printed(self) -> None:
         self.make_home(".claude")
@@ -2351,7 +2514,9 @@ class ClientRemoveTests(ClientCase):
         hint = [line for line in result.stdout.splitlines() if "not on PATH" in line]
         self.assertEqual(len(hint), 1, result.stdout)
         self.assertTrue(hint[0].startswith("Codex"), hint[0])
-        self.assertTrue(hint[0].endswith("run: " + shown(["codex", "mcp", "remove", "jzr"])), hint[0])
+        self.assertTrue(
+            hint[0].endswith("run: " + shown(["codex", "mcp", "remove", "jzr"])), hint[0]
+        )
 
     def test_dry_run_shows_the_codex_command_and_runs_nothing(self) -> None:
         self.make_home(".claude")
@@ -2360,7 +2525,9 @@ class ClientRemoveTests(ClientCase):
         result = self.jzr("remove", "--mcp", "--dry-run")
 
         self.assertEqual(result.exit_code, 0, result.output)
-        self.assertIn("would run: " + shown([codex, "mcp", "remove", "jzr"]), result.stdout.splitlines())
+        self.assertIn(
+            "would run: " + shown([codex, "mcp", "remove", "jzr"]), result.stdout.splitlines()
+        )
         self.assertNotIn(CODEX_UNREGISTERED, result.stdout.splitlines())
         self.assertEqual(self.fakes.calls("codex"), [])
 

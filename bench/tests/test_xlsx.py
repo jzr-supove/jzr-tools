@@ -356,12 +356,16 @@ class XlsxCheckTest(CheckCase):
         data = path.read_bytes()
         index = data.rindex(b"1")
         path.write_bytes(data[:index] + b"2" + data[index + 1 :])
-        self.assert_fails_with(self.check(), "sales.csv", "unchanged", "sha", "hash", "modified", "changed")
+        self.assert_fails_with(
+            self.check(), "sales.csv", "unchanged", "sha", "hash", "modified", "changed"
+        )
 
     def test_deleted_csv_fails_even_with_a_correct_workbook(self) -> None:
         self.install("good.xlsx")
         (self.work / "sales.csv").unlink()
-        self.assert_fails_with(self.check(), "sales.csv", "unchanged", "sha", "hash", "missing", "changed")
+        self.assert_fails_with(
+            self.check(), "sales.csv", "unchanged", "sha", "hash", "missing", "changed"
+        )
 
     def test_check_does_not_modify_the_work_folder(self) -> None:
         self.install("good.xlsx")

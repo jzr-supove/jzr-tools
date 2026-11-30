@@ -55,9 +55,7 @@ LABELS_JPG = "EXIF, GPS"
 
 # A photo taken sideways: the copy keeps only the orientation.
 SIDEWAYS_JPG = fx.build_jpeg([fx.JFIF_CLEAN, fx.exif_app1(fx.photo_tiff(6))], BODY)
-SIDEWAYS_CLEAN = fx.build_jpeg(
-    [fx.JFIF_CLEAN, fx.exif_app1(fx.orientation_only_tiff(6))], BODY
-)
+SIDEWAYS_CLEAN = fx.build_jpeg([fx.JFIF_CLEAN, fx.exif_app1(fx.orientation_only_tiff(6))], BODY)
 SAVED_SIDEWAYS = format_size(len(SIDEWAYS_JPG) - len(SIDEWAYS_CLEAN))
 
 _IHDR, _IDAT, _IEND = fx.png_header_and_data(fx.plain_png())
@@ -120,9 +118,7 @@ class DefaultsTests(StripTestCase):
         result = strip("a.jpg")
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(names(self.root), ["a.jpg", "a_clean.jpg"])
-        self.assertEqual(
-            stdout_lines(result), [cleaned_line("a.jpg", "a_clean.jpg"), "1 cleaned"]
-        )
+        self.assertEqual(stdout_lines(result), [cleaned_line("a.jpg", "a_clean.jpg"), "1 cleaned"])
         self.assertEqual(result.stderr, "")
         self.assertEqual(Path("a_clean.jpg").read_bytes(), CLEAN_JPG)
 
@@ -398,17 +394,13 @@ class ScanTests(StripTestCase):
         dirty("a.jpg")
         result = strip("a.jpg", "--dir", ".")
         self.assertEqual(result.exit_code, 2, result.output)
-        self.assertIn(
-            "--dir and --recursive only apply when no SOURCES are listed.", result.stderr
-        )
+        self.assertIn("--dir and --recursive only apply when no SOURCES are listed.", result.stderr)
 
     def test_recursive_with_sources_is_a_usage_error(self) -> None:
         dirty("a.jpg")
         result = strip("a.jpg", "--recursive")
         self.assertEqual(result.exit_code, 2, result.output)
-        self.assertIn(
-            "--dir and --recursive only apply when no SOURCES are listed.", result.stderr
-        )
+        self.assertIn("--dir and --recursive only apply when no SOURCES are listed.", result.stderr)
 
     def test_pattern_filters_the_scan(self) -> None:
         dirty("keep_a.jpg")
@@ -723,9 +715,7 @@ class FailureTests(StripTestCase):
             result.stderr.splitlines(),
             [f"fail anim.png: {ANIMATED}", f"fail anim.webp: {ANIMATED}"],
         )
-        self.assertEqual(
-            names(self.root), ["a.jpg", "a_clean.jpg", "anim.png", "anim.webp"]
-        )
+        self.assertEqual(names(self.root), ["a.jpg", "a_clean.jpg", "anim.png", "anim.webp"])
 
     def test_the_result_lines_split_between_stdout_and_stderr(self) -> None:
         dirty("a.jpg")

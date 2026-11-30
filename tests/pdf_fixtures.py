@@ -165,7 +165,9 @@ def _link(action: DictionaryObject) -> DictionaryObject:
         {
             NameObject("/Type"): NameObject("/Annot"),
             NameObject("/Subtype"): NameObject("/Link"),
-            NameObject("/Rect"): ArrayObject([NumberObject(10), NumberObject(10), NumberObject(60), NumberObject(30)]),
+            NameObject("/Rect"): ArrayObject(
+                [NumberObject(10), NumberObject(10), NumberObject(60), NumberObject(30)]
+            ),
             NameObject("/Border"): ArrayObject([NumberObject(0), NumberObject(0), NumberObject(0)]),
             NameObject("/A"): action,
         }
@@ -259,7 +261,9 @@ def with_form_field() -> bytes:
                 NameObject("/FT"): NameObject("/Tx"),
                 NameObject("/T"): TextStringObject("name"),
                 NameObject("/V"): TextStringObject("Ada"),
-                NameObject("/Rect"): ArrayObject([NumberObject(10), NumberObject(10), NumberObject(100), NumberObject(30)]),
+                NameObject("/Rect"): ArrayObject(
+                    [NumberObject(10), NumberObject(10), NumberObject(100), NumberObject(30)]
+                ),
                 NameObject("/P"): page.indirect_reference,
             }
         )

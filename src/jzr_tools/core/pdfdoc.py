@@ -61,15 +61,25 @@ _BAD_URI = re.compile(r"[\x00-\x20\x7f]")
 # Actions and keys that run something or reach outside the document.
 _ACTIVE_ACTIONS = frozenset(
     {
-        "/JavaScript", "/Launch", "/SubmitForm", "/ImportData", "/ResetForm",
-        "/Rendition", "/Sound", "/Movie", "/RichMediaExecute", "/GoToE", "/GoToR",
-        "/Hide", "/SetOCGState", "/Trans", "/GoTo3DView",
+        "/JavaScript",
+        "/Launch",
+        "/SubmitForm",
+        "/ImportData",
+        "/ResetForm",
+        "/Rendition",
+        "/Sound",
+        "/Movie",
+        "/RichMediaExecute",
+        "/GoToE",
+        "/GoToR",
+        "/Hide",
+        "/SetOCGState",
+        "/Trans",
+        "/GoTo3DView",
     }
 )
 _ACTIVE_KEYS = frozenset({"/JS", "/AA", "/JavaScript"})
-_MEDIA_SUBTYPES = frozenset(
-    {"/FileAttachment", "/RichMedia", "/Movie", "/Sound", "/Screen", "/3D"}
-)
+_MEDIA_SUBTYPES = frozenset({"/FileAttachment", "/RichMedia", "/Movie", "/Sound", "/Screen", "/3D"})
 _ATTACHMENT_KEYS = frozenset({"/EmbeddedFiles", "/EF", "/AF", "/Collection"})
 _STRUCTURE_KEYS = ("/Outlines", "/PageLabels", "/StructTreeRoot", "/MarkInfo")
 
@@ -241,7 +251,9 @@ def _walk_pages(reader: PdfReader) -> tuple[list[PageBox], bool]:
     seen: set[tuple[int, int]] = set()
     inheritable = ("/MediaBox", "/CropBox", "/Rotate")
 
-    def visit(reference: IndirectObject, parent: IndirectObject | None, inherited: dict, depth: int) -> int:
+    def visit(
+        reference: IndirectObject, parent: IndirectObject | None, inherited: dict, depth: int
+    ) -> int:
         nonlocal all_ok
         if depth > MAX_DEPTH:
             raise PdfError(TOO_COMPLEX)
@@ -440,11 +452,7 @@ def _look_at(entry: dict, found: set[str]) -> None:
     field = entry.get("/FT")
     if field is not None or subtype == "/Widget":
         found.add("forms")
-    if (
-        "/ByteRange" in entry
-        or kind in ("/Sig", "/DocTimeStamp")
-        or field == "/Sig"
-    ):
+    if "/ByteRange" in entry or kind in ("/Sig", "/DocTimeStamp") or field == "/Sig":
         found.add("signatures")
     if any(key in entry for key in _ACTIVE_KEYS) or entry.get("/S") in _ACTIVE_ACTIONS:
         found.add("active-content")

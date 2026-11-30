@@ -173,9 +173,13 @@ class ProgressLineTests(unittest.TestCase):
     def BAR(self) -> str:  # noqa: N802
         return T.progress(0.42)
 
-    def run_line(self, kind: str, which: str, *, label: str = "name", columns: int = 100, env=None) -> str:  # noqa: ANN001
+    def run_line(
+        self, kind: str, which: str, *, label: str = "name", columns: int = 100, env=None
+    ) -> str:  # noqa: ANN001
         kit = LINES[kind]
-        return drive(lambda: kit["make"](label), [kit[which]], columns=columns, env=env or STYLED_ENV)
+        return drive(
+            lambda: kit["make"](label), [kit[which]], columns=columns, env=env or STYLED_ENV
+        )
 
     def test_plain_form_is_label_percentage_and_rate_without_a_bar(self) -> None:
         for kind, kit in LINES.items():
@@ -391,7 +395,9 @@ class FormatsRows(Rows):
         for row in encoders:
             self.assertEqual(3, len(row), row)
             self.assertIn(row[2], ("yes", "missing"))
-        expected = T.card(title, rows) + T.table("Encoders", ["Codec", "Encoder", "State"], encoders)
+        expected = T.card(title, rows) + T.table(
+            "Encoders", ["Codec", "Encoder", "State"], encoders
+        )
         self.assert_steps(styled, [(expected, err, 0)])
 
     def test_video_formats_is_a_card_and_an_encoder_table(self) -> None:
@@ -461,7 +467,9 @@ class AgentRows(Rows):
         self.assertTrue(piped[1][0].startswith("removed jzr-"), piped[1][0])
         self.assertTrue(piped[2][0].startswith("no jzr-"), piped[2][0])
         expected = self.expected(piped)
-        self.assertEqual(T.status("ok", piped[0][0].splitlines()[0]) + "\n", expected[0][0].splitlines(True)[0])
+        self.assertEqual(
+            T.status("ok", piped[0][0].splitlines()[0]) + "\n", expected[0][0].splitlines(True)[0]
+        )
         self.assert_steps(styled, expected)
 
     def test_dry_run_lines_are_info_lines(self) -> None:
@@ -508,11 +516,14 @@ class AgentRows(Rows):
         found = "C:/bin/claude" if on_path else None
         patches.append(
             lambda: mock.patch(
-                "shutil.which", side_effect=lambda name, *a, **k: found if name == "claude" else None
+                "shutil.which",
+                side_effect=lambda name, *a, **k: found if name == "claude" else None,
             )
         )
         if register:
-            patches.append(lambda: mock.patch("jzr_tools.core.mcp_setup.register", return_value=register))
+            patches.append(
+                lambda: mock.patch("jzr_tools.core.mcp_setup.register", return_value=register)
+            )
         if unregister:
             patches.append(
                 lambda: mock.patch("jzr_tools.core.mcp_setup.unregister", return_value=unregister)
@@ -523,7 +534,9 @@ class AgentRows(Rows):
         for command, phrase in (("install", "to register there"), ("remove", "to remove it there")):
             with self.subTest(command=command):
                 steps = [["agent", command, "--mcp", "--client", "claude", "--dry-run"]]
-                piped, styled = self.trio(self.scenario(steps, patches=self.mcp_patches(on_path=False)))
+                piped, styled = self.trio(
+                    self.scenario(steps, patches=self.mcp_patches(on_path=False))
+                )
                 (line,) = [l for l in piped[0][0].splitlines() if "not on PATH" in l]
                 self.assertTrue(line.startswith("Claude Code is not on PATH; " + phrase), line)
                 self.assertIn(T.status("warn", line), styled[0][0].splitlines())
@@ -602,7 +615,9 @@ class CompletionRows(cic.CompletionInstallCase):
         for name, env in (("piped", {}), ("plain", PLAIN_ENV), ("styled", STYLED_ENV)):
             self.reset()
             runs[name] = [self.go(env, *args) for args in steps]
-        self.assertEqual(runs["piped"], runs["plain"], "JZR_PLAIN=1 with FORCE_COLOR=1 differs from piped")
+        self.assertEqual(
+            runs["piped"], runs["plain"], "JZR_PLAIN=1 with FORCE_COLOR=1 differs from piped"
+        )
         no_marks(self, runs["piped"])
         for out, err, _ in runs["styled"]:
             self.assertNotIn("\x1b", out)
@@ -629,7 +644,9 @@ class CompletionRows(cic.CompletionInstallCase):
             s_lines = s_out.splitlines()
             self.assertIn(p_lines[0].removeprefix("Shell: ").split(" ")[0], s_lines[0])
             self.assertTrue(s_lines[0].strip(), "the shell line is empty")
-            self.assertEqual([self.line(line, False) for line in p_lines[shell_lines:]], s_lines[shell_lines:])
+            self.assertEqual(
+                [self.line(line, False) for line in p_lines[shell_lines:]], s_lines[shell_lines:]
+            )
             self.assertEqual("".join(self.line(l, True) + "\n" for l in p_err.splitlines()), s_err)
 
     def test_install_remove_and_repeats(self) -> None:
@@ -688,7 +705,9 @@ class CompletionRows(cic.CompletionInstallCase):
         err = runs["piped"][0][1]
         self.assertTrue(err.startswith("error: "), err)
         self.assertIn(".bashrc", err)
-        self.assertEqual(T.status("fail", err.removeprefix("error: ").rstrip("\n")) + "\n", runs["styled"][0][1])
+        self.assertEqual(
+            T.status("fail", err.removeprefix("error: ").rstrip("\n")) + "\n", runs["styled"][0][1]
+        )
         self.assertEqual(1, runs["styled"][0][2])
 
 
@@ -770,7 +789,9 @@ class HostCleanRows(hcc.CleanCase):
 
     def check(self, piped, styled) -> None:  # noqa: ANN001
         self.assertEqual(
-            expected_clean_stdout(piped[0]), [line for line in styled[0].splitlines() if line], "stdout"
+            expected_clean_stdout(piped[0]),
+            [line for line in styled[0].splitlines() if line],
+            "stdout",
         )
         want = "".join(T.status(clean_kind(l, True), l) + "\n" for l in piped[1].splitlines())
         self.assertEqual(want, styled[1], "stderr")
@@ -827,7 +848,9 @@ class HostCleanRows(hcc.CleanCase):
         self.assertIn("Nothing selected. Nothing was removed.", piped[0])
         self.check(piped, styled)
         self.assertIn(T.status("info", "trash: nothing to remove"), styled[0].splitlines())
-        self.assertIn(T.status("info", "Nothing selected. Nothing was removed."), styled[0].splitlines())
+        self.assertIn(
+            T.status("info", "Nothing selected. Nothing was removed."), styled[0].splitlines()
+        )
 
     def test_cancelling_the_picker_is_a_warning_on_stderr(self) -> None:
         self.choose_result = None

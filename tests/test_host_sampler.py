@@ -292,8 +292,11 @@ class CpuAndSensorTests(SamplerCase):
         self.assertEqual(status.cpu.temperature_c, 70.0)
         self.assertEqual(
             [(t.sensor, t.label, t.celsius) for t in status.temperatures],
-            [("nvme", "Composite", 37.0), ("coretemp", "Core 0", 61.0),
-             ("coretemp", "Package id 0", 70.0)],
+            [
+                ("nvme", "Composite", 37.0),
+                ("coretemp", "Core 0", 61.0),
+                ("coretemp", "Package id 0", 70.0),
+            ],
         )
 
     def test_no_sensors_means_no_temperatures(self) -> None:
@@ -350,14 +353,20 @@ class MemoryNetworkBatteryTests(SamplerCase):
         ):
             info = StatusSampler().sample(0).memory
 
-        self.assertEqual((info.total_bytes, info.used_bytes, info.available_bytes), (1000, 700, 300))
-        self.assertEqual((info.swap_total_bytes, info.swap_used_bytes, info.swap_percent), (400, 100, 25.0))
+        self.assertEqual(
+            (info.total_bytes, info.used_bytes, info.available_bytes), (1000, 700, 300)
+        )
+        self.assertEqual(
+            (info.swap_total_bytes, info.swap_used_bytes, info.swap_percent), (400, 100, 25.0)
+        )
 
     def test_unreadable_swap_is_reported_as_none_configured(self) -> None:
         with patch("psutil.swap_memory", side_effect=RuntimeError("no swap info")):
             info = StatusSampler().sample(0).memory
 
-        self.assertEqual((info.swap_total_bytes, info.swap_used_bytes, info.swap_percent), (0, 0, 0.0))
+        self.assertEqual(
+            (info.swap_total_bytes, info.swap_used_bytes, info.swap_percent), (0, 0, 0.0)
+        )
 
     def test_interfaces_list_ip_addresses_and_skip_loopback(self) -> None:
         addresses = {
@@ -378,8 +387,12 @@ class MemoryNetworkBatteryTests(SamplerCase):
 
         self.assertEqual([nic.name for nic in network], ["eth0", "wlan0"])
         self.assertEqual(network[0].addresses, ("192.168.1.20", "fe80::1"))
-        self.assertEqual((network[0].is_up, network[0].bytes_sent, network[0].bytes_received), (True, 10, 20))
-        self.assertEqual((network[1].is_up, network[1].bytes_sent, network[1].addresses), (False, 0, ()))
+        self.assertEqual(
+            (network[0].is_up, network[0].bytes_sent, network[0].bytes_received), (True, 10, 20)
+        )
+        self.assertEqual(
+            (network[1].is_up, network[1].bytes_sent, network[1].addresses), (False, 0, ())
+        )
 
     def test_battery_sentinels_become_none(self) -> None:
         cases = [
@@ -388,7 +401,10 @@ class MemoryNetworkBatteryTests(SamplerCase):
             (Battery(50.0, 5400, False), (50.0, False, 5400)),
         ]
         for reading, expected in cases:
-            with self.subTest(reading=reading), patch("psutil.sensors_battery", create=True, return_value=reading):
+            with (
+                self.subTest(reading=reading),
+                patch("psutil.sensors_battery", create=True, return_value=reading),
+            ):
                 battery = StatusSampler().sample(0).battery
                 self.assertEqual((battery.percent, battery.plugged, battery.seconds_left), expected)
 
@@ -399,8 +415,11 @@ class MemoryNetworkBatteryTests(SamplerCase):
 
 class HostNamingTests(unittest.TestCase):
     def test_windows_11_is_recognised_by_its_build_number(self) -> None:
-        cases = [("10", "10.0.22631", "Windows 11"), ("10", "10.0.19045", "Windows 10"),
-                 ("11", "10.0.26100", "Windows 11")]
+        cases = [
+            ("10", "10.0.22631", "Windows 11"),
+            ("10", "10.0.19045", "Windows 10"),
+            ("11", "10.0.26100", "Windows 11"),
+        ]
         for release, version, expected in cases:
             with (
                 self.subTest(version=version),

@@ -35,7 +35,9 @@ class FolderTestCase(unittest.TestCase):
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name)
 
-    def folder(self, name: str, records: list[dict[str, Any]] | None, meta: dict[str, Any] | None = None) -> Path:
+    def folder(
+        self, name: str, records: list[dict[str, Any]] | None, meta: dict[str, Any] | None = None
+    ) -> Path:
         """A results folder; `records` None means no runs.jsonl at all."""
         path = self.root / name
         path.mkdir()
@@ -88,7 +90,9 @@ class CombineRecordsTest(FolderTestCase):
         records, sources = combine_records([self.b, self.a])
         self.assertEqual(sources["gif"], self.a.name)
         self.assertEqual(sources["xlsx"], self.b.name)
-        self.assertEqual(sorted(r["arm"] for r in records if r["task"] == "gif"), ["baseline", "skill"])
+        self.assertEqual(
+            sorted(r["arm"] for r in records if r["task"] == "gif"), ["baseline", "skill"]
+        )
         self.assertTrue(all(r["src"] == "a" for r in records if r["task"] == "gif"))
 
     def test_all_runs_of_the_winning_folder_are_kept_and_none_of_the_others(self) -> None:
@@ -112,7 +116,9 @@ class CombineRecordsTest(FolderTestCase):
     def test_records_are_returned_as_written(self) -> None:
         records, _ = combine_records([self.a])
         written = [json.loads(line) for line in (self.a / "runs.jsonl").read_text().splitlines()]
-        self.assertEqual(sorted(records, key=lambda r: r["run_id"]), sorted(written, key=lambda r: r["run_id"]))
+        self.assertEqual(
+            sorted(records, key=lambda r: r["run_id"]), sorted(written, key=lambda r: r["run_id"])
+        )
 
     def test_blank_lines_are_skipped(self) -> None:
         path = self.a / "runs.jsonl"
@@ -215,7 +221,9 @@ class ReportCliTest(FolderTestCase):
         self.assertNotIn("stale", (a / "summary.md").read_text())
 
     def test_the_single_folder_summary_shows_meta_such_as_private_tmp(self) -> None:
-        a = self.folder("run-m", [run("gif", "baseline", 1.0)], meta={"model": "sonnet", "private_tmp": False})
+        a = self.folder(
+            "run-m", [run("gif", "baseline", 1.0)], meta={"model": "sonnet", "private_tmp": False}
+        )
         _, out, _ = self.report(str(a))
         self.assertIn("model: sonnet", out)
         self.assertRegex(out.lower(), r"private[ _]tmp.*false")

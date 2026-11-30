@@ -61,10 +61,11 @@ def detect(
     clean = {k: v for k, v in os.environ.items() if k not in OVERRIDES}
     clean.update(env or {})
     size = os.terminal_size((columns, 30))
-    with mock.patch.dict(os.environ, clean, clear=True), mock.patch.object(
-        sys, "stdout", FakeStream(out, out_encoding)
-    ), mock.patch.object(sys, "stderr", FakeStream(err, err_encoding)), mock.patch(
-        "shutil.get_terminal_size", return_value=size
+    with (
+        mock.patch.dict(os.environ, clean, clear=True),
+        mock.patch.object(sys, "stdout", FakeStream(out, out_encoding)),
+        mock.patch.object(sys, "stderr", FakeStream(err, err_encoding)),
+        mock.patch("shutil.get_terminal_size", return_value=size),
     ):
         return Terminal.detect(err=use_err)
 
@@ -77,9 +78,7 @@ def shown(
 
 class ConstantsTests(unittest.TestCase):
     def test_marks_for_a_unicode_terminal(self) -> None:
-        self.assertEqual(
-            MARKS, {"ok": "✓", "skip": "↷", "fail": "✗", "warn": "!", "info": "·"}
-        )
+        self.assertEqual(MARKS, {"ok": "✓", "skip": "↷", "fail": "✗", "warn": "!", "info": "·"})
         self.assertEqual((terminal.ARROW, terminal.SEPARATOR), ("→", " · "))
 
     def test_marks_for_a_terminal_that_cannot_show_symbols(self) -> None:
@@ -364,7 +363,9 @@ class ResultTests(WorkingFolderCase):
         self.assertEqual(line, "+ a.png -> a.webp  665 B")
 
     def test_skip_line_ignores_a_target(self) -> None:
-        line = shown().result("skip", "a.png", "ignored.webp", detail="target exists (use --overwrite)")
+        line = shown().result(
+            "skip", "a.png", "ignored.webp", detail="target exists (use --overwrite)"
+        )
 
         self.assertEqual(line, "↷ a.png  target exists (use --overwrite)")
         self.assertNotIn("ignored", line)
@@ -437,15 +438,23 @@ class ResultTests(WorkingFolderCase):
                     term = shown(width=width, ascii=ascii, color=color)
                     lines = {
                         "ok": term.result("ok", long_source, long_target, detail),
-                        "skip": term.result("skip", long_source, detail="target exists (use --overwrite)" * 3),
-                        "fail": term.result("fail", long_source, detail="cannot identify image file" * 4),
+                        "skip": term.result(
+                            "skip", long_source, detail="target exists (use --overwrite)" * 3
+                        ),
+                        "fail": term.result(
+                            "fail", long_source, detail="cannot identify image file" * 4
+                        ),
                         "plan": term.result("plan", long_source, long_target),
                     }
                     for kind, line in lines.items():
                         with self.subTest(width=width, ascii=ascii, color=color, kind=kind):
                             self.assertLessEqual(display_width(line), width)
                             self.assertNotIn("\n", line)
-                            self.assertTrue(strip(line).startswith(shown(ascii=ascii).mark(kind if kind != "plan" else "info")))
+                            self.assertTrue(
+                                strip(line).startswith(
+                                    shown(ascii=ascii).mark(kind if kind != "plan" else "info")
+                                )
+                            )
 
     def test_a_line_that_fits_is_not_cut(self) -> None:
         line = shown(width=80).result("ok", "a.png", "a.webp", "665 B")
@@ -555,7 +564,9 @@ class SummaryTests(unittest.TestCase):
             for ascii in (False, True):
                 for color in (False, True):
                     with self.subTest(width=width, ascii=ascii, color=color):
-                        line = shown(width=width, ascii=ascii, color=color).summary(counts, "ImageMagick")
+                        line = shown(width=width, ascii=ascii, color=color).summary(
+                            counts, "ImageMagick"
+                        )
 
                         self.assertLessEqual(display_width(line), width)
                         self.assertNotIn("\n", line)
@@ -612,10 +623,7 @@ class CardTests(unittest.TestCase):
 
         self.assertEqual(
             text,
-            "╭─ a.png ────────╮\n"
-            "│  Format  PNG   │\n"
-            "│  Size    10 B  │\n"
-            "╰────────────────╯\n",
+            "╭─ a.png ────────╮\n│  Format  PNG   │\n│  Size    10 B  │\n╰────────────────╯\n",
         )
 
     def test_the_exact_frame_in_ascii(self) -> None:
@@ -623,10 +631,7 @@ class CardTests(unittest.TestCase):
 
         self.assertEqual(
             text,
-            "+- a.png --------+\n"
-            "|  Format  PNG   |\n"
-            "|  Size    10 B  |\n"
-            "+----------------+\n",
+            "+- a.png --------+\n|  Format  PNG   |\n|  Size    10 B  |\n+----------------+\n",
         )
 
     def test_keys_are_padded_to_the_widest_key(self) -> None:
@@ -794,7 +799,7 @@ class ImportCostTests(unittest.TestCase):
 
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         line = next(l for l in done.stdout.splitlines() if l.startswith("@@LOADED@@"))
-        self.assertEqual(line[len("@@LOADED@@"):], "")
+        self.assertEqual(line[len("@@LOADED@@") :], "")
 
 
 if __name__ == "__main__":

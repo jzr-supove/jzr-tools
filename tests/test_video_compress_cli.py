@@ -33,15 +33,24 @@ def compress_probe(
 ) -> str:
     streams: list[dict[str, object]] = [
         {
-            "index": 0, "codec_type": "video", "codec_name": "h264",
-            "width": width, "height": height, "avg_frame_rate": f"{fps}/1", "pix_fmt": "yuv420p",
+            "index": 0,
+            "codec_type": "video",
+            "codec_name": "h264",
+            "width": width,
+            "height": height,
+            "avg_frame_rate": f"{fps}/1",
+            "pix_fmt": "yuv420p",
         }
     ]
     if audio:
         streams.append(
             {
-                "index": 1, "codec_type": "audio", "codec_name": audio,
-                "channels": 2, "channel_layout": "stereo", "sample_rate": "44100",
+                "index": 1,
+                "codec_type": "audio",
+                "codec_name": audio,
+                "channels": 2,
+                "channel_layout": "stereo",
+                "sample_rate": "44100",
             }
         )
     return json.dumps(
@@ -245,7 +254,9 @@ class ScanTests(CompressCase):
         self.touch("take1.mov", "other.mov", "sub/take2.mov")
         self.invoke("compress", "--dir", self.dir, "--pattern", r"^take")
         self.assertEqual(self.converted_sources(), {"take1.mov"})
-        self.invoke("compress", "--dir", self.dir, "--pattern", "take", "--recursive", "--overwrite")
+        self.invoke(
+            "compress", "--dir", self.dir, "--pattern", "take", "--recursive", "--overwrite"
+        )
         self.assertIn("take2.mov", self.converted_sources())
 
     def test_nothing_to_compress_says_so_and_exits_1(self) -> None:
@@ -391,8 +402,19 @@ class HelpTests(CompressCase):
         result = self.invoke("compress", "--help")
         self.assertEqual(result.exit_code, 0, describe(result))
         for option in (
-            "--dir", "--pattern", "--recursive", "--output", "--outdir", "--quality",
-            "--size", "--for", "--resize", "--no-audio", "--strip", "--overwrite", "--dry-run",
+            "--dir",
+            "--pattern",
+            "--recursive",
+            "--output",
+            "--outdir",
+            "--quality",
+            "--size",
+            "--for",
+            "--resize",
+            "--no-audio",
+            "--strip",
+            "--overwrite",
+            "--dry-run",
         ):
             self.assertIn(option, result.stdout)
 

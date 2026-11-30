@@ -53,7 +53,9 @@ class ArmTestCase(unittest.TestCase):
         self.skills_dir = self.tmp / "repo dir" / "skill"
         for name in SKILL_FOLDERS:
             (self.skills_dir / name / "reference").mkdir(parents=True)
-            (self.skills_dir / name / "SKILL.md").write_text(f"---\nname: {name}\n---\nBody of {name}.\n")
+            (self.skills_dir / name / "SKILL.md").write_text(
+                f"---\nname: {name}\n---\nBody of {name}.\n"
+            )
             (self.skills_dir / name / "reference" / "notes.md").write_text(f"notes of {name}\n")
         (self.skills_dir / "template.md").write_text("a template, not a skill\n")
         (self.skills_dir / "unrelated" / "deep").mkdir(parents=True)
@@ -78,7 +80,9 @@ class ArmTestCase(unittest.TestCase):
     ):
         root = self.tmp / f"sandbox-{arm}"
         root.mkdir(exist_ok=True)
-        extra = {"bwrap": bwrap} if bwrap is not None else {}  # older prepare_arm has no such parameter
+        extra = (
+            {"bwrap": bwrap} if bwrap is not None else {}
+        )  # older prepare_arm has no such parameter
         return prepare_arm(
             arm,
             root,
@@ -108,7 +112,10 @@ class ConstantsTest(unittest.TestCase):
 
 class JzrSourceTest(unittest.TestCase):
     def test_the_fields_are_the_binary_the_skills_folder_and_the_mcp_command(self) -> None:
-        self.assertEqual([f.name for f in dataclasses.fields(JzrSource)], ["jzr_bin", "skills_dir", "mcp_command"])
+        self.assertEqual(
+            [f.name for f in dataclasses.fields(JzrSource)],
+            ["jzr_bin", "skills_dir", "mcp_command"],
+        )
 
     def test_no_single_skill_or_split_folder_any_more(self) -> None:
         source = JzrSource(jzr_bin=Path("/x/jzr"), skills_dir=Path("/x/skills"), mcp_command=["x"])
@@ -300,14 +307,18 @@ class PrivateTmpWrapperTest(unittest.TestCase):
         self.assertTrue(all(isinstance(word, str) for word in wrapper))
         self.assertEqual(wrapper[0], FAKE_BWRAP)
         self.assertEqual(wrapper[-1], "--")
-        self.assertEqual(wrapper.count("--"), 1, "claude's own arguments come after the wrapper, not inside it")
+        self.assertEqual(
+            wrapper.count("--"), 1, "claude's own arguments come after the wrapper, not inside it"
+        )
 
     def test_the_whole_file_system_is_the_machines_own_and_comes_before_the_binds(self) -> None:
         wrapper, _ = self.wrapper("/var/tmp/wab12cd34")
         self.assertEqual(wrapper[1:4], ["--dev-bind", "/", "/"])
         self.assertEqual(wrapper.count("--dev-bind"), 1)
 
-    def test_the_sandbox_tmp_is_bound_over_tmp_and_nothing_else_is_for_a_sandbox_outside_tmp(self) -> None:
+    def test_the_sandbox_tmp_is_bound_over_tmp_and_nothing_else_is_for_a_sandbox_outside_tmp(
+        self,
+    ) -> None:
         wrapper, sandbox = self.wrapper("/var/tmp/wab12cd34")
         self.assertEqual(bind_pairs(wrapper), [("/var/tmp/wab12cd34/tmp", "/tmp")])
         self.assertEqual(bind_pairs(wrapper), [(str(sandbox.tmp), "/tmp")])
@@ -328,7 +339,9 @@ class PrivateTmpWrapperTest(unittest.TestCase):
         self.assertEqual(wrapper[-1], "--")
         self.assertEqual(wrapper[wrapper.index("--chdir") + 1], "/tmp/wab12cd34/work")
 
-    def test_a_sandbox_deeper_inside_tmp_is_bound_at_the_sandbox_root_not_at_its_parent(self) -> None:
+    def test_a_sandbox_deeper_inside_tmp_is_bound_at_the_sandbox_root_not_at_its_parent(
+        self,
+    ) -> None:
         wrapper, sandbox = self.wrapper("/tmp/parent/wab12cd34")
         self.assertEqual(
             bind_pairs(wrapper),
@@ -336,7 +349,12 @@ class PrivateTmpWrapperTest(unittest.TestCase):
         )
 
     def test_folders_that_only_start_with_tmp_are_not_inside_tmp(self) -> None:
-        for root in ("/tmpfoo/wab12cd34", "/var/tmp/wab12cd34", "/home/user/tmp/wab12cd34", "/mnt/tmp"):
+        for root in (
+            "/tmpfoo/wab12cd34",
+            "/var/tmp/wab12cd34",
+            "/home/user/tmp/wab12cd34",
+            "/mnt/tmp",
+        ):
             with self.subTest(root=root):
                 wrapper, sandbox = self.wrapper(root)
                 self.assertEqual(bind_pairs(wrapper), [(str(sandbox.tmp), "/tmp")])
@@ -350,7 +368,9 @@ class PrepareArmPrivateTmpTest(ArmTestCase):
                 self.assertEqual(setup.wrapper, arms.private_tmp_wrapper(FAKE_BWRAP, setup.sandbox))
                 self.assertEqual(setup.wrapper[0], FAKE_BWRAP)
                 self.assertEqual(bind_pairs(setup.wrapper)[0], (str(setup.sandbox.tmp), "/tmp"))
-                self.assertEqual(setup.wrapper[setup.wrapper.index("--chdir") + 1], str(setup.sandbox.work))
+                self.assertEqual(
+                    setup.wrapper[setup.wrapper.index("--chdir") + 1], str(setup.sandbox.work)
+                )
 
     def test_env_has_exactly_the_allowlist_without_tmpdir_in_every_arm(self) -> None:
         for arm in ARMS:
@@ -374,7 +394,11 @@ class PrepareArmPrivateTmpTest(ArmTestCase):
                 self.assertEqual(setup.env["LANG"], "C.UTF-8")
                 self.assertEqual(setup.env["TERM"], "dumb")
                 self.assertEqual(setup.env[OAUTH], "oauth-secret-value")
-                expected_path = self.system_path if arm in ("baseline", "mcp") else f"{sb.bin}:{self.system_path}"
+                expected_path = (
+                    self.system_path
+                    if arm in ("baseline", "mcp")
+                    else f"{sb.bin}:{self.system_path}"
+                )
                 self.assertEqual(setup.env["PATH"], expected_path)
 
     def test_the_sandbox_tmp_folder_exists_because_it_is_what_gets_mounted(self) -> None:
@@ -382,7 +406,9 @@ class PrepareArmPrivateTmpTest(ArmTestCase):
             with self.subTest(arm=arm):
                 setup = self.prepare(arm, bwrap=FAKE_BWRAP)
                 self.assertTrue(setup.sandbox.tmp.is_dir())
-                self.assertEqual(list(setup.sandbox.tmp.iterdir()), [], "a run starts with an empty /tmp")
+                self.assertEqual(
+                    list(setup.sandbox.tmp.iterdir()), [], "a run starts with an empty /tmp"
+                )
                 self.assertTrue(setup.sandbox.work.is_dir())
 
     def test_the_claude_arguments_do_not_change(self) -> None:
@@ -430,8 +456,13 @@ class PrepareArmFilesTest(ArmTestCase):
         skills = self.prepare("skill").sandbox.config_dir / "skills"
         for name in SKILL_FOLDERS:
             with self.subTest(name=name):
-                self.assertEqual((skills / name / "SKILL.md").read_text(), f"---\nname: {name}\n---\nBody of {name}.\n")
-                self.assertEqual((skills / name / "reference" / "notes.md").read_text(), f"notes of {name}\n")
+                self.assertEqual(
+                    (skills / name / "SKILL.md").read_text(),
+                    f"---\nname: {name}\n---\nBody of {name}.\n",
+                )
+                self.assertEqual(
+                    (skills / name / "reference" / "notes.md").read_text(), f"notes of {name}\n"
+                )
 
     def test_no_old_jzr_folder_is_made(self) -> None:
         self.assertFalse((self.prepare("skill").sandbox.config_dir / "skills" / "jzr").exists())
@@ -442,7 +473,9 @@ class PrepareArmFilesTest(ArmTestCase):
         self.assertFalse((skills / "template.md").exists())
         self.assertFalse((skills / "unrelated").exists())
         self.assertEqual(sorted(p.name for p in skills.iterdir()), sorted(SKILL_FOLDERS))
-        self.assertEqual({p.name for p in config_dir.iterdir()}, {"skills"})  # nothing next to the skills
+        self.assertEqual(
+            {p.name for p in config_dir.iterdir()}, {"skills"}
+        )  # nothing next to the skills
 
     def test_the_copy_is_a_copy_not_a_link_to_the_repo(self) -> None:
         skills = self.prepare("skill").sandbox.config_dir / "skills"
@@ -551,7 +584,9 @@ class PrepareSkillArmTest(ArmTestCase):
                     self.prepare("skill")
                 self.assertIn(missing, str(caught.exception))
                 self.assertNotIn("unknown arm", str(caught.exception))
-                (self.skills_dir / missing).mkdir()  # put it back as a bare folder for the next round
+                (
+                    self.skills_dir / missing
+                ).mkdir()  # put it back as a bare folder for the next round
                 (self.skills_dir / missing / "SKILL.md").write_text("x\n")
 
     def test_several_missing_skills_are_all_named(self) -> None:
@@ -646,7 +681,9 @@ class PrepareArmArgsTest(ArmTestCase):
 
     def test_mcp_config_flag_only_for_mcp_arm(self) -> None:
         mcp = self.prepare("mcp")
-        self.assertEqual(self.value_of(mcp.claude_args, "--mcp-config"), str(mcp.sandbox.mcp_config))
+        self.assertEqual(
+            self.value_of(mcp.claude_args, "--mcp-config"), str(mcp.sandbox.mcp_config)
+        )
         for arm in ("baseline", "skill"):
             with self.subTest(arm=arm):
                 self.assertNotIn("--mcp-config", self.prepare(arm).claude_args)
@@ -676,7 +713,9 @@ class PrepareArmErrorsTest(ArmTestCase):
         with self.assertRaises(ValueError) as caught:
             self.prepare("split")
         self.assertIn("unknown arm", str(caught.exception))
-        self.assertFalse((self.tmp / "sandbox-split" / "home").exists())  # nothing was set up for it
+        self.assertFalse(
+            (self.tmp / "sandbox-split" / "home").exists()
+        )  # nothing was set up for it
 
     def test_refuses_when_system_path_has_a_jzr_executable(self) -> None:
         make_executable(Path(self.system_path) / "jzr")

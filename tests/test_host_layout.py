@@ -46,9 +46,7 @@ CONTENT_LEFT = 3  # "│" + two spaces
 
 def render(status, *, detail=False, ascii=False, color=False, width=None) -> str:
     """Render and return the text with ANSI codes removed."""
-    return strip_ansi(
-        render_status(status, detail=detail, color=color, ascii=ascii, width=width)
-    )
+    return strip_ansi(render_status(status, detail=detail, color=color, ascii=ascii, width=width))
 
 
 def combos():
@@ -82,7 +80,9 @@ class Parsed:
                 self.sections.append((m.group(1), []))
                 continue
             left, right = c["v"] + "  ", "  " + c["v"]
-            test.assertTrue(line.startswith(left), f"content line must start with {left!r}: {line!r}")
+            test.assertTrue(
+                line.startswith(left), f"content line must start with {left!r}: {line!r}"
+            )
             test.assertTrue(line.endswith(right), f"content line must end with {right!r}: {line!r}")
             body = line[len(left) : len(line) - len(right)].rstrip()
             self.content.append(body)
@@ -195,7 +195,9 @@ class WideCharacterTests(unittest.TestCase):
             for ascii in (False, True):
                 for detail in (False, True):
                     with self.subTest(hostname=hostname, ascii=ascii, detail=detail):
-                        text = render(self.with_names(hostname, "/mnt/データ"), detail=detail, ascii=ascii)
+                        text = render(
+                            self.with_names(hostname, "/mnt/データ"), detail=detail, ascii=ascii
+                        )
 
                         parsed = assert_rectangular(self, text, ascii)
                         self.assertEqual(parsed.hostname, hostname)
@@ -233,11 +235,7 @@ class KeyColumnTests(unittest.TestCase):
                         value_cols.add(CONTENT_LEFT + first.end() - 4)
                     elif m:
                         value_cols.add(CONTENT_LEFT + m.end(2))
-                bar_cols = {
-                    col
-                    for line in parsed.lines
-                    for col, _ in find_bars(line, ascii)
-                }
+                bar_cols = {col for line in parsed.lines for col, _ in find_bars(line, ascii)}
 
                 self.assertEqual(len(value_cols), 1, value_cols)
                 self.assertEqual(len(bar_cols), 1, bar_cols)
@@ -392,7 +390,9 @@ class BarTests(unittest.TestCase):
         status = make_full()
         memory = dataclasses.replace(status.memory, percent=0.0, used_bytes=0)
         empty = render(dataclasses.replace(status, memory=memory))
-        memory = dataclasses.replace(status.memory, percent=100.0, used_bytes=status.memory.total_bytes)
+        memory = dataclasses.replace(
+            status.memory, percent=100.0, used_bytes=status.memory.total_bytes
+        )
         full = render(dataclasses.replace(status, memory=memory))
 
         ram_empty = next(ln for ln in empty.splitlines() if ln.startswith("│  RAM"))
@@ -780,7 +780,9 @@ class CommandEncodingTests(unittest.TestCase):
 
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(result.stdout.splitlines()[0][0], "╭")
-        self.assertEqual(result.stdout.rstrip("\n"), render_status(make_full(), ascii=False).rstrip("\n"))
+        self.assertEqual(
+            result.stdout.rstrip("\n"), render_status(make_full(), ascii=False).rstrip("\n")
+        )
         self.assertIn("63°C", result.stdout)
 
     def test_cp1252_output_uses_the_ascii_frame_and_keeps_the_degree_sign(self) -> None:
@@ -825,9 +827,11 @@ class CommandEncodingTests(unittest.TestCase):
 
     def test_nothing_is_cut_when_stdout_is_not_a_terminal(self) -> None:
         narrow = os.terminal_size((40, 10))
-        with mock.patch.dict(os.environ, {"COLUMNS": "40", "LINES": "10"}), mock.patch(
-            "shutil.get_terminal_size", return_value=narrow
-        ), mock.patch("os.get_terminal_size", return_value=narrow):
+        with (
+            mock.patch.dict(os.environ, {"COLUMNS": "40", "LINES": "10"}),
+            mock.patch("shutil.get_terminal_size", return_value=narrow),
+            mock.patch("os.get_terminal_size", return_value=narrow),
+        ):
             result = self.run_status("utf-8", "--detail")
 
         self.assertEqual(result.exit_code, 0, result.output)

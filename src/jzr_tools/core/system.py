@@ -33,9 +33,7 @@ def copy_to_clipboard(text: str) -> None:
 
     command = _clipboard_command()
     if command is None:
-        raise RuntimeError(
-            "No clipboard command found. Install wl-clipboard, xclip, or xsel."
-        )
+        raise RuntimeError("No clipboard command found. Install wl-clipboard, xclip, or xsel.")
 
     try:
         subprocess.run(

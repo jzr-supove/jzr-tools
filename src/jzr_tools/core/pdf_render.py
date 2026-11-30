@@ -55,10 +55,7 @@ def pixel_size(box: PageBox, dpi: int) -> tuple[int, int]:
 
 def too_large(number: int, dpi: int, width: int, height: int) -> str | None:
     if width > MAX_EDGE or height > MAX_EDGE or width * height > MAX_PIXELS:
-        return (
-            f"page {number} is too large at {dpi} DPI ({width:,}x{height:,}); "
-            "use a lower --dpi"
-        )
+        return f"page {number} is too large at {dpi} DPI ({width:,}x{height:,}); use a lower --dpi"
     return None
 
 
@@ -77,7 +74,9 @@ def render_plan(
     for number in pages:
         width, height = pixel_size(boxes[number - 1], dpi)
         target = folder / page_name(source.stem, number, len(boxes), extension)
-        plans.append(PlannedPage(number, target, width, height, too_large(number, dpi, width, height)))
+        plans.append(
+            PlannedPage(number, target, width, height, too_large(number, dpi, width, height))
+        )
     return plans
 
 

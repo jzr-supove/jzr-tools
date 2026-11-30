@@ -2,7 +2,20 @@
 
 from __future__ import annotations
 
-from . import batch, compress, gif, heic, hello, pdf, pdfsplit, rename, tags, videosize, xlsx, xlsxjson
+from . import (
+    batch,
+    compress,
+    gif,
+    heic,
+    hello,
+    pdf,
+    pdfsplit,
+    rename,
+    tags,
+    videosize,
+    xlsx,
+    xlsxjson,
+)
 from .base import CheckResult, Task
 
 TASKS: dict[str, Task] = {
@@ -23,7 +36,9 @@ TASKS: dict[str, Task] = {
     )
 }
 # Not run by default: kept out of the tuning of the skill and MCP output, run for the final comparison.
-HELD_OUT = frozenset({"compress", "xlsx", "videosize", "tags", "pdfsplit", "batch", "xlsxjson", "rename"})
+HELD_OUT = frozenset(
+    {"compress", "xlsx", "videosize", "tags", "pdfsplit", "batch", "xlsxjson", "rename"}
+)
 
 
 def get_task(name: str) -> Task:

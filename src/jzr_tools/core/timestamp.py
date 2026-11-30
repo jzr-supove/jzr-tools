@@ -24,9 +24,7 @@ _MAX = int(
     / timedelta(microseconds=1)
 )
 
-NOT_A_TIME = (
-    "Not a Unix time or an ISO 8601 date (for example 1795236000 or 2026-11-21T09:40)."
-)
+NOT_A_TIME = "Not a Unix time or an ISO 8601 date (for example 1795236000 or 2026-11-21T09:40)."
 OUT_OF_RANGE = "That time is outside the years 1 to 9999."
 NO_OLD_LOCAL = "The system cannot show local time before 1970; use --tz."
 BAD_FORMAT = "The --format text is not valid on this system."
@@ -48,9 +46,7 @@ def zone_by_name(name: str) -> Zone:
     """Return the IANA zone ``name`` (``UTC`` included)."""
     found = _zoneinfo(name)
     if found is None:
-        raise TimestampError(
-            f"Unknown time zone: {name}. Use an IANA name such as Europe/Berlin."
-        )
+        raise TimestampError(f"Unknown time zone: {name}. Use an IANA name such as Europe/Berlin.")
     return Zone(name, found)
 
 
@@ -170,7 +166,9 @@ def _local_to_micros(naive: datetime, zone: Zone) -> int:
                 f"{_offset_text(early.utcoffset())} or {_offset_text(late.utcoffset())}."
             )
         if not (first or second):
-            raise TimestampError(f"{naive.isoformat()} does not exist in {zone.name}: the clocks skip it.")
+            raise TimestampError(
+                f"{naive.isoformat()} does not exist in {zone.name}: the clocks skip it."
+            )
         return _micros_of(early if first else late)
 
     # The system's own local time, through the C library, in whole seconds.
@@ -190,7 +188,9 @@ def _local_to_micros(naive: datetime, zone: Zone) -> int:
             f"{_offset_text(early_off)} or {_offset_text(late_off)}."
         )
     if not (exists_early or exists_late):
-        raise TimestampError(f"{naive.isoformat()} does not exist in {zone.name}: the clocks skip it.")
+        raise TimestampError(
+            f"{naive.isoformat()} does not exist in {zone.name}: the clocks skip it."
+        )
     offset = early_off if exists_early else late_off
     return _micros_of(naive.replace(tzinfo=timezone(offset or timedelta())))
 

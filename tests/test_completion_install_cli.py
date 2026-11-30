@@ -25,8 +25,15 @@ MARK_START = "# >>> jzr completion >>>"
 MARK_END = "# <<< jzr completion <<<"
 
 _ISOLATED_VARIABLES = (
-    "HOME", "USERPROFILE", "JZR_DATA_DIR", "XDG_CONFIG_HOME", "XDG_DATA_HOME",
-    "ZDOTDIR", "SHELL", "LOCALAPPDATA", "JZR_CONFIG_DIR",
+    "HOME",
+    "USERPROFILE",
+    "JZR_DATA_DIR",
+    "XDG_CONFIG_HOME",
+    "XDG_DATA_HOME",
+    "ZDOTDIR",
+    "SHELL",
+    "LOCALAPPDATA",
+    "JZR_CONFIG_DIR",
 )
 
 
@@ -318,7 +325,9 @@ class InstallGitBashNoteTests(CompletionInstallCase):
         self.assertFalse(self.bashrc.exists())
 
     def test_a_bash_profile_that_loads_bashrc_means_no_note(self) -> None:
-        (self.home / ".bash_profile").write_text("[ -f ~/.bashrc ] && . ~/.bashrc\n", encoding="utf-8")
+        (self.home / ".bash_profile").write_text(
+            "[ -f ~/.bashrc ] && . ~/.bashrc\n", encoding="utf-8"
+        )
 
         result = self.run_on("win32", "install")
 
@@ -364,7 +373,9 @@ class InstallNamedShellTests(CompletionInstallCase):
         self.assertTrue(result.stdout.rstrip().endswith("Undo: jzr completion remove zsh"))
         self.assertFalse(self.bashrc.exists())
 
-    def test_zsh_block_starts_compinit_only_when_it_is_missing_then_sources_the_script(self) -> None:
+    def test_zsh_block_starts_compinit_only_when_it_is_missing_then_sources_the_script(
+        self,
+    ) -> None:
         self.run_jzr("install", "zsh")
 
         text = self.zshrc.read_text(encoding="utf-8")
@@ -427,9 +438,7 @@ class InstallFishTests(CompletionInstallCase):
         ).encode()
         self.assertEqual(target.read_bytes(), header + self.printed_script("fish"))
         self.assertFalse(self.data.exists())
-        self.assertEqual(
-            sorted(p.name for p in self.home.rglob("*") if p.is_file()), ["jzr.fish"]
-        )
+        self.assertEqual(sorted(p.name for p in self.home.rglob("*") if p.is_file()), ["jzr.fish"])
 
     def test_remove_deletes_the_file_it_wrote_but_not_a_foreign_one(self) -> None:
         self.ancestors = self.launchers(self.ancestor("fish", "/usr/bin/fish"))
@@ -448,7 +457,9 @@ class InstallFishTests(CompletionInstallCase):
 
         self.assertEqual(foreign.exit_code, 1, foreign.output)
         self.assertIn("is not jzr's", foreign.stderr)
-        self.assertEqual(target.read_text(encoding="utf-8"), "# my own completions\ncomplete -c jzr\n")
+        self.assertEqual(
+            target.read_text(encoding="utf-8"), "# my own completions\ncomplete -c jzr\n"
+        )
 
 
 class InstallPowerShellTests(CompletionInstallCase):
@@ -507,7 +518,9 @@ class InstallPowerShellTests(CompletionInstallCase):
 
         self.assertNotIn("Set-ExecutionPolicy", result.stderr)
 
-    def test_naming_powershell_without_one_among_the_ancestors_sets_up_every_one_on_path(self) -> None:
+    def test_naming_powershell_without_one_among_the_ancestors_sets_up_every_one_on_path(
+        self,
+    ) -> None:
         self.ancestors = self.launchers(self.ancestor("bash.exe"))
         windows_ps = "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
         other_profile = self.home / "Documents" / "WindowsPowerShell" / "profile.ps1"

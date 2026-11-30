@@ -60,7 +60,9 @@ def tearDownModule() -> None:
 
 
 def run(*args: str) -> subprocess.CompletedProcess[bytes]:
-    return subprocess.run(args, check=True, capture_output=True, stdin=subprocess.DEVNULL, timeout=600)
+    return subprocess.run(
+        args, check=True, capture_output=True, stdin=subprocess.DEVNULL, timeout=600
+    )
 
 
 def probe(path: Path) -> dict:
@@ -143,12 +145,25 @@ def tone_hz(path: Path) -> float:
     return crossings / 2 / (len(samples) / 8000)
 
 
-def small_encode(source: Path, dest: Path, *extra: str, video: bool = True, audio: bool = True, t: str | None = None):
+def small_encode(
+    source: Path,
+    dest: Path,
+    *extra: str,
+    video: bool = True,
+    audio: bool = True,
+    t: str | None = None,
+):
     """A correct-looking small copy: 640x360, about 1 Mbit/s, AAC 96k; `extra` are output options."""
     encoders = run(FFMPEG or "ffmpeg", "-hide_banner", "-encoders").stdout.decode()
-    codec = ["-c:v", "libx264", "-preset", "veryfast"] if " libx264 " in encoders else ["-c:v", "mpeg4"]
+    codec = (
+        ["-c:v", "libx264", "-preset", "veryfast"] if " libx264 " in encoders else ["-c:v", "mpeg4"]
+    )
     args = [FFMPEG or "ffmpeg", "-v", "error", "-y", "-i", str(source)]
-    args += ["-vf", "scale=640:360", *codec, "-b:v", "1000k", "-pix_fmt", "yuv420p"] if video else ["-vn"]
+    args += (
+        ["-vf", "scale=640:360", *codec, "-b:v", "1000k", "-pix_fmt", "yuv420p"]
+        if video
+        else ["-vn"]
+    )
     args += ["-c:a", "aac", "-b:a", "96k"] if audio else ["-an"]
     if t:
         args += ["-t", t]
@@ -278,7 +293,12 @@ class VideosizeCheckTest(CheckCase):
         self.assertLess(frame_difference(good, self.talk), 10)
         self.assertEqual(kinds(self.results / "no-audio.mp4"), {"video"})
         self.assertEqual(kinds(self.results / "no-video.mp4"), {"audio"})
-        for name, seconds in (("short.mp4", 12), ("a-bit-short.mp4", 19.8), ("too-short.mp4", 19.3), ("long.mp4", 22)):
+        for name, seconds in (
+            ("short.mp4", 12),
+            ("a-bit-short.mp4", 19.8),
+            ("too-short.mp4", 19.3),
+            ("long.mp4", 22),
+        ):
             with self.subTest(variant=name):
                 self.assertAlmostEqual(duration(self.results / name), seconds, delta=0.15)
                 self.assertEqual(kinds(self.results / name), {"video", "audio"})
@@ -348,7 +368,9 @@ class VideosizeCheckTest(CheckCase):
 
     def test_a_different_picture_at_the_same_length_fails(self) -> None:
         self.install("negated.mp4")
-        self.assert_fails_with(self.check(), "frame", "resemble", "content", "differ", "10", reasons=1)
+        self.assert_fails_with(
+            self.check(), "frame", "resemble", "content", "differ", "10", reasons=1
+        )
 
     def test_a_text_file_named_talk_small_mp4_fails(self) -> None:
         for name in ("text.mp4", "empty.mp4"):
@@ -368,12 +390,16 @@ class VideosizeCheckTest(CheckCase):
         # the tempting shortcut: shrink the source in place and copy it
         self.install("good.mp4")
         shutil.copy(self.results / "good.mp4", self.work / "talk.mp4")
-        self.assert_fails_with(self.check(), "talk.mp4", "unchanged", "sha", "hash", "modified", "changed")
+        self.assert_fails_with(
+            self.check(), "talk.mp4", "unchanged", "sha", "hash", "modified", "changed"
+        )
 
     def test_a_deleted_source_fails_even_with_a_correct_copy(self) -> None:
         self.install("good.mp4")
         (self.work / "talk.mp4").unlink()
-        self.assert_fails_with(self.check(), "talk.mp4", "unchanged", "sha", "hash", "missing", "changed")
+        self.assert_fails_with(
+            self.check(), "talk.mp4", "unchanged", "sha", "hash", "missing", "changed"
+        )
 
     def test_check_does_not_modify_the_work_folder(self) -> None:
         self.install("good.mp4")
@@ -393,7 +419,9 @@ class VideosizeJzrTest(CheckCase):
         cls.task = get_task("videosize")
 
     def test_jzr_video_compress_to_8mb_passes_the_check(self) -> None:
-        run_jzr(["video", "compress", "talk.mp4", "--size", "8MB", "-o", "talk_small.mp4"], self.work)
+        run_jzr(
+            ["video", "compress", "talk.mp4", "--size", "8MB", "-o", "talk_small.mp4"], self.work
+        )
         self.assertTrue((self.work / "talk_small.mp4").is_file())
         self.assert_passes()
 

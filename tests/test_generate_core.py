@@ -213,7 +213,9 @@ class UuidV7Tests(unittest.TestCase):
                     make_uuids(1, version=7, clock_ms=fixed_clock(bad))
 
     def test_largest_and_smallest_milliseconds_are_accepted(self) -> None:
-        low = make_uuids(1, version=7, clock_ms=fixed_clock(0), randbits=fake_randbits(b11=0, b62=0))
+        low = make_uuids(
+            1, version=7, clock_ms=fixed_clock(0), randbits=fake_randbits(b11=0, b62=0)
+        )
         self.assertEqual(parts(low[0])["ms"], 0)
         high = make_uuids(
             1, version=7, clock_ms=fixed_clock(2**48 - 1), randbits=fake_randbits(b11=0, b62=0)
@@ -249,7 +251,9 @@ class FormatUuidTests(unittest.TestCase):
         self.assertEqual(format_uuid(self.VALUE), "0123abcd-4567-4def-89ab-0123456789ab")
 
     def test_upper(self) -> None:
-        self.assertEqual(format_uuid(self.VALUE, upper=True), "0123ABCD-4567-4DEF-89AB-0123456789AB")
+        self.assertEqual(
+            format_uuid(self.VALUE, upper=True), "0123ABCD-4567-4DEF-89AB-0123456789AB"
+        )
 
     def test_no_hyphens(self) -> None:
         self.assertEqual(format_uuid(self.VALUE, hyphens=False), "0123abcd45674def89ab0123456789ab")
@@ -488,7 +492,9 @@ class PassphraseTests(unittest.TestCase):
                     make_passphrase(count)
                 self.assertEqual(str(caught.exception), "Choose from 3 to 20 words.")
         words = load_words()
-        self.assertEqual(make_passphrase(3, "+", choice=lambda seq: seq[0]), "+".join(words[:1] * 3))
+        self.assertEqual(
+            make_passphrase(3, "+", choice=lambda seq: seq[0]), "+".join(words[:1] * 3)
+        )
         self.assertEqual(
             make_passphrase(20, "+", choice=lambda seq: seq[0]), "+".join(words[:1] * 20)
         )

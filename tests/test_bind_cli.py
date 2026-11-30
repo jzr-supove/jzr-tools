@@ -93,7 +93,9 @@ class BindTestCase(unittest.TestCase):
 
 class AddTests(BindTestCase):
     def test_several_arguments_are_stored_exactly_and_reported(self) -> None:
-        result = self.jzr("bind", "add", "tunnel", "ngrok", "http", "5173", "--url", "https://example.dev")
+        result = self.jzr(
+            "bind", "add", "tunnel", "ngrok", "http", "5173", "--url", "https://example.dev"
+        )
 
         self.assertEqual(result.exit_code, 0, result.stderr)
         self.assertEqual(
@@ -129,7 +131,20 @@ class AddTests(BindTestCase):
         self.assertIn(f"Bound greet: echo {QUOTED_HELLO_WORLD} {quoted_xy}", result.stdout)
 
     def test_options_inside_the_command_are_not_read_by_jzr(self) -> None:
-        result = self.jzr("bind", "add", "srv", "prog", "--url", "u", "-p", "80", "--help", "-h", "--force", "--version")
+        result = self.jzr(
+            "bind",
+            "add",
+            "srv",
+            "prog",
+            "--url",
+            "u",
+            "-p",
+            "80",
+            "--help",
+            "-h",
+            "--force",
+            "--version",
+        )
 
         self.assertEqual(result.exit_code, 0, result.stderr)
         self.assertEqual(
@@ -488,9 +503,7 @@ class RunDispatchTests(BindTestCase):
                 result, fake = self.run_with_mock(*prefix, *extra)
 
                 self.assertEqual(result.exit_code, 0, result.stderr)
-                self.assertEqual(
-                    list(fake.call_args.args[0]), ["prog", "--stored", "x", *extra]
-                )
+                self.assertEqual(list(fake.call_args.args[0]), ["prog", "--stored", "x", *extra])
 
     def test_help_flags_after_the_name_are_not_jzrs_help(self) -> None:
         self.write_file({"t": ["prog"]})
@@ -643,7 +656,9 @@ class CorruptFileTests(BindTestCase):
         self.assertEqual(result.exit_code, 1, f"{result.stdout!r} {result.stderr!r}")
         self.assertIn(f"{self.file}: not a valid bindings file: ", result.stderr)
         self.assertNotIn("Traceback", result.stderr)
-        self.assertEqual(self.file.read_bytes(), content, "a corrupt file must never be overwritten")
+        self.assertEqual(
+            self.file.read_bytes(), content, "a corrupt file must never be overwritten"
+        )
 
     def test_every_bind_command_reports_and_leaves_the_file_alone(self) -> None:
         commands = [

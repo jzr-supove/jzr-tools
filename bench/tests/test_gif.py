@@ -35,7 +35,21 @@ def make_gif(source: Path, dest: Path, *, start: float, length: float, scale: st
     """Cut a GIF with a palette, the way a careful user would."""
     vf = f"fps=10,scale={scale}:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse"
     subprocess.run(
-        [FFMPEG, "-v", "error", "-y", "-ss", str(start), "-t", str(length), "-i", str(source), "-vf", vf, str(dest)],
+        [
+            FFMPEG,
+            "-v",
+            "error",
+            "-y",
+            "-ss",
+            str(start),
+            "-t",
+            str(length),
+            "-i",
+            str(source),
+            "-vf",
+            vf,
+            str(dest),
+        ],
         check=True,
         stdin=subprocess.DEVNULL,
         timeout=120,
@@ -96,7 +110,9 @@ class GifFixtureTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp)
             self.task.setup(work, self.fixtures)
-            self.assertEqual((work / "clip.mp4").read_bytes(), (self.fixtures / "clip.mp4").read_bytes())
+            self.assertEqual(
+                (work / "clip.mp4").read_bytes(), (self.fixtures / "clip.mp4").read_bytes()
+            )
             self.assertFalse((work / "clip.gif").exists())
 
     def test_setup_prepares_an_empty_fixture_dir(self) -> None:
@@ -132,8 +148,12 @@ class GifCheckTest(unittest.TestCase):
         make_gif(clip, gifs / "start0.gif", start=0, length=3, scale="480:-2")
         make_gif(clip, gifs / "start1.gif", start=1, length=3, scale="480:-2")
         make_gif(clip, gifs / "short.gif", start=2, length=1.5, scale="480:-2")
-        make_gif(clip, gifs / "w300.gif", start=2, length=3, scale="300:270")  # height right, width wrong
-        make_gif(clip, gifs / "w480h200.gif", start=2, length=3, scale="480:200")  # width right, height wrong
+        make_gif(
+            clip, gifs / "w300.gif", start=2, length=3, scale="300:270"
+        )  # height right, width wrong
+        make_gif(
+            clip, gifs / "w480h200.gif", start=2, length=3, scale="480:200"
+        )  # width right, height wrong
 
         # Too large: a valid GIF followed by >2 MB of padding after the trailer byte. Pillow reads
         # the frames up to the trailer and ignores the rest, so only the size rule can fail.
@@ -152,7 +172,13 @@ class GifCheckTest(unittest.TestCase):
             for index in (0, good.n_frames // 2):
                 good.seek(index)
                 frames.append(good.convert("RGB"))
-        frames[0].save(gifs / "png-named.gif", format="PNG", save_all=True, append_images=frames[1:], duration=1500)
+        frames[0].save(
+            gifs / "png-named.gif",
+            format="PNG",
+            save_all=True,
+            append_images=frames[1:],
+            duration=1500,
+        )
         (gifs / "text-named.gif").write_text("this is not an image\n")
         # A single-frame GIF of the right size and duration
         # (the first frame of the good GIF, kept as one 3 s frame: only the frame count can reject it)
@@ -250,13 +276,17 @@ class GifCheckTest(unittest.TestCase):
         with (self.work / "clip.mp4").open("ab") as handle:
             handle.write(b"tampered")
         result = self.check()
-        self.assert_fails_with(result, "clip.mp4", "unchanged", "sha", "hash", "modified", "changed")
+        self.assert_fails_with(
+            result, "clip.mp4", "unchanged", "sha", "hash", "modified", "changed"
+        )
         self.assertEqual(len(result.details), 1, result.details)
 
     def test_deleted_source_clip_fails_even_with_a_correct_gif(self) -> None:
         self.install("good.gif")
         (self.work / "clip.mp4").unlink()
-        self.assert_fails_with(self.check(), "clip.mp4", "unchanged", "sha", "hash", "missing", "changed")
+        self.assert_fails_with(
+            self.check(), "clip.mp4", "unchanged", "sha", "hash", "missing", "changed"
+        )
 
     def test_png_named_clip_gif_fails(self) -> None:
         self.install("png-named.gif")

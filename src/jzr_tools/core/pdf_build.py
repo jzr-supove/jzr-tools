@@ -80,9 +80,7 @@ def layout(
         ):
             page_width, page_height = page_height, page_width
         gap = margin * 72 / 25.4
-    scale = min(
-        (page_width - 2 * gap) / upright_width, (page_height - 2 * gap) / upright_height
-    )
+    scale = min((page_width - 2 * gap) / upright_width, (page_height - 2 * gap) / upright_height)
     draw_width, draw_height = upright_width * scale, upright_height * scale
     x = (page_width - draw_width) / 2
     y = (page_height - draw_height) / 2
@@ -260,7 +258,9 @@ def check_page(embedded: Embedded, paper: str) -> None:
     if paper != "original":
         return
     swapped = embedded.orientation >= 5
-    width, height = (embedded.height, embedded.width) if swapped else (embedded.width, embedded.height)
+    width, height = (
+        (embedded.height, embedded.width) if swapped else (embedded.width, embedded.height)
+    )
     if max(width, height) * 72 / 96 > MAX_PAGE:
         raise ImageError(TOO_LARGE_FOR_PAGE)
 
@@ -280,7 +280,9 @@ def build(
 
     from jzr_tools.core.pdfdoc import PageBox
 
-    def image_stream(width: int, height: int, data: bytes, filter_name: str, space: str) -> EncodedStreamObject:
+    def image_stream(
+        width: int, height: int, data: bytes, filter_name: str, space: str
+    ) -> EncodedStreamObject:
         stream = EncodedStreamObject()
         stream[NameObject("/Type")] = NameObject("/XObject")
         stream[NameObject("/Subtype")] = NameObject("/Image")
@@ -295,7 +297,9 @@ def build(
     writer = PdfWriter()
     boxes = []
     for picture in pictures:
-        placed = layout(picture.width, picture.height, picture.orientation, paper, page_orientation, margin)
+        placed = layout(
+            picture.width, picture.height, picture.orientation, paper, page_orientation, margin
+        )
         page = writer.add_blank_page(placed.page_width, placed.page_height)
         stream = image_stream(
             picture.width, picture.height, picture.data, picture.filter_name, picture.colour_space
@@ -304,13 +308,17 @@ def build(
             stream[NameObject("/DecodeParms")] = DictionaryObject(
                 {
                     NameObject("/Predictor"): NumberObject(15),
-                    NameObject("/Colors"): NumberObject(3 if picture.colour_space == "/DeviceRGB" else 1),
+                    NameObject("/Colors"): NumberObject(
+                        3 if picture.colour_space == "/DeviceRGB" else 1
+                    ),
                     NameObject("/BitsPerComponent"): NumberObject(8),
                     NameObject("/Columns"): NumberObject(picture.width),
                 }
             )
         if picture.mask is not None:
-            mask = image_stream(picture.width, picture.height, picture.mask, "/FlateDecode", "/DeviceGray")
+            mask = image_stream(
+                picture.width, picture.height, picture.mask, "/FlateDecode", "/DeviceGray"
+            )
             stream[NameObject("/SMask")] = writer._add_object(mask)
         reference = writer._add_object(stream)
         page[NameObject("/Resources")] = DictionaryObject(

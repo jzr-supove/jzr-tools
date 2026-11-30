@@ -56,13 +56,19 @@ class LayoutTests(unittest.TestCase):
         )
 
     def test_a_wide_picture_on_a4_turns_the_page_to_landscape(self) -> None:
-        self.assertClose(self.sizes(lay(200, 100)), (841.89, 595.276, 785.197, 392.598, 28.346, 101.339))
+        self.assertClose(
+            self.sizes(lay(200, 100)), (841.89, 595.276, 785.197, 392.598, 28.346, 101.339)
+        )
 
     def test_a_tall_picture_on_a4_keeps_the_page_upright(self) -> None:
-        self.assertClose(self.sizes(lay(100, 200)), (595.276, 841.89, 392.598, 785.197, 101.339, 28.346))
+        self.assertClose(
+            self.sizes(lay(100, 200)), (595.276, 841.89, 392.598, 785.197, 101.339, 28.346)
+        )
 
     def test_a_square_picture_stays_portrait_and_is_centred(self) -> None:
-        self.assertClose(self.sizes(lay(100, 100)), (595.276, 841.89, 538.583, 538.583, 28.346, 151.654))
+        self.assertClose(
+            self.sizes(lay(100, 100)), (595.276, 841.89, 538.583, 538.583, 28.346, 151.654)
+        )
 
     def test_a_margin_of_zero_fills_the_width(self) -> None:
         self.assertClose(
@@ -108,7 +114,9 @@ class LayoutTests(unittest.TestCase):
             with self.subTest(exif=exif):
                 found = lay(90, 40, exif)
                 self.assertClose(
-                    self.sizes(found), (595.276, 841.89, 348.976, 785.197, 123.15, 28.346), str(exif)
+                    self.sizes(found),
+                    (595.276, 841.89, 348.976, 785.197, 123.15, 28.346),
+                    str(exif),
                 )
         for exif in (1, 2, 3, 4):
             with self.subTest(exif=exif):
@@ -123,7 +131,9 @@ class LayoutTests(unittest.TestCase):
             with self.subTest(exif=exif):
                 found = lay(90, 40, exif)
                 dw, dh, x, y = found.draw_width, found.draw_height, found.x, found.y
-                self.assertClose(found.matrix, (a * dw, b * dh, c * dw, d * dh, e * dw + x, f * dh + y))
+                self.assertClose(
+                    found.matrix, (a * dw, b * dh, c * dw, d * dh, e * dw + x, f * dh + y)
+                )
 
     def test_the_matrix_always_covers_the_drawn_rectangle(self) -> None:
         for exif in range(1, 9):

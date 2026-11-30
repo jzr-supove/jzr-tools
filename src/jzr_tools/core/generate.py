@@ -72,13 +72,7 @@ def make_uuids(
         if not 0 <= ms <= _MAX_MS:
             raise GenerateError("The clock is outside the range a version 7 UUID can hold.")
         last_ms = ms
-        value = (
-            (ms << 80)
-            | (0x7 << 76)
-            | (counter << 64)
-            | (0b10 << 62)
-            | randbits(62)
-        )
+        value = (ms << 80) | (0x7 << 76) | (counter << 64) | (0b10 << 62) | randbits(62)
         made.append(uuid.UUID(int=value))
     return made
 
@@ -184,12 +178,8 @@ def make_passphrase(
 ) -> str:
     if not MIN_WORDS <= words <= MAX_WORDS:
         raise GenerateError(f"Choose from {MIN_WORDS} to {MAX_WORDS} words.")
-    if len(separator) > _MAX_SEPARATOR or any(
-        ord(c) < 0x20 or ord(c) == 0x7F for c in separator
-    ):
-        raise GenerateError(
-            f"Use a separator of at most {_MAX_SEPARATOR} printable characters."
-        )
+    if len(separator) > _MAX_SEPARATOR or any(ord(c) < 0x20 or ord(c) == 0x7F for c in separator):
+        raise GenerateError(f"Use a separator of at most {_MAX_SEPARATOR} printable characters.")
     pool = load_words()
     return separator.join(choice(pool) for _ in range(words))
 
@@ -206,9 +196,7 @@ def _check_count(count: int) -> None:
         raise GenerateError("Choose a count of 1 or more.")
 
 
-def _distinct_positions(
-    size: int, count: int, randbelow: Callable[[int], int]
-) -> list[int]:
+def _distinct_positions(size: int, count: int, randbelow: Callable[[int], int]) -> list[int]:
     """``count`` distinct positions in ``range(size)``, in draw order.
 
     A partial Fisher-Yates shuffle that remembers only the swapped places, so
@@ -261,9 +249,7 @@ def pick_items(
     if repeat:
         return [items[randbelow(len(items))] for _ in range(count)]
     if count > len(items):
-        raise GenerateError(
-            f"Only {len(items)} items to pick from; add --repeat to allow repeats."
-        )
+        raise GenerateError(f"Only {len(items)} items to pick from; add --repeat to allow repeats.")
     return [items[position] for position in _distinct_positions(len(items), count, randbelow)]
 
 

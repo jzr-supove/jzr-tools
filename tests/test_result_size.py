@@ -82,13 +82,17 @@ class ImageResultSizeTests(FolderCase):
     def test_the_size_is_in_decimal_units_such_as_kilobytes(self) -> None:
         source = noise_png(self.root / "photo.png")
 
-        result = self.invoke("image", "convert", source, "--to", "png", "--outdir", self.root / "out")
+        result = self.invoke(
+            "image", "convert", source, "--to", "png", "--outdir", self.root / "out"
+        )
 
         self.assertEqual(result.exit_code, 0, result.output)
         target = self.root / "out" / "photo.png"
         written = target.stat().st_size
         self.assertGreaterEqual(written, 1000, "the picture must be big enough to need a unit")
-        self.assertEqual(result.stdout.splitlines()[0], f"{source} -> {target} ({as_decimal(written)})")
+        self.assertEqual(
+            result.stdout.splitlines()[0], f"{source} -> {target} ({as_decimal(written)})"
+        )
 
     def test_each_line_has_the_size_of_its_own_target(self) -> None:
         small = noise_png(self.root / "small.png", side=16, seed=2)
@@ -98,20 +102,30 @@ class ImageResultSizeTests(FolderCase):
 
         self.assertEqual(result.exit_code, 0, result.output)
         sizes = [(self.root / "small.jpg").stat().st_size, (self.root / "large.jpg").stat().st_size]
-        self.assertNotEqual(sizes[0], sizes[1], "the two files must differ for this test to mean anything")
+        self.assertNotEqual(
+            sizes[0], sizes[1], "the two files must differ for this test to mean anything"
+        )
         lines = result.stdout.splitlines()
-        self.assertEqual(lines[0], f"{small} -> {self.root / 'small.jpg'} ({size_text(self.root / 'small.jpg')})")
-        self.assertEqual(lines[1], f"{large} -> {self.root / 'large.jpg'} ({size_text(self.root / 'large.jpg')})")
+        self.assertEqual(
+            lines[0], f"{small} -> {self.root / 'small.jpg'} ({size_text(self.root / 'small.jpg')})"
+        )
+        self.assertEqual(
+            lines[1], f"{large} -> {self.root / 'large.jpg'} ({size_text(self.root / 'large.jpg')})"
+        )
 
     def test_the_size_is_the_target_and_not_the_source_when_output_names_the_file(self) -> None:
         source = noise_png(self.root / "photo.png", side=96)
 
-        result = self.invoke("image", "convert", source, "-o", self.root / "tiny.jpg", "--quality", "5")
+        result = self.invoke(
+            "image", "convert", source, "-o", self.root / "tiny.jpg", "--quality", "5"
+        )
 
         self.assertEqual(result.exit_code, 0, result.output)
         target = self.root / "tiny.jpg"
         self.assertLess(target.stat().st_size, source.stat().st_size)
-        self.assertEqual(result.stdout.splitlines()[0], f"{source} -> {target} ({size_text(target)})")
+        self.assertEqual(
+            result.stdout.splitlines()[0], f"{source} -> {target} ({size_text(target)})"
+        )
 
     def test_a_resize_line_keeps_its_details_and_adds_the_size_last(self) -> None:
         source = noise_png(self.root / "photo.png", side=64)
@@ -146,7 +160,9 @@ class ImageResultSizeTests(FolderCase):
         skipped = self.invoke("image", "convert", source, "--to", "jpg")
         failed = self.invoke("image", "convert", broken, "--to", "jpg")
 
-        self.assertEqual(skipped.stderr.splitlines()[0], f"skip {source}: target exists (use --overwrite)")
+        self.assertEqual(
+            skipped.stderr.splitlines()[0], f"skip {source}: target exists (use --overwrite)"
+        )
         self.assertEqual(skipped.stdout.splitlines(), ["1 skipped"])
         self.assertEqual(failed.exit_code, 1, failed.output)
         self.assertTrue(failed.stderr.startswith(f"fail {broken}: "), failed.stderr)
@@ -162,7 +178,9 @@ class ImageResultSizeTests(FolderCase):
 
         target = self.root / "photo.jpg"
         self.assertNotEqual(target.read_bytes(), b"old")
-        self.assertEqual(result.stdout.splitlines()[0], f"{source} -> {target} ({size_text(target)})")
+        self.assertEqual(
+            result.stdout.splitlines()[0], f"{source} -> {target} ({size_text(target)})"
+        )
 
 
 class CompressDoesNotRepeatTheSizeTests(FolderCase):
@@ -175,7 +193,8 @@ class CompressDoesNotRepeatTheSizeTests(FolderCase):
         target = self.root / "photo_compressed.jpg"
         line = result.stdout.splitlines()[0]
         match = re.fullmatch(
-            rf"{re.escape(str(source))} -> {re.escape(str(target))} \(({SIZE}) -> ({SIZE}), [^,)]+, kept 96x96\)", line
+            rf"{re.escape(str(source))} -> {re.escape(str(target))} \(({SIZE}) -> ({SIZE}), [^,)]+, kept 96x96\)",
+            line,
         )
         self.assertIsNotNone(match, line)
         # The details already say how big the target is; it is that size and it is not said again.
@@ -202,7 +221,9 @@ class CompressDoesNotRepeatTheSizeTests(FolderCase):
 
 
 class VideoCompressDoesNotRepeatTheSizeTests(CompressCase):
-    def test_the_stand_in_compress_line_names_the_size_once_and_ends_with_the_old_size(self) -> None:
+    def test_the_stand_in_compress_line_names_the_size_once_and_ends_with_the_old_size(
+        self,
+    ) -> None:
         # The stand-in ffmpeg writes the nine bytes of "converted"; the probe says the source is 30 MB.
         (clip,) = self.touch("clip.mov")
         target = self.dir / "clip_compressed.mp4"
@@ -239,7 +260,9 @@ class PdfResultSizeTests(FolderCase):
 
         self.assertEqual(result.exit_code, 0, result.output)
         first, second = self.root / "a_split-001.pdf", self.root / "a_split-002.pdf"
-        self.assertNotEqual(first.stat().st_size, second.stat().st_size, "one page and five pages must differ")
+        self.assertNotEqual(
+            first.stat().st_size, second.stat().st_size, "one page and five pages must differ"
+        )
         self.assertEqual(
             result.stdout.splitlines(),
             [
@@ -258,7 +281,10 @@ class PdfResultSizeTests(FolderCase):
         target = self.root / "a_organized.pdf"
         self.assertEqual(
             result.stdout.splitlines(),
-            [f"{source} -> {target} (4 pages; 1 rotated, 1 removed, {size_text(target)})", "1 organized"],
+            [
+                f"{source} -> {target} (4 pages; 1 rotated, 1 removed, {size_text(target)})",
+                "1 organized",
+            ],
         )
 
     def test_a_dry_run_of_either_writes_nothing_and_names_no_size(self) -> None:
@@ -315,14 +341,18 @@ class DataConvertResultSizeTests(FolderCase):
 
     def test_a_big_enough_file_is_written_in_kilobytes_and_the_summary_stays_first(self) -> None:
         source = self.root / "rows.json"
-        source.write_text(json.dumps([{"n": n, "text": "row " * 5} for n in range(120)]), encoding="utf-8")
+        source.write_text(
+            json.dumps([{"n": n, "text": "row " * 5} for n in range(120)]), encoding="utf-8"
+        )
         out = self.root / "rows.csv"
 
         result = self.invoke("data", "convert", source, "-o", out)
 
         self.assertEqual(result.exit_code, 0, result.output)
         written = out.stat().st_size
-        self.assertEqual(result.stderr.splitlines(), [f"wrote {out} (120 rows, {as_decimal(written)})"])
+        self.assertEqual(
+            result.stderr.splitlines(), [f"wrote {out} (120 rows, {as_decimal(written)})"]
+        )
 
     def test_notes_still_follow_the_wrote_line(self) -> None:
         source = self.root / "a.csv"
@@ -362,7 +392,9 @@ class McpToolResultTests(FolderCase):
     def test_a_tool_that_would_only_plan_names_no_size(self) -> None:
         source = noise_png(self.root / "photo.png")
 
-        result = _mcp_tools.call("image_convert", {"sources": [str(source)], "to": "jpg", "dry_run": True})
+        result = _mcp_tools.call(
+            "image_convert", {"sources": [str(source)], "to": "jpg", "dry_run": True}
+        )
 
         self.assertFalse(result.is_error, result.text)
         self.assertIn(f"{source} -> {self.root / 'photo.jpg'}\n", result.text)

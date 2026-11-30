@@ -57,7 +57,9 @@ def _solve(matrix: list[list[Fraction]], right: list[Fraction]) -> list[Fraction
         for other in range(size):
             if other != column and rows[other][column] != 0:
                 factor = rows[other][column]
-                rows[other] = [a - factor * b for a, b in zip(rows[other], rows[column], strict=True)]
+                rows[other] = [
+                    a - factor * b for a, b in zip(rows[other], rows[column], strict=True)
+                ]
     return [rows[i][size] for i in range(size)]
 
 
@@ -69,7 +71,9 @@ def _fit(rows: list[tuple[dict[str, int], float]]) -> dict[str, float] | None:
     costs = [Fraction(str(cost)) for _, cost in rows]
     size = len(kinds)
     normal = [[sum(row[i] * row[j] for row in counts) for j in range(size)] for i in range(size)]
-    right = [sum(row[i] * cost for row, cost in zip(counts, costs, strict=True)) for i in range(size)]
+    right = [
+        sum(row[i] * cost for row, cost in zip(counts, costs, strict=True)) for i in range(size)
+    ]
     solution = _solve(normal, right)
     if solution is None:
         return None
@@ -120,7 +124,13 @@ def split_cost(record: dict, prices: dict[str, dict[str, float]]) -> dict[str, f
             price = model_prices.get(kind)
             if price is None:
                 return None
-            part = "written" if kind in WRITTEN_KINDS else "reread" if kind == "cache_read" else "output"
+            part = (
+                "written"
+                if kind in WRITTEN_KINDS
+                else "reread"
+                if kind == "cache_read"
+                else "output"
+            )
             parts[part] += count * price
     return parts
 

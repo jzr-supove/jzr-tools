@@ -16,7 +16,9 @@ HAVE_JZR = os.access(JZR, os.X_OK)
 NEEDS_JZR = f"the repository's jzr ({JZR}) is not installed"
 
 
-def run_jzr(args: Sequence[str], cwd: Path, *, timeout: int = 600) -> subprocess.CompletedProcess[str]:
+def run_jzr(
+    args: Sequence[str], cwd: Path, *, timeout: int = 600
+) -> subprocess.CompletedProcess[str]:
     """Run jzr with args in cwd; raise AssertionError with its output when it exits with an error."""
     result = subprocess.run(
         [str(JZR), *args],

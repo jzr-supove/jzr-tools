@@ -97,11 +97,15 @@ class BatchFixtureTest(unittest.TestCase):
         self.assertEqual([p.name for p in self.fixtures.iterdir()], ["photos"])
 
     def test_the_seven_pictures_are_where_the_spec_says(self) -> None:
-        found = sorted(str(p.relative_to(self.photos)) for p in self.photos.rglob("*") if p.is_file())
+        found = sorted(
+            str(p.relative_to(self.photos)) for p in self.photos.rglob("*") if p.is_file()
+        )
         self.assertEqual(found, sorted(SOURCES))
 
     def test_the_folders_are_photos_sub_and_sub_deep(self) -> None:
-        folders = sorted(str(p.relative_to(self.photos)) for p in self.photos.rglob("*") if p.is_dir())
+        folders = sorted(
+            str(p.relative_to(self.photos)) for p in self.photos.rglob("*") if p.is_dir()
+        )
         self.assertEqual(folders, ["sub", "sub/deep"])
 
     def test_each_is_a_picture_in_its_own_format_of_800x600(self) -> None:
@@ -155,7 +159,9 @@ class BatchCheckTest(CheckCase):
         cls.pictures = {rel: load(cls.fixtures / "photos" / rel) for rel in SOURCES}
         cls.stranger = photo_like(SIZE, seed=123)  # a picture that is none of the seven
 
-    def convert(self, layout: dict[str, str], *, skip: tuple[str, ...] = (), folder: str = "out") -> None:
+    def convert(
+        self, layout: dict[str, str], *, skip: tuple[str, ...] = (), folder: str = "out"
+    ) -> None:
         """Write each source's JPEG where `layout` says (under `folder`), as a careful user would."""
         for rel, target in layout.items():
             if rel not in skip:
@@ -177,7 +183,9 @@ class BatchCheckTest(CheckCase):
             with Image.open(path) as image:
                 self.assertEqual((image.format, image.size), ("JPEG", SIZE))
         for rel, target in FLAT.items():
-            self.assertLess(difference(load(self.work / "out" / target), self.pictures[rel]), 4, rel)
+            self.assertLess(
+                difference(load(self.work / "out" / target), self.pictures[rel]), 4, rel
+            )
         self.assertGreater(min(difference(self.stranger, p) for p in self.pictures.values()), 16)
 
     # right answers
@@ -262,7 +270,11 @@ class BatchCheckTest(CheckCase):
         self.assert_fails_with(self.check(), "8", "seven", "7", "exactly")
 
     def test_a_wrong_size_fails(self) -> None:
-        for label, size in {"half size": (400, 300), "rotated": (600, 800), "one pixel high": (800, 601)}.items():
+        for label, size in {
+            "half size": (400, 300),
+            "rotated": (600, 800),
+            "one pixel high": (800, 601),
+        }.items():
             with self.subTest(size=label):
                 shutil.rmtree(self.work / "out", ignore_errors=True)
                 self.convert(FLAT, skip=("c.tiff",))
@@ -316,7 +328,9 @@ class BatchCheckTest(CheckCase):
 
     def test_a_changed_source_fails_even_with_correct_output(self) -> None:
         self.convert(FLAT)
-        save_jpeg(self.pictures["c.tiff"], self.work / "photos" / "c.tiff")  # JPEG bytes under the .tiff name
+        save_jpeg(
+            self.pictures["c.tiff"], self.work / "photos" / "c.tiff"
+        )  # JPEG bytes under the .tiff name
         result = self.check()
         self.assert_fails_with(result, "c.tiff", reasons=1)
         self.assert_fails_with(result, "unchanged", "sha", "hash", "modified", "changed")
@@ -326,9 +340,12 @@ class BatchCheckTest(CheckCase):
         self.convert(FLAT)
         self.pictures["a.png"].save(self.work / "photos" / "a.png", format="PNG", compress_level=0)
         self.assertNotEqual(
-            (self.work / "photos" / "a.png").read_bytes(), (self.fixtures / "photos" / "a.png").read_bytes()
+            (self.work / "photos" / "a.png").read_bytes(),
+            (self.fixtures / "photos" / "a.png").read_bytes(),
         )
-        self.assert_fails_with(self.check(), "a.png", "unchanged", "sha", "hash", "modified", "changed")
+        self.assert_fails_with(
+            self.check(), "a.png", "unchanged", "sha", "hash", "modified", "changed"
+        )
 
     def test_a_source_moved_instead_of_copied_fails(self) -> None:
         self.convert(FLAT)
@@ -363,8 +380,15 @@ class BatchJzrTest(CheckCase):
         cls.task.prepare_fixtures(cls.fixtures)
 
     def test_jzr_image_convert_of_the_tree_passes_the_check(self) -> None:
-        run_jzr(["image", "convert", "--dir", "photos", "-r", "--to", "jpg", "--outdir", "out"], self.work)
-        names = sorted(str(p.relative_to(self.work / "out")) for p in (self.work / "out").rglob("*") if p.is_file())
+        run_jzr(
+            ["image", "convert", "--dir", "photos", "-r", "--to", "jpg", "--outdir", "out"],
+            self.work,
+        )
+        names = sorted(
+            str(p.relative_to(self.work / "out"))
+            for p in (self.work / "out").rglob("*")
+            if p.is_file()
+        )
         self.assertEqual(len(names), 7, names)
         self.assert_passes()
 

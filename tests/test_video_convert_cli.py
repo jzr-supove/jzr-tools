@@ -40,19 +40,31 @@ def video_probe(
 ) -> str:
     streams: list[dict[str, object]] = [
         {
-            "index": 0, "codec_type": "video", "codec_name": video,
-            "width": width, "height": height, "avg_frame_rate": "10/1", "pix_fmt": "yuv420p",
+            "index": 0,
+            "codec_type": "video",
+            "codec_name": video,
+            "width": width,
+            "height": height,
+            "avg_frame_rate": "10/1",
+            "pix_fmt": "yuv420p",
         }
     ]
     if audio:
         streams.append(
             {
-                "index": 1, "codec_type": "audio", "codec_name": audio,
-                "channels": 2, "channel_layout": "stereo", "sample_rate": "44100",
+                "index": 1,
+                "codec_type": "audio",
+                "codec_name": audio,
+                "channels": 2,
+                "channel_layout": "stereo",
+                "sample_rate": "44100",
             }
         )
     return json.dumps(
-        {"streams": streams, "format": {"format_name": container, "duration": "1.0", "size": "1000"}}
+        {
+            "streams": streams,
+            "format": {"format_name": container, "duration": "1.0", "size": "1000"},
+        }
     )
 
 
@@ -69,7 +81,9 @@ class FakeToolsCase(unittest.TestCase):
         self.bin.mkdir()
         self.install()
 
-    def install(self, probe: str | None = None, ffprobe: dict | None = None, ffmpeg: dict | None = None) -> None:
+    def install(
+        self, probe: str | None = None, ffprobe: dict | None = None, ffmpeg: dict | None = None
+    ) -> None:
         self.ffprobe = make_tool(
             self.bin, "ffprobe", stdout=self.PROBE if probe is None else probe, **(ffprobe or {})
         )
@@ -164,17 +178,32 @@ class UsageErrorTests(FakeToolsCase):
         (clip,) = self.touch("clip.mov")
         cases = [
             (["--to", "mp3", "--codec", "h264"], "--codec applies only to video targets, not .mp3"),
-            (["--to", "flac", "--quality", "high"], "--quality applies only to video targets, not .flac"),
-            (["--to", "mp3", "--resize", "100"], "--resize applies only to video targets, not .mp3"),
+            (
+                ["--to", "flac", "--quality", "high"],
+                "--quality applies only to video targets, not .flac",
+            ),
+            (
+                ["--to", "mp3", "--resize", "100"],
+                "--resize applies only to video targets, not .mp3",
+            ),
             (["--to", "wav", "--fps", "10"], "--fps applies only to video targets, not .wav"),
             (["--to", "m4a", "--no-audio"], "--no-audio applies only to video targets, not .m4a"),
-            (["--to", "mp4", "--bitrate", "128k"], "--bitrate applies only to audio targets, not .mp4"),
-            (["--to", "webm", "--bitrate", "128k"], "--bitrate applies only to audio targets, not .webm"),
+            (
+                ["--to", "mp4", "--bitrate", "128k"],
+                "--bitrate applies only to audio targets, not .mp4",
+            ),
+            (
+                ["--to", "webm", "--bitrate", "128k"],
+                "--bitrate applies only to audio targets, not .webm",
+            ),
             (["--to", "webm", "--codec", "h264"], ".webm cannot hold h264; choose from vp9, av1"),
             (["--to", "mov", "--codec", "av1"], ".mov cannot hold av1; choose from h264, hevc"),
             (["--to", "mp4", "--crf", "60"], "--crf for h264 goes from 0 to 51"),
             (["--to", "mp4", "--codec", "hevc", "--crf", "52"], "--crf for hevc goes from 0 to 51"),
-            (["--to", "mp4", "--crf", "20", "--quality", "high"], "--crf and --quality cannot be used together"),
+            (
+                ["--to", "mp4", "--crf", "20", "--quality", "high"],
+                "--crf and --quality cannot be used together",
+            ),
         ]
         for args, message in cases:
             with self.subTest(args=args):
@@ -200,9 +229,7 @@ class UsageErrorTests(FakeToolsCase):
         ]
         for args, option in cases:
             with self.subTest(args=args):
-                self.assert_usage_error(
-                    self.invoke("convert", clip, "--to", "webm", *args), option
-                )
+                self.assert_usage_error(self.invoke("convert", clip, "--to", "webm", *args), option)
 
     def test_an_unknown_codec_or_quality_is_refused(self) -> None:
         (clip,) = self.touch("clip.mov")
@@ -247,8 +274,20 @@ class UsageErrorTests(FakeToolsCase):
 class ScanTests(FakeToolsCase):
     def test_a_target_container_leaves_its_own_files_alone(self) -> None:
         self.touch(
-            "a.mov", "b.mkv", "c.mp4", "d.m4v", "e.webm", "f.avi", "g.mpg", "h.3gp",
-            "song.wav", "song.mp3", "song.m4a", "song.mka", "notes.txt", "cover.jpg",
+            "a.mov",
+            "b.mkv",
+            "c.mp4",
+            "d.m4v",
+            "e.webm",
+            "f.avi",
+            "g.mpg",
+            "h.3gp",
+            "song.wav",
+            "song.mp3",
+            "song.m4a",
+            "song.mka",
+            "notes.txt",
+            "cover.jpg",
         )
         result = self.invoke("convert", "--dir", self.dir, "--to", "mp4")
         self.assertEqual(result.exit_code, 0, describe(result))
@@ -284,8 +323,15 @@ class ScanTests(FakeToolsCase):
         self.invoke("convert", "--dir", self.dir, "--to", "mp4", "--pattern", r"^take")
         self.assertEqual(self.converted_sources(), {"take1.mov"})
         self.invoke(
-            "convert", "--dir", self.dir, "--to", "mp4", "--pattern", r"take",
-            "--recursive", "--overwrite",
+            "convert",
+            "--dir",
+            self.dir,
+            "--to",
+            "mp4",
+            "--pattern",
+            r"take",
+            "--recursive",
+            "--overwrite",
         )
         self.assertIn("take2.mov", self.converted_sources())
 
@@ -321,7 +367,9 @@ class ConvertTests(FakeToolsCase):
             result.stdout,
         )
 
-    def test_the_command_reads_the_source_and_writes_a_temporary_file_beside_the_target(self) -> None:
+    def test_the_command_reads_the_source_and_writes_a_temporary_file_beside_the_target(
+        self,
+    ) -> None:
         (clip,) = self.touch("clip.mov")
         out = self.dir / "out"
         result = self.invoke("convert", clip, "--to", "mkv", "--outdir", out)
@@ -337,8 +385,19 @@ class ConvertTests(FakeToolsCase):
     def test_the_options_reach_the_ffmpeg_command(self) -> None:
         (clip,) = self.touch("clip.mov")
         result = self.invoke(
-            "convert", clip, "--to", "mp4", "--codec", "h264", "--crf", "30",
-            "--resize", "32", "--fps", "5", "--no-audio",
+            "convert",
+            clip,
+            "--to",
+            "mp4",
+            "--codec",
+            "h264",
+            "--crf",
+            "30",
+            "--resize",
+            "32",
+            "--fps",
+            "5",
+            "--no-audio",
         )
         self.assertEqual(result.exit_code, 0, describe(result))
         (call,) = self.ffmpeg_calls()
@@ -367,7 +426,9 @@ class ConvertTests(FakeToolsCase):
         result = self.invoke("convert", clip, "--to", "mp3")
         self.assertEqual(result.exit_code, 0, describe(result))
         self.assertIn(
-            with_size(f"{clip} -> {self.dir / 'clip.mp3'} (audio encoded to mp3)", self.dir / "clip.mp3"),
+            with_size(
+                f"{clip} -> {self.dir / 'clip.mp3'} (audio encoded to mp3)", self.dir / "clip.mp3"
+            ),
             result.stdout,
         )
         (call,) = self.ffmpeg_calls()
@@ -543,8 +604,15 @@ class PairCommandTests(FakeToolsCase):
 
     def test_the_documented_pairs_resolve(self) -> None:
         for pair in (
-            "mov2mp4", "mkv2webm", "mp42mp3", "avi2mkv", "webm2mp4", "m4v2mov", "MOV2MP4",
-            "mp42gif", "mov2gif",
+            "mov2mp4",
+            "mkv2webm",
+            "mp42mp3",
+            "avi2mkv",
+            "webm2mp4",
+            "m4v2mov",
+            "MOV2MP4",
+            "mp42gif",
+            "mov2gif",
         ):
             with self.subTest(pair=pair):
                 result = self.invoke(pair, "--help")
@@ -586,9 +654,22 @@ class HelpTests(FakeToolsCase):
         result = self.invoke("convert", "--help")
         self.assertEqual(result.exit_code, 0, describe(result))
         for option in (
-            "--to", "--from", "--dir", "--pattern", "--recursive", "--output", "--outdir",
-            "--overwrite", "--dry-run", "--codec", "--quality", "--crf", "--resize", "--fps",
-            "--no-audio", "--bitrate",
+            "--to",
+            "--from",
+            "--dir",
+            "--pattern",
+            "--recursive",
+            "--output",
+            "--outdir",
+            "--overwrite",
+            "--dry-run",
+            "--codec",
+            "--quality",
+            "--crf",
+            "--resize",
+            "--fps",
+            "--no-audio",
+            "--bitrate",
         ):
             self.assertIn(option, result.stdout)
 

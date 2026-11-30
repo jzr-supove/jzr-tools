@@ -75,7 +75,9 @@ def read_jsonl(raw: bytes, options: object, notes: Notes, target: str) -> list[A
             values.append(_loads(line))
         except _Constant:
             _, column = _constant_position(line)
-            raise ConvertError(f"line {number}: JSON has no NaN or Infinity (column {column})") from None
+            raise ConvertError(
+                f"line {number}: JSON has no NaN or Infinity (column {column})"
+            ) from None
         except json.JSONDecodeError as error:
             raise ConvertError(
                 f"line {number}: invalid JSON at column {error.colno}: {_message(error)}"

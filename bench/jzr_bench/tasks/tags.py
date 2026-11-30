@@ -111,7 +111,11 @@ def _song_problems(path: Path, name: str, original: Path, reference) -> list[str
     title, track, _ = SONGS[name]
     tags = audio.tags
     problems = []
-    for label, frame, want in (("artist", "TPE1", ARTIST), ("album", "TALB", ALBUM), ("title", "TIT2", title)):
+    for label, frame, want in (
+        ("artist", "TPE1", ARTIST),
+        ("album", "TALB", ALBUM),
+        ("title", "TIT2", title),
+    ):
         value = _text(tags, frame)
         if value is None:
             problems.append(f"{name}: the {label} tag is missing, it must be {want!r}")

@@ -201,13 +201,18 @@ class ImageTests(Piped):
     def test_convert(self) -> None:
         self.pin("image convert ok", ["image", "convert", "a.png", "--to", "jpg"])
         self.pin("image convert skip", ["image", "convert", "a.png", "--to", "jpg"])
-        self.pin("image convert overwrite", ["image", "convert", "a.png", "--to", "jpg", "--overwrite"])
+        self.pin(
+            "image convert overwrite", ["image", "convert", "a.png", "--to", "jpg", "--overwrite"]
+        )
         self.pin("image convert bad file", ["image", "convert", "bad.png", "--to", "jpg"])
         self.pin(
             "image convert mixed",
             ["image", "convert", "b.png", "bad.png", "--to", "webp", "--outdir", "out"],
         )
-        self.pin("image convert dry run", ["image", "convert", "a.png", "b.png", "--to", "bmp", "--dry-run"])
+        self.pin(
+            "image convert dry run",
+            ["image", "convert", "a.png", "b.png", "--to", "bmp", "--dry-run"],
+        )
         self.pin("image convert no source", ["image", "convert", "missing.png", "--to", "jpg"])
         self.pin("image convert no target", ["image", "convert", "a.png"])
 
@@ -216,12 +221,18 @@ class ImageTests(Piped):
         self.pin(
             "image formats",
             ["image", "formats"],
-            scrub={r"(?m)^pillow: .*$": "pillow: <VERSIONS>", r"(?m)^magick: .*$": "magick: <PATH>"},
+            scrub={
+                r"(?m)^pillow: .*$": "pillow: <VERSIONS>",
+                r"(?m)^magick: .*$": "magick: <PATH>",
+            },
         )
 
     def test_compress(self) -> None:
         self.put("big.jpg", ipf.noisy_large_jpeg())
-        self.pin("image compress dry run", ["image", "compress", "big.jpg", "--dry-run", "--max-side", "800"])
+        self.pin(
+            "image compress dry run",
+            ["image", "compress", "big.jpg", "--dry-run", "--max-side", "800"],
+        )
         self.pin("image compress ok", ["image", "compress", "big.jpg", "--quality", "40"])
         self.pin("image compress skip", ["image", "compress", "big.jpg", "--quality", "40"])
         self.pin("image compress bad file", ["image", "compress", "bad.png"])
@@ -230,7 +241,9 @@ class ImageTests(Piped):
         self.pin("image resize ok", ["image", "resize", "a.png", "--width", "20"])
         self.pin("image resize skip", ["image", "resize", "a.png", "--width", "20"])
         self.pin("image resize bad file", ["image", "resize", "bad.png", "--width", "20"])
-        self.pin("image resize dry run", ["image", "resize", "b.png", "--percent", "50", "--dry-run"])
+        self.pin(
+            "image resize dry run", ["image", "resize", "b.png", "--percent", "50", "--dry-run"]
+        )
         self.pin("image resize larger than source", ["image", "resize", "b.png", "--width", "400"])
 
     def test_strip(self) -> None:
@@ -266,25 +279,41 @@ class PdfTests(Piped):
         self.pin("pdf merge ok", ["pdf", "merge", "three.pdf", "two.pdf", "-o", "all.pdf"])
         self.pin("pdf merge skip", ["pdf", "merge", "three.pdf", "two.pdf", "-o", "all.pdf"])
         self.pin("pdf merge bad file", ["pdf", "merge", "three.pdf", "broken.pdf", "-o", "x.pdf"])
-        self.pin("pdf merge dry run", ["pdf", "merge", "three.pdf", "two.pdf", "-o", "y.pdf", "--dry-run"])
+        self.pin(
+            "pdf merge dry run",
+            ["pdf", "merge", "three.pdf", "two.pdf", "-o", "y.pdf", "--dry-run"],
+        )
 
     def test_split(self) -> None:
         self.pin("pdf split ok", ["pdf", "split", "three.pdf", "--every", "1", "--outdir", "parts"])
-        self.pin("pdf split skip", ["pdf", "split", "three.pdf", "--every", "1", "--outdir", "parts"])
+        self.pin(
+            "pdf split skip", ["pdf", "split", "three.pdf", "--every", "1", "--outdir", "parts"]
+        )
         self.pin("pdf split bad file", ["pdf", "split", "broken.pdf", "--every", "1"])
-        self.pin("pdf split dry run", ["pdf", "split", "three.pdf", "--pages", "1;2-3", "--dry-run"])
+        self.pin(
+            "pdf split dry run", ["pdf", "split", "three.pdf", "--pages", "1;2-3", "--dry-run"]
+        )
 
     def test_compress(self) -> None:
         self.put("img.pdf", fx.with_image(2))
-        self.pin("pdf compress dry run", ["pdf", "compress", "img.pdf", "--dry-run", "--level", "strong"])
+        self.pin(
+            "pdf compress dry run", ["pdf", "compress", "img.pdf", "--dry-run", "--level", "strong"]
+        )
         self.pin("pdf compress ok", ["pdf", "compress", "img.pdf"])
         self.pin("pdf compress skip", ["pdf", "compress", "img.pdf"])
         self.pin("pdf compress bad file", ["pdf", "compress", "broken.pdf"])
 
     def test_from_images(self) -> None:
-        self.pin("pdf from-images ok", ["pdf", "from-images", "pic.png", "pic2.jpg", "-o", "book.pdf"])
-        self.pin("pdf from-images skip", ["pdf", "from-images", "pic.png", "pic2.jpg", "-o", "book.pdf"])
-        self.pin("pdf from-images bad file", ["pdf", "from-images", "pic.png", "broken.pdf", "-o", "z.pdf"])
+        self.pin(
+            "pdf from-images ok", ["pdf", "from-images", "pic.png", "pic2.jpg", "-o", "book.pdf"]
+        )
+        self.pin(
+            "pdf from-images skip", ["pdf", "from-images", "pic.png", "pic2.jpg", "-o", "book.pdf"]
+        )
+        self.pin(
+            "pdf from-images bad file",
+            ["pdf", "from-images", "pic.png", "broken.pdf", "-o", "z.pdf"],
+        )
         self.pin("pdf from-images dry run", ["pdf", "from-images", "pic.png", "--dry-run"])
 
     def test_images(self) -> None:
@@ -292,14 +321,23 @@ class PdfTests(Piped):
         self.pin("pdf images ok", ["pdf", "images", "drawn.pdf", "--dpi", "72", "--to", "png"])
         self.pin("pdf images skip", ["pdf", "images", "drawn.pdf", "--dpi", "72", "--to", "png"])
         self.pin("pdf images bad file", ["pdf", "images", "broken.pdf"])
-        self.pin("pdf images dry run", ["pdf", "images", "three.pdf", "--dry-run", "--pages", "1-2"])
+        self.pin(
+            "pdf images dry run", ["pdf", "images", "three.pdf", "--dry-run", "--pages", "1-2"]
+        )
 
     def test_organize(self) -> None:
-        self.pin("pdf organize ok", ["pdf", "organize", "three.pdf", "--order", "3,1,2", "-o", "re.pdf"])
-        self.pin("pdf organize skip", ["pdf", "organize", "three.pdf", "--order", "3,1,2", "-o", "re.pdf"])
+        self.pin(
+            "pdf organize ok", ["pdf", "organize", "three.pdf", "--order", "3,1,2", "-o", "re.pdf"]
+        )
+        self.pin(
+            "pdf organize skip",
+            ["pdf", "organize", "three.pdf", "--order", "3,1,2", "-o", "re.pdf"],
+        )
         self.pin("pdf organize bad file", ["pdf", "organize", "broken.pdf", "--delete", "1"])
         self.pin("pdf organize bad pages", ["pdf", "organize", "three.pdf", "--delete", "9"])
-        self.pin("pdf organize dry run", ["pdf", "organize", "three.pdf", "--rotate", "90", "--dry-run"])
+        self.pin(
+            "pdf organize dry run", ["pdf", "organize", "three.pdf", "--rotate", "90", "--dry-run"]
+        )
 
 
 class VideoAudioTests(Piped):
@@ -334,12 +372,18 @@ class VideoAudioTests(Piped):
         self.pin("video convert ok", ["video", "convert", "clip.mp4", "--to", "mkv"])
         self.pin("video convert skip", ["video", "convert", "clip.mp4", "--to", "mkv"])
         self.pin("video convert bad file", ["video", "convert", "notes.txt", "--to", "mkv"])
-        self.pin("video convert dry run", ["video", "convert", "clip.mp4", "--to", "webm", "--dry-run"])
+        self.pin(
+            "video convert dry run", ["video", "convert", "clip.mp4", "--to", "webm", "--dry-run"]
+        )
 
     def test_video_trim(self) -> None:
         self.pin("video trim dry run", ["video", "trim", "clip.mp4", "--start", "0.2", "--dry-run"])
-        self.pin("video trim ok", ["video", "trim", "clip.mp4", "--start", "0.2", "--duration", "0.5"])
-        self.pin("video trim skip", ["video", "trim", "clip.mp4", "--start", "0.2", "--duration", "0.5"])
+        self.pin(
+            "video trim ok", ["video", "trim", "clip.mp4", "--start", "0.2", "--duration", "0.5"]
+        )
+        self.pin(
+            "video trim skip", ["video", "trim", "clip.mp4", "--start", "0.2", "--duration", "0.5"]
+        )
         self.pin("video trim bad file", ["video", "trim", "notes.txt", "--start", "0.2"])
 
     def test_video_info(self) -> None:
@@ -356,8 +400,12 @@ class VideoAudioTests(Piped):
         self.pin("audio convert ok", ["audio", "convert", "tagged.mp3", "--to", "wav"])
         self.pin("audio convert skip", ["audio", "convert", "tagged.mp3", "--to", "wav"])
         self.pin("audio convert bad file", ["audio", "convert", "notes.txt", "--to", "wav"])
-        self.pin("audio convert dry run", ["audio", "convert", "plain.flac", "--to", "mp3", "--dry-run"])
-        self.pin("audio trim ok", ["audio", "trim", "plain.flac", "--start", "0.2", "--duration", "0.5"])
+        self.pin(
+            "audio convert dry run", ["audio", "convert", "plain.flac", "--to", "mp3", "--dry-run"]
+        )
+        self.pin(
+            "audio trim ok", ["audio", "trim", "plain.flac", "--start", "0.2", "--duration", "0.5"]
+        )
         self.pin("audio info", ["audio", "info", "tagged.mp3", "plain.flac"])
         self.pin("audio info bad file", ["audio", "info", "notes.txt"])
 
@@ -376,9 +424,12 @@ class FfmpegTests(Piped):
         env: dict[str, str] | None = None,
         scrub: dict[str, str] | None = None,
     ) -> None:
-        with mock.patch.object(core_ffmpeg, "version", return_value="1.2.3"), mock.patch(
-            "jzr_tools.core.ffmpeg.shutil.which",
-            side_effect=lambda tool, *a, **k: found.get(Path(tool).stem),
+        with (
+            mock.patch.object(core_ffmpeg, "version", return_value="1.2.3"),
+            mock.patch(
+                "jzr_tools.core.ffmpeg.shutil.which",
+                side_effect=lambda tool, *a, **k: found.get(Path(tool).stem),
+            ),
         ):
             self.pin(name, ["ffmpeg", "status"], env=env, scrub=scrub)
 
@@ -392,11 +443,17 @@ class FfmpegTests(Piped):
         self.status("ffmpeg status environment", found={}, env=env)
 
     def test_status_from_path(self) -> None:
-        self.status("ffmpeg status path", found={"ffmpeg": "C:/bin/ffmpeg", "ffprobe": "C:/bin/ffprobe"})
+        self.status(
+            "ffmpeg status path", found={"ffmpeg": "C:/bin/ffmpeg", "ffprobe": "C:/bin/ffprobe"}
+        )
 
     def test_status_nothing_found(self) -> None:
         self.status("ffmpeg status none", found={})
-        self.status("ffmpeg status variable points nowhere", found={}, env={"JZR_FFMPEG": str(self.root / "nope")})
+        self.status(
+            "ffmpeg status variable points nowhere",
+            found={},
+            env={"JZR_FFMPEG": str(self.root / "nope")},
+        )
 
     def test_remove_without_a_copy(self) -> None:
         self.pin("ffmpeg remove none", ["ffmpeg", "remove"])
@@ -421,7 +478,9 @@ class DownloadTests(Piped):
             "JZR_FFMPEG": make_fake_tool(self.bin, "ffmpeg"),
             "JZR_FFPROBE": make_fake_tool(self.bin, "ffprobe"),
             "FAKE_YTDLP_LOG": str(self.log),
-            "PATH": os.pathsep.join([str(self.bin)] + ([windows + "\\System32"] if windows else [])),
+            "PATH": os.pathsep.join(
+                [str(self.bin)] + ([windows + "\\System32"] if windows else [])
+            ),
         }
         urlopen = mock.patch("urllib.request.urlopen", side_effect=AssertionError("network used"))
         urlopen.start()
@@ -437,15 +496,35 @@ class DownloadTests(Piped):
         self.download("download dry run", self.OTHER, "--outdir", "out", "--dry-run")
 
     def test_download_failures(self) -> None:
-        self.download("download unavailable", self.URL, "--outdir", "bad", FAKE_YTDLP_SCENARIO="unavailable")
-        self.download("download nothing", self.URL, "--outdir", "none", FAKE_YTDLP_SCENARIO="nothing")
+        self.download(
+            "download unavailable", self.URL, "--outdir", "bad", FAKE_YTDLP_SCENARIO="unavailable"
+        )
+        self.download(
+            "download nothing", self.URL, "--outdir", "none", FAKE_YTDLP_SCENARIO="nothing"
+        )
 
     def test_download_playlist(self) -> None:
-        self.download("download playlist", self.URL, "--playlist", "--outdir", "list", FAKE_YTDLP_SCENARIO="playlist")
-        self.download("download partial", self.OTHER, "--playlist", "--outdir", "part", FAKE_YTDLP_SCENARIO="partial")
+        self.download(
+            "download playlist",
+            self.URL,
+            "--playlist",
+            "--outdir",
+            "list",
+            FAKE_YTDLP_SCENARIO="playlist",
+        )
+        self.download(
+            "download partial",
+            self.OTHER,
+            "--playlist",
+            "--outdir",
+            "part",
+            FAKE_YTDLP_SCENARIO="partial",
+        )
 
     def test_download_two_urls_one_fails(self) -> None:
-        self.download("download mixed", self.URL, self.OTHER, "--outdir", "mixed", FAKE_YTDLP_FAIL="def456")
+        self.download(
+            "download mixed", self.URL, self.OTHER, "--outdir", "mixed", FAKE_YTDLP_FAIL="def456"
+        )
 
     def test_ytdlp_status(self) -> None:
         self.pin("ytdlp status", ["ytdlp", "status"], env=self.tool_env)
@@ -460,8 +539,12 @@ class FileAndHashTests(Piped):
         self.pin("file rename plan verbose", ["file", "rename", "--replace", "foo", "bar", "-v"])
         self.pin("file rename plan nothing", ["file", "rename", "--replace", "zzz", "bar"])
         self.pin("file rename apply", ["file", "rename", "--replace", "foo", "bar", "--apply"])
-        self.pin("file rename apply again", ["file", "rename", "--replace", "foo", "bar", "--apply"])
-        self.pin("file rename template", ["file", "rename", "--template", "{n}-{name}", "--sort", "name"])
+        self.pin(
+            "file rename apply again", ["file", "rename", "--replace", "foo", "bar", "--apply"]
+        )
+        self.pin(
+            "file rename template", ["file", "rename", "--template", "{n}-{name}", "--sort", "name"]
+        )
 
     def test_hash(self) -> None:
         self.put("one.txt", "one\n")
@@ -518,16 +601,24 @@ class PortTests(Piped):
     ]
 
     def show(self, name: str, args: list[str], owners: object) -> None:
-        kwargs = {"side_effect": owners} if isinstance(owners, Exception) else {"return_value": owners}
-        with mock.patch("jzr_tools.commands.network.list_port_owners", **kwargs), mock.patch(
-            "jzr_tools.commands.network.list_listening", return_value=self.OWNERS
+        kwargs = (
+            {"side_effect": owners} if isinstance(owners, Exception) else {"return_value": owners}
+        )
+        with (
+            mock.patch("jzr_tools.commands.network.list_port_owners", **kwargs),
+            mock.patch("jzr_tools.commands.network.list_listening", return_value=self.OWNERS),
         ):
             self.pin(name, ["port", "show", *args])
 
     def kill(self, name: str, command: list[str], results: object) -> None:
-        kwargs = {"side_effect": results} if isinstance(results, Exception) else {"return_value": results}
-        with mock.patch("jzr_tools.commands.network.get_port_exclusions", return_value=[]), mock.patch(
-            "jzr_tools.commands.network.kill_ports", **kwargs
+        kwargs = (
+            {"side_effect": results}
+            if isinstance(results, Exception)
+            else {"return_value": results}
+        )
+        with (
+            mock.patch("jzr_tools.commands.network.get_port_exclusions", return_value=[]),
+            mock.patch("jzr_tools.commands.network.kill_ports", **kwargs),
         ):
             self.pin(name, command)
 
@@ -540,7 +631,9 @@ class PortTests(Piped):
         self.pin("port show out of range", ["port", "show", "70000"])
 
     def test_kill(self) -> None:
-        self.kill("port kill killed", ["port", "kill", "3000"], {3000: KillPortResult(killed=[101, 102])})
+        self.kill(
+            "port kill killed", ["port", "kill", "3000"], {3000: KillPortResult(killed=[101, 102])}
+        )
         self.kill("port kill nothing", ["port", "kill", "3000"], {3000: KillPortResult()})
         self.kill(
             "port kill partial",
@@ -580,8 +673,16 @@ class TimeAndTokenTests(Piped):
     def test_jwt(self) -> None:
         token = make_token()
         self.pin("jwt decode", ["jwt", token])
-        self.pin("jwt secret ok", ["jwt", token, "--secret-env", "JWT_SECRET"], env={"JWT_SECRET": SECRET})
-        self.pin("jwt secret wrong", ["jwt", token, "--secret-env", "JWT_SECRET"], env={"JWT_SECRET": "other"})
+        self.pin(
+            "jwt secret ok",
+            ["jwt", token, "--secret-env", "JWT_SECRET"],
+            env={"JWT_SECRET": SECRET},
+        )
+        self.pin(
+            "jwt secret wrong",
+            ["jwt", token, "--secret-env", "JWT_SECRET"],
+            env={"JWT_SECRET": "other"},
+        )
         self.pin("jwt json", ["jwt", token, "--json"])
         expired = make_token({"sub": "9", "exp": NOW - 60})
         self.pin("jwt expired", ["jwt", expired])
@@ -597,11 +698,15 @@ class TextAndDataTests(Piped):
         self.pin("text diff same", ["text", "diff", "old.txt", "old.txt"])
         self.pin("text diff context", ["text", "diff", "old.txt", "new.txt", "-U", "0"])
         self.pin("text diff missing file", ["text", "diff", "old.txt", "absent.txt"])
-        self.pin("text diff color never", ["text", "diff", "old.txt", "new.txt", "--color", "never"])
+        self.pin(
+            "text diff color never", ["text", "diff", "old.txt", "new.txt", "--color", "never"]
+        )
 
     def test_slug_base64_url(self) -> None:
         self.pin("text slug", ["text", "slug", "Hello, World! Ünïcode Text"])
-        self.pin("text slug separator", ["text", "slug", "Hello World", "-s", "_", "--preserve-case"])
+        self.pin(
+            "text slug separator", ["text", "slug", "Hello World", "-s", "_", "--preserve-case"]
+        )
         self.pin("text slug stdin", ["text", "slug"], input="From stdin\n")
         self.pin("text base64 encode", ["text", "base64", "hello world"])
         self.pin("text base64 decode", ["text", "base64", "-d", "aGVsbG8gd29ybGQ="])
@@ -609,8 +714,13 @@ class TextAndDataTests(Piped):
         self.pin("text url encode", ["text", "url", "a b&c=d/é"])
         self.pin("text url form", ["text", "url", "a b", "--form"])
         self.pin("text url decode", ["text", "url", "-d", "a%20b%26c"])
-        self.pin("text url parse", ["text", "url", "--parse", "https://u:p@example.com:8080/a/b?x=1&y=2#frag"])
-        self.pin("text url parse json", ["text", "url", "--parse", "--json", "https://example.com/a?x=1"])
+        self.pin(
+            "text url parse",
+            ["text", "url", "--parse", "https://u:p@example.com:8080/a/b?x=1&y=2#frag"],
+        )
+        self.pin(
+            "text url parse json", ["text", "url", "--parse", "--json", "https://example.com/a?x=1"]
+        )
 
     def test_data(self) -> None:
         self.put("a.json", '{"b": 1, "a": [1, 2, {"c": null}]}')
@@ -625,8 +735,14 @@ class TextAndDataTests(Piped):
         self.pin("data json write", ["data", "json", "a.json", "--write"])
         self.pin("data convert csv to json", ["data", "convert", "rows.csv", "--to", "json"])
         self.pin("data convert csv to yaml", ["data", "convert", "rows.csv", "--to", "yaml"])
-        self.pin("data convert to file", ["data", "convert", "rows.csv", "--to", "json", "-o", "rows.json"])
-        self.pin("data convert file exists", ["data", "convert", "rows.csv", "--to", "json", "-o", "rows.json"])
+        self.pin(
+            "data convert to file",
+            ["data", "convert", "rows.csv", "--to", "json", "-o", "rows.json"],
+        )
+        self.pin(
+            "data convert file exists",
+            ["data", "convert", "rows.csv", "--to", "json", "-o", "rows.json"],
+        )
         self.pin("data convert bad input", ["data", "convert", "broken.json", "--to", "yaml"])
 
 
@@ -648,13 +764,25 @@ class GeneratorTests(Piped):
 
     def test_password(self) -> None:
         self.shape("password", ["password"], r"\A\S{20}\n\Z")
-        self.shape("password length", ["password", "-l", "8", "--no-symbols", "-n", "2"], r"\A([A-Za-z0-9]{8}\n){2}\Z")
-        self.shape("password passphrase", ["password", "--words", "4", "--separator", "."], r"\A[a-z]+(\.[a-z]+){3}\n\Z")
+        self.shape(
+            "password length",
+            ["password", "-l", "8", "--no-symbols", "-n", "2"],
+            r"\A([A-Za-z0-9]{8}\n){2}\Z",
+        )
+        self.shape(
+            "password passphrase",
+            ["password", "--words", "4", "--separator", "."],
+            r"\A[a-z]+(\.[a-z]+){3}\n\Z",
+        )
         self.pin("password too short", ["password", "-l", "2"])
 
     def test_random(self) -> None:
         self.shape("random int", ["random", "int", "5", "9"], r"\A[5-9]\n\Z")
-        self.shape("random int unique", ["random", "int", "1", "3", "-n", "3", "--unique"], r"\A[1-3]\n[1-3]\n[1-3]\n\Z")
+        self.shape(
+            "random int unique",
+            ["random", "int", "1", "3", "-n", "3", "--unique"],
+            r"\A[1-3]\n[1-3]\n[1-3]\n\Z",
+        )
         self.pin("random int bounds", ["random", "int", "9", "5"])
         self.pin("random pick one item", ["random", "pick", "only"])
         self.pin("random pick no items", ["random", "pick"])
@@ -703,7 +831,11 @@ class McpToolTests(Piped):
 
     def test_read_tools(self) -> None:
         self.tool("image_info", {"files": [self.path("a.png")]})
-        self.tool("image_info bad file", {"files": [self.path("bad.png"), self.path("a.png")]}, tool="image_info")
+        self.tool(
+            "image_info bad file",
+            {"files": [self.path("bad.png"), self.path("a.png")]},
+            tool="image_info",
+        )
         self.tool("pdf_info", {"files": [self.path("three.pdf")]})
         self.tool("hash", {"files": [self.path("hello.txt")]})
         self.tool("hash json", {"text": "abc", "json": True}, tool="hash")
@@ -713,19 +845,40 @@ class McpToolTests(Piped):
         self.tool("no_such_tool", {})
 
     def test_timestamp(self) -> None:
-        with mock.patch("jzr_tools.core.timestamp.now", return_value=NOW * 1_000_000), mock.patch(
-            "jzr_tools.core.timestamp.local_zone", return_value=TASHKENT
+        with (
+            mock.patch("jzr_tools.core.timestamp.now", return_value=NOW * 1_000_000),
+            mock.patch("jzr_tools.core.timestamp.local_zone", return_value=TASHKENT),
         ):
             self.tool("timestamp", {"value": str(STAMP)})
             self.tool("timestamp json", {"value": str(STAMP), "json": True}, tool="timestamp")
 
     def test_write_tools(self) -> None:
         self.tool("image_convert", {"sources": [self.path("a.png")], "to": "jpg"})
-        self.tool("image_convert skip", {"sources": [self.path("a.png")], "to": "jpg"}, tool="image_convert")
-        self.tool("image_convert bad file", {"sources": [self.path("bad.png")], "to": "jpg"}, tool="image_convert")
-        self.tool("image_convert dry run", {"sources": [self.path("a.png")], "to": "bmp", "dry_run": True}, tool="image_convert")
-        self.tool("pdf_merge", {"files": [self.path("three.pdf"), self.path("three.pdf")], "output": self.path("m.pdf")})
-        self.tool("file_rename", {"sources": [self.path("hello.txt")], "replace": [["hello", "bye"]]})
+        self.tool(
+            "image_convert skip",
+            {"sources": [self.path("a.png")], "to": "jpg"},
+            tool="image_convert",
+        )
+        self.tool(
+            "image_convert bad file",
+            {"sources": [self.path("bad.png")], "to": "jpg"},
+            tool="image_convert",
+        )
+        self.tool(
+            "image_convert dry run",
+            {"sources": [self.path("a.png")], "to": "bmp", "dry_run": True},
+            tool="image_convert",
+        )
+        self.tool(
+            "pdf_merge",
+            {
+                "files": [self.path("three.pdf"), self.path("three.pdf")],
+                "output": self.path("m.pdf"),
+            },
+        )
+        self.tool(
+            "file_rename", {"sources": [self.path("hello.txt")], "replace": [["hello", "bye"]]}
+        )
 
 
 if __name__ == "__main__":

@@ -15,7 +15,10 @@ EXAMPLES: dict[str, tuple[tuple[str, str], ...]] = {
     "image convert": (
         ("jzr image convert photo.heic --to jpg", "writes photo.jpg"),
         ("jzr image convert logo.png -o logo.webp -q 90", "takes the format from the output name"),
-        ("jzr image convert -d scans --from tiff --to png --dry-run", "shows what a folder would become"),
+        (
+            "jzr image convert -d scans --from tiff --to png --dry-run",
+            "shows what a folder would become",
+        ),
     ),
     "image formats": (("jzr image formats", "lists the formats that can be read and written"),),
     "image info": (
@@ -25,7 +28,10 @@ EXAMPLES: dict[str, tuple[tuple[str, str], ...]] = {
     "image resize": (
         ("jzr image resize photo.jpg --width 1200", "keeps the proportions"),
         ("jzr image resize photo.jpg --width 800 --height 600", "fits inside an 800x600 box"),
-        ("jzr image resize -d photos --max-side 1600 --outdir web", "resizes every image in a folder"),
+        (
+            "jzr image resize -d photos --max-side 1600 --outdir web",
+            "resizes every image in a folder",
+        ),
     ),
     "image strip": (
         ("jzr image strip photo.jpg", "writes photo_clean.jpg without EXIF, GPS or XMP"),
@@ -52,13 +58,19 @@ EXAMPLES: dict[str, tuple[tuple[str, str], ...]] = {
     ),
     "pdf compress": (
         ("jzr pdf compress report.pdf", "writes report_compressed.pdf, images at 150 DPI"),
-        ("jzr pdf compress -d scans --level strong --dry-run", "lists what a scan of scans/ would write"),
+        (
+            "jzr pdf compress -d scans --level strong --dry-run",
+            "lists what a scan of scans/ would write",
+        ),
         ("jzr pdf compress big.pdf -o small.pdf --strip", "also drops the document info and XMP"),
     ),
     "pdf from-images": (
         ("jzr pdf from-images scan1.jpg scan2.jpg -o scans.pdf", "one A4 page per picture"),
         ("jzr pdf from-images *.png --paper original", "each page the picture's own size"),
-        ("jzr pdf from-images photo.heic --orientation landscape --margin 0", "fills a landscape page"),
+        (
+            "jzr pdf from-images photo.heic --orientation landscape --margin 0",
+            "fills a landscape page",
+        ),
     ),
     "pdf images": (
         ("jzr pdf images slides.pdf", "writes slides_page-001.jpg and on, at 150 DPI"),
@@ -66,7 +78,10 @@ EXAMPLES: dict[str, tuple[tuple[str, str], ...]] = {
     ),
     "pdf organize": (
         ("jzr pdf organize scan.pdf --rotate 2-4:90", "turns pages 2 to 4 clockwise"),
-        ("jzr pdf organize scan.pdf --delete 1,5", "writes scan_organized.pdf without pages 1 and 5"),
+        (
+            "jzr pdf organize scan.pdf --delete 1,5",
+            "writes scan_organized.pdf without pages 1 and 5",
+        ),
         ("jzr pdf organize scan.pdf --order 12-1", "reverses the pages"),
     ),
     "video compress": (
@@ -90,11 +105,17 @@ EXAMPLES: dict[str, tuple[tuple[str, str], ...]] = {
     ),
     "video trim": (
         ("jzr video trim clip.mp4 --start 0:30 --end 1:15", "cuts exactly, encoding again"),
-        ("jzr video trim clip.mp4 --start 30 --duration 45 --fast", "copies, from the keyframe before 30 s"),
+        (
+            "jzr video trim clip.mp4 --start 30 --duration 45 --fast",
+            "copies, from the keyframe before 30 s",
+        ),
     ),
     "audio convert": (
         ("jzr audio convert song.flac --to mp3 -b 320k", "writes song.mp3"),
-        ("jzr audio convert -d music -r --from wav --to flac", "converts every WAV in a folder tree"),
+        (
+            "jzr audio convert -d music -r --from wav --to flac",
+            "converts every WAV in a folder tree",
+        ),
     ),
     "audio formats": (("jzr audio formats", "lists the target formats and encoders"),),
     "audio info": (
@@ -112,21 +133,32 @@ EXAMPLES: dict[str, tuple[tuple[str, str], ...]] = {
         ("jzr audio trim talk.m4a --start 12.5 --duration 30 --exact", "cuts to the millisecond"),
     ),
     "download": (
-        ("jzr download https://youtu.be/VIDEO_ID", "writes '<title> [<id>].mp4' that plays everywhere"),
+        (
+            "jzr download https://youtu.be/VIDEO_ID",
+            "writes '<title> [<id>].mp4' that plays everywhere",
+        ),
         ("jzr download URL --to mp3 --outdir music", "extracts the audio as MP3"),
-        ("jzr download URL --best --max-height 1080", "highest quality in any codec, at most 1080p"),
+        (
+            "jzr download URL --best --max-height 1080",
+            "highest quality in any codec, at most 1080p",
+        ),
         ("jzr download URL --to gif --start 1:05 --end 1:10", "makes a GIF of five seconds"),
     ),
     "ytdlp install": (("jzr ytdlp install", "asks, then downloads yt-dlp"),),
     "ytdlp remove": (("jzr ytdlp remove", "deletes the downloaded copy"),),
-    "ytdlp status": (("jzr ytdlp status", "shows which yt-dlp, ffmpeg and JavaScript runtime are used"),),
+    "ytdlp status": (
+        ("jzr ytdlp status", "shows which yt-dlp, ffmpeg and JavaScript runtime are used"),
+    ),
     "ffmpeg install": (("jzr ffmpeg install", "asks, then downloads ffmpeg and ffprobe"),),
     "ffmpeg remove": (("jzr ffmpeg remove", "deletes the downloaded copy"),),
     "ffmpeg status": (("jzr ffmpeg status", "shows which ffmpeg is used"),),
     "file rename": (
         ('jzr file rename -d photos --template "{date}-{n:03}"', "shows the plan, renames nothing"),
         ('jzr file rename -d photos --template "{date}-{n:03}" -y', "applies that plan"),
-        ("jzr file rename draft-1.txt draft-2.txt --replace draft final -y", "replaces text in two names"),
+        (
+            "jzr file rename draft-1.txt draft-2.txt --replace draft final -y",
+            "replaces text in two names",
+        ),
         ("jzr file rename -d docs -r --case slug --lower-ext --json", "prints the plan as JSON"),
     ),
     "text base64": (
@@ -159,7 +191,10 @@ EXAMPLES: dict[str, tuple[tuple[str, str], ...]] = {
     "random shuffle": (("jzr random shuffle a b c", "prints them in random order"),),
     "hash": (
         ("jzr hash setup.exe", "prints the SHA-256"),
-        ("jzr hash setup.exe -a md5 --expect d41d8cd98f00b204e9800998ecf8427e", "says OK or MISMATCH"),
+        (
+            "jzr hash setup.exe -a md5 --expect d41d8cd98f00b204e9800998ecf8427e",
+            "says OK or MISMATCH",
+        ),
         ("jzr hash -c SHA256SUMS", "checks every listed file"),
         ('jzr hash -t "hello" --json', "hashes text and prints JSON"),
     ),

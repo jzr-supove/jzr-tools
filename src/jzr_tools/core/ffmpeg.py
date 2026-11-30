@@ -164,9 +164,7 @@ def probe(path: Path, tool: Tool) -> MediaInfo:
 def version(tool: Tool) -> str:
     """Return the version ffmpeg or ffprobe reports, or ``unknown``."""
     try:
-        completed = subprocess.run(
-            [tool.path, "-version"], capture_output=True, check=False
-        )
+        completed = subprocess.run([tool.path, "-version"], capture_output=True, check=False)
     except OSError:
         return "unknown"
     first = _decode(completed.stdout).splitlines()[:1]
@@ -203,8 +201,7 @@ def command_lines(job: Job, tools: Tools) -> list[list[str]]:
     target = os.path.abspath(job.target)
     passlog = os.path.join(tempfile.gettempdir(), "jzr-pass", "pass")
     return [
-        [tools.ffmpeg.path, *_COMMON_FLAGS, *_fill(step, target, passlog)]
-        for step in job.steps
+        [tools.ffmpeg.path, *_COMMON_FLAGS, *_fill(step, target, passlog)] for step in job.steps
     ]
 
 

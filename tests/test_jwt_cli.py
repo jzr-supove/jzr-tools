@@ -21,9 +21,7 @@ NOW = 1_795_262_400  # 2026-11-21T12:00:00Z
 NOW_US = NOW * 1_000_000
 EXP = NOW + 86400  # 2026-11-22T12:00:00Z
 IAT = NOW - 7200  # 2026-11-21T10:00:00Z
-NOTE = (
-    "signature not checked (give --secret-env or --secret-file to check an HMAC signature)"
-)
+NOTE = "signature not checked (give --secret-env or --secret-file to check an HMAC signature)"
 DECODE_FAILED = (
     "Cannot decode this JWT: expected three dot-separated parts with JSON header and "
     "payload objects."
@@ -117,7 +115,9 @@ class LayoutTests(JwtCliCase):
         self.assertEqual(result.stderr.strip(), NOTE)
 
     def test_the_note_is_not_printed_when_a_secret_is_given(self) -> None:
-        result = self.run_cli(make_token(), "--secret-env", "JWT_SECRET", env={"JWT_SECRET": SECRET})
+        result = self.run_cli(
+            make_token(), "--secret-env", "JWT_SECRET", env={"JWT_SECRET": SECRET}
+        )
         self.assertNotIn("not checked", result.stderr)
 
     def test_json_blocks_keep_token_order_and_non_ascii_text(self) -> None:
@@ -186,15 +186,23 @@ class LayoutTests(JwtCliCase):
 
 class SecretTests(JwtCliCase):
     def test_secret_env_valid(self) -> None:
-        result = self.run_cli(make_token(), "--secret-env", "JWT_SECRET", env={"JWT_SECRET": SECRET})
+        result = self.run_cli(
+            make_token(), "--secret-env", "JWT_SECRET", env={"JWT_SECRET": SECRET}
+        )
         self.assert_exit(result, 0)
-        self.assertTrue(result.stdout.endswith("nbf  not present\nsignature valid\n"), result.stdout)
+        self.assertTrue(
+            result.stdout.endswith("nbf  not present\nsignature valid\n"), result.stdout
+        )
         self.assertTrue(result.stdout.startswith("Header\n"))
 
     def test_secret_env_wrong_secret_is_invalid_and_exits_one(self) -> None:
-        result = self.run_cli(make_token(), "--secret-env", "JWT_SECRET", env={"JWT_SECRET": "nope"})
+        result = self.run_cli(
+            make_token(), "--secret-env", "JWT_SECRET", env={"JWT_SECRET": "nope"}
+        )
         self.assert_exit(result, 1)
-        self.assertTrue(result.stdout.endswith("nbf  not present\nsignature INVALID\n"), result.stdout)
+        self.assertTrue(
+            result.stdout.endswith("nbf  not present\nsignature INVALID\n"), result.stdout
+        )
         self.assertNotIn("nope", result.stderr)
 
     def test_secret_env_with_each_hmac_algorithm(self) -> None:
@@ -252,8 +260,10 @@ class SecretTests(JwtCliCase):
     def test_both_secret_options_is_a_usage_error(self) -> None:
         result = self.run_cli(
             make_token(),
-            "--secret-env", "JWT_SECRET",
-            "--secret-file", self.secret_file(SECRET.encode()),
+            "--secret-env",
+            "JWT_SECRET",
+            "--secret-file",
+            self.secret_file(SECRET.encode()),
             env={"JWT_SECRET": SECRET},
         )
         self.assert_exit(result, 2)
@@ -284,7 +294,11 @@ class RequireValidTests(JwtCliCase):
         self.assert_exit(result, 0)
         self.assertEqual(result.stdout, EXPECTED_LAYOUT)
         result = self.run_cli(
-            make_token(), "--require-valid", "--secret-env", "JWT_SECRET", env={"JWT_SECRET": SECRET}
+            make_token(),
+            "--require-valid",
+            "--secret-env",
+            "JWT_SECRET",
+            env={"JWT_SECRET": SECRET},
         )
         self.assert_exit(result, 0)
         self.assertNotIn("not valid", result.stderr)
@@ -418,9 +432,7 @@ class FailureTests(JwtCliCase):
         self.assertIn(DECODE_FAILED, result.stderr)
 
     def test_decode_failure_with_a_secret_option(self) -> None:
-        result = self.run_cli(
-            "x.y.z", "--secret-env", "JWT_SECRET", env={"JWT_SECRET": SECRET}
-        )
+        result = self.run_cli("x.y.z", "--secret-env", "JWT_SECRET", env={"JWT_SECRET": SECRET})
         self.assert_exit(result, 1)
         self.assertEqual(result.stdout, "")
         self.assertIn(DECODE_FAILED, result.stderr)
@@ -439,8 +451,11 @@ class FailureTests(JwtCliCase):
             (crit, ["--secret-env", "JWT_SECRET"], {"JWT_SECRET": secret}),
             (junk, ["--secret-env", "JWT_SECRET"], {"JWT_SECRET": secret}),
             (good, ["--secret-env", "NO_SUCH_JWT_VAR_X"], {"NO_SUCH_JWT_VAR_X": None}),
-            (good, ["--secret-env", "JWT_SECRET", "--secret-file", self.secret_file(b"zz")],
-             {"JWT_SECRET": secret}),
+            (
+                good,
+                ["--secret-env", "JWT_SECRET", "--secret-file", self.secret_file(b"zz")],
+                {"JWT_SECRET": secret},
+            ),
         ]
         for token, options, env in cases:
             with self.subTest(token=token[:12], options=options):

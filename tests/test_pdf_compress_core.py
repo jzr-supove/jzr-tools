@@ -119,9 +119,7 @@ class LevelTests(unittest.TestCase):
 
 class TargetPixelsTests(unittest.TestCase):
     def target(self, width: int, height: int, drawn, level: str = "recommended"):  # noqa: ANN001, ANN202
-        return tuple(
-            pdf_compress.target_pixels(width, height, drawn, pdf_compress.LEVELS[level])
-        )
+        return tuple(pdf_compress.target_pixels(width, height, drawn, pdf_compress.LEVELS[level]))
 
     def test_lossless_never_changes_the_size(self) -> None:
         self.assertEqual(self.target(6000, 4000, (100, 50), "lossless"), (6000, 4000))
@@ -265,7 +263,10 @@ class ReencodedImageTests(CompressCase):
     def _tables(self, quality: int) -> dict:
         buffer = io.BytesIO()
         Image.new("RGB", (16, 16), (90, 120, 150)).save(buffer, format="JPEG", quality=quality)
-        return {key: list(values) for key, values in Image.open(io.BytesIO(buffer.getvalue())).quantization.items()}
+        return {
+            key: list(values)
+            for key, values in Image.open(io.BytesIO(buffer.getvalue())).quantization.items()
+        }
 
     def _output_tables(self, level: str) -> tuple[dict, Image.Image]:
         outcome = self.written(cf.photo_pdf(400, 300, (400, 300), 95), level=level)
@@ -337,7 +338,9 @@ class FlatImageTests(CompressCase):
 
     def test_a_renderer_shows_a_flat_result_the_same(self) -> None:
         outcome = self.written(cf.flat_pdf())
-        self.assertLess(cf.mean_difference(cf.render(outcome.original), cf.render(outcome.out)), 1.5)
+        self.assertLess(
+            cf.mean_difference(cf.render(outcome.original), cf.render(outcome.out)), 1.5
+        )
 
     def test_a_big_flat_image_is_resized_and_stays_flate(self) -> None:
         outcome = self.written(cf.flat_large_pdf())
@@ -415,7 +418,9 @@ class LeftAsTheyWereTests(CompressCase):
 
     def test_a_file_can_hold_resized_and_untouched_images_together(self) -> None:
         outcome = self.written(cf.with_unreadable_neighbour())
-        self.assertEqual(outcome.detail, outcome.expected_detail("1 image resized, 1 left as they were"))
+        self.assertEqual(
+            outcome.detail, outcome.expected_detail("1 image resized, 1 left as they were")
+        )
         by_size = {(image.width, image.height): image for image in cf.images_in(outcome.out)}
         self.assertIn((450, 300), by_size)
         cmyk = by_size[(300, 200)]
@@ -517,7 +522,9 @@ class MetadataTests(CompressCase):
     def test_strip_applies_at_every_level(self) -> None:
         for level in ("recommended", "strong"):
             with self.subTest(level=level):
-                outcome = self.written(cf.metadata_pdf(), level=level, strip=True, name=f"{level}.pdf")
+                outcome = self.written(
+                    cf.metadata_pdf(), level=level, strip=True, name=f"{level}.pdf"
+                )
                 self.assertNotIn(b"Quarterly report", outcome.out)
 
 
@@ -574,7 +581,11 @@ class RefusedInputTests(CompressCase):
                 self.assertEqual(self.refused(data).detail, DAMAGED)
 
     def test_an_unsupported_page_fails_with_the_page_text(self) -> None:
-        for name, data in (("huge", fx.huge_media_box()), ("unit", fx.user_unit(2)), ("angle", fx.rotate(45))):
+        for name, data in (
+            ("huge", fx.huge_media_box()),
+            ("unit", fx.user_unit(2)),
+            ("angle", fx.rotate(45)),
+        ):
             with self.subTest(name=name):
                 self.assertEqual(self.refused(data).detail, UNSUPPORTED)
 
@@ -583,8 +594,12 @@ class RefusedInputTests(CompressCase):
         with self.assertRaises(OSError) as caught:
             missing.read_bytes()
         result, notes = pdf_compress.compress_file(
-            missing, self.root / "nope_compressed.pdf", level="recommended",
-            strip=False, overwrite=False, dry_run=False,
+            missing,
+            self.root / "nope_compressed.pdf",
+            level="recommended",
+            strip=False,
+            overwrite=False,
+            dry_run=False,
         )
         self.assertEqual(result.status, "failed")
         self.assertEqual(result.detail, caught.exception.strerror)
@@ -620,9 +635,16 @@ class TargetTests(CompressCase):
         for overwrite in (False, True):
             with self.subTest(overwrite=overwrite):
                 result, _ = pdf_compress.compress_file(
-                    source, source, level="recommended", strip=False, overwrite=overwrite, dry_run=False
+                    source,
+                    source,
+                    level="recommended",
+                    strip=False,
+                    overwrite=overwrite,
+                    dry_run=False,
                 )
-                self.assertEqual((result.status, result.detail), ("skipped", "source is the target"))
+                self.assertEqual(
+                    (result.status, result.detail), ("skipped", "source is the target")
+                )
                 self.assertEqual(source.read_bytes(), cf.photo_pdf())
 
     def test_another_spelling_of_the_source_path_is_the_same_file(self) -> None:

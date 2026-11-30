@@ -175,7 +175,9 @@ def estimate_cost(record: dict, prices: dict) -> float | None:
 
 
 def warm_pip_cache(
-    cache: Path = PIP_CACHE, packages: Sequence[str] = BARE_WARM_PACKAGES, system_path: str = SYSTEM_PATH
+    cache: Path = PIP_CACHE,
+    packages: Sequence[str] = BARE_WARM_PACKAGES,
+    system_path: str = SYSTEM_PATH,
 ) -> str | None:
     """Download `packages` with the system python3 so that pip keeps them in `cache`.
 
@@ -189,7 +191,17 @@ def warm_pip_cache(
     dest = tempfile.mkdtemp(prefix="pip-warm-")
     try:
         done = subprocess.run(
-            [python, "-m", "pip", "download", "--quiet", "--disable-pip-version-check", "--dest", dest, *packages],
+            [
+                python,
+                "-m",
+                "pip",
+                "download",
+                "--quiet",
+                "--disable-pip-version-check",
+                "--dest",
+                dest,
+                *packages,
+            ],
             cwd=dest,
             env={**os.environ, "PIP_CACHE_DIR": str(cache)},
             capture_output=True,
@@ -218,7 +230,9 @@ def _say(text: str) -> None:
 
 def _output(command: list[str]) -> str | None:
     try:
-        done = subprocess.run(command, capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+        done = subprocess.run(
+            command, capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL
+        )
     except (OSError, subprocess.TimeoutExpired):
         return None
     return done.stdout.strip() if done.returncode == 0 else None
@@ -296,11 +310,15 @@ def ensure_jzr_ffmpeg(jzr_bin: Path, cache: Path = JZR_FFMPEG_CACHE) -> Path:
         raise RuntimeError(f"`jzr ffmpeg install` could not run: {error}") from error
     if done.returncode != 0 or not (target / "bin" / "ffmpeg").is_file():
         detail = (done.stderr or done.stdout).strip().splitlines()
-        raise RuntimeError("`jzr ffmpeg install` left no ffmpeg" + (f": {detail[-1]}" if detail else ""))
+        raise RuntimeError(
+            "`jzr ffmpeg install` left no ffmpeg" + (f": {detail[-1]}" if detail else "")
+        )
     return target
 
 
-def copy_system_ffmpeg(cache: Path = JZR_FFMPEG_CACHE, system_path: str = SYSTEM_PATH) -> Path | None:
+def copy_system_ffmpeg(
+    cache: Path = JZR_FFMPEG_CACHE, system_path: str = SYSTEM_PATH
+) -> Path | None:
     """Stand in for the download: the machine's own ffmpeg and ffprobe, copied to where jzr's would be.
 
     For a machine where `jzr ffmpeg install` cannot download. None when the machine has no ffmpeg.
@@ -312,7 +330,9 @@ def copy_system_ffmpeg(cache: Path = JZR_FFMPEG_CACHE, system_path: str = SYSTEM
     (target / "bin").mkdir(parents=True, exist_ok=True)
     for name, path in found.items():
         shutil.copy2(str(path), target / "bin" / name)
-    (cache / COPY_NOTE).write_text(f"a copy of the machine's {found['ffmpeg']}, because the download failed\n")
+    (cache / COPY_NOTE).write_text(
+        f"a copy of the machine's {found['ffmpeg']}, because the download failed\n"
+    )
     return target
 
 
@@ -329,7 +349,9 @@ def check_bare(bwrap: str, bare: BareMachine, parent: Path) -> list[str]:
 
     # Looked up on the machine as it is, not in `bare.bin_dirs`: a folder the bare machine forgot must show.
     folders = [Path(folder) for folder in SYSTEM_PATH.split(os.pathsep) if folder]
-    present = [name for name in BARE_HIDDEN_PROGRAMS if any((folder / name).exists() for folder in folders)]
+    present = [
+        name for name in BARE_HIDDEN_PROGRAMS if any((folder / name).exists() for folder in folders)
+    ]
     lines = [f'command -v "{name}" >/dev/null 2>&1 && echo "found {name}"' for name in present]
     if full_machine("python3 -m pip --version"):
         lines.append('python3 -m pip --version >/dev/null 2>&1 || echo "nopip"')
@@ -361,7 +383,11 @@ def check_bare(bwrap: str, bare: BareMachine, parent: Path) -> list[str]:
     if "done" not in said:
         detail = done.stderr.strip().splitlines()
         return ["the bare machine could not be started" + (f": {detail[-1]}" if detail else "")]
-    problems = [f"{line[6:]} is still found on the bare machine" for line in said if line.startswith("found ")]
+    problems = [
+        f"{line[6:]} is still found on the bare machine"
+        for line in said
+        if line.startswith("found ")
+    ]
     if "nopip" in said:
         problems.append("pip does not work on the bare machine")
     if "pil" in said:
@@ -379,7 +405,11 @@ def default_source() -> JzrSource:
 
 
 def _read_records(folder: Path) -> list[dict]:
-    return [json.loads(line) for line in (folder / "runs.jsonl").read_text().splitlines() if line.strip()]
+    return [
+        json.loads(line)
+        for line in (folder / "runs.jsonl").read_text().splitlines()
+        if line.strip()
+    ]
 
 
 def _summary_text(records: list[dict], meta: dict | None) -> str:
@@ -414,7 +444,12 @@ def combine_records(folders: Sequence[Path]) -> tuple[list[dict], dict[str, str]
             sources.pop(key, None)  # a later folder moves the machine and task to the end
             sources[key] = folder.name
     last = {_source_key(r): index for index, (_, records) in enumerate(per_folder) for r in records}
-    combined = [r for index, (_, records) in enumerate(per_folder) for r in records if last[_source_key(r)] == index]
+    combined = [
+        r
+        for index, (_, records) in enumerate(per_folder)
+        for r in records
+        if last[_source_key(r)] == index
+    ]
     return combined, sources
 
 
@@ -444,7 +479,9 @@ def run_all(args: Any) -> int:
         _say(f"error: --bare-arms must be some of {', '.join(ARMS)}")
         return 2
     if bare_arms and getattr(args, "shared_tmp", False):
-        _say("error: --bare-arms needs each run's own /tmp: the bare machine cannot be used with --shared-tmp")
+        _say(
+            "error: --bare-arms needs each run's own /tmp: the bare machine cannot be used with --shared-tmp"
+        )
         return 2
 
     found = find_jzr_on(SYSTEM_PATH)
@@ -456,7 +493,10 @@ def run_all(args: Any) -> int:
     if not os.access(source.jzr_bin, os.X_OK):
         _say(f"error: {source.jzr_bin} is missing; run `uv sync --extra mcp` in {REPO}")
         return 2
-    if "mcp" in (*arms, *bare_arms) and _output([str(REPO / ".venv" / "bin" / "python"), "-c", "import mcp"]) is None:
+    if (
+        "mcp" in (*arms, *bare_arms)
+        and _output([str(REPO / ".venv" / "bin" / "python"), "-c", "import mcp"]) is None
+    ):
         _say("error: the MCP arm needs the mcp extra; run `uv sync --extra mcp`")
         return 2
 
@@ -469,7 +509,9 @@ def run_all(args: Any) -> int:
     if not getattr(args, "shared_tmp", False):
         bwrap, why = _find_bwrap()
         if bwrap is None:
-            _say(f"error: {why}; each run needs it for its own /tmp. Install bubblewrap, or pass --shared-tmp")
+            _say(
+                f"error: {why}; each run needs it for its own /tmp. Install bubblewrap, or pass --shared-tmp"
+            )
             return 2
 
     sandbox_parent = Path(args.sandbox_dir) if args.sandbox_dir else default_sandbox_parent()
@@ -485,7 +527,9 @@ def run_all(args: Any) -> int:
                 )
                 return 2
     elif on_wsl():
-        _say("note: with --shared-tmp on WSL the Windows drives under /mnt stay visible to the runs")
+        _say(
+            "note: with --shared-tmp on WSL the Windows drives under /mnt stay visible to the runs"
+        )
 
     bare = find_bare_machine() if bare_arms else None
     plan = plan_runs(tasks, arms, args.runs, args.seed, bare_arms)
@@ -516,7 +560,9 @@ def run_all(args: Any) -> int:
                 print(f"first command: {front} -p {prompt!r} {' '.join(setup.claude_args)}")
                 print(f"environment: {', '.join(sorted(setup.env))}")
         if auth is None:
-            print("note: no CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY is set; a real run would stop here")
+            print(
+                "note: no CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY is set; a real run would stop here"
+            )
         return 0
 
     if auth is None:
@@ -535,7 +581,9 @@ def run_all(args: Any) -> int:
                 ffmpeg_dir = ensure_jzr_ffmpeg(source.jzr_bin)
                 note_file = ffmpeg_dir.parent / COPY_NOTE
                 jzr_ffmpeg_note = (
-                    note_file.read_text().strip() if note_file.is_file() else "downloaded by `jzr ffmpeg install`"
+                    note_file.read_text().strip()
+                    if note_file.is_file()
+                    else "downloaded by `jzr ffmpeg install`"
                 )
             except RuntimeError as error:
                 copied = copy_system_ffmpeg()
@@ -545,7 +593,9 @@ def run_all(args: Any) -> int:
                 ffmpeg_dir = copied
                 jzr_ffmpeg_note = (copied.parent / COPY_NOTE).read_text().strip()
                 _say(f"note: jzr's own ffmpeg on the bare machine is {jzr_ffmpeg_note}")
-            bare = BareMachine(bin_dirs=bare.bin_dirs, site_dirs=bare.site_dirs, jzr_ffmpeg=ffmpeg_dir)
+            bare = BareMachine(
+                bin_dirs=bare.bin_dirs, site_dirs=bare.site_dirs, jzr_ffmpeg=ffmpeg_dir
+            )
 
     if pip_cache is not None:
         pip_cache.mkdir(parents=True, exist_ok=True)
@@ -557,7 +607,11 @@ def run_all(args: Any) -> int:
             if problem:
                 _say(f"note: the pip cache was not filled ({problem}); the runs go on")
 
-    out_dir = Path(args.out) if args.out else REPO / "bench" / "results" / datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    out_dir = (
+        Path(args.out)
+        if args.out
+        else REPO / "bench" / "results" / datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    )
     (out_dir / "transcripts").mkdir(parents=True, exist_ok=True)
     runs_path = out_dir / "runs.jsonl"
     runs_path.touch()
@@ -595,14 +649,18 @@ def run_all(args: Any) -> int:
             task_objects[name].prepare_fixtures(fixture_dir)
 
     spent = 0.0
-    spent_estimated = 0.0  # the part of `spent` that is estimated, for runs that never wrote a result event
+    spent_estimated = (
+        0.0  # the part of `spent` that is estimated, for runs that never wrote a result event
+    )
     finished: list[dict] = []  # the records written so far, to fit prices from
     exit_code = 0
     _say(f"{len(plan)} runs, auth from {auth.var}, results in {out_dir}")
     try:
         for index, planned in enumerate(plan, 1):
             if spent >= args.max_cost_usd:
-                meta["stopped"] = f"cost ceiling ${args.max_cost_usd:g} reached after {index - 1} runs"
+                meta["stopped"] = (
+                    f"cost ceiling ${args.max_cost_usd:g} reached after {index - 1} runs"
+                )
                 _say(meta["stopped"])
                 exit_code = 2
                 break
@@ -654,7 +712,9 @@ def run_all(args: Any) -> int:
                 meta["resolved_models"].append(record["model"])
             _say(_progress(index, len(plan), record, spent))
             if record["auth_failed"]:
-                meta["stopped"] = f"the API rejected the credential from {auth.var}; fix it and run again"
+                meta["stopped"] = (
+                    f"the API rejected the credential from {auth.var}; fix it and run again"
+                )
                 _say(meta["stopped"])
                 exit_code = 2
                 break
@@ -685,7 +745,11 @@ def _progress(index: int, total: int, record: dict, spent: float) -> str:
     jzr = [k for k in ("cli", "skill", "mcp") if record[f"used_jzr_{k}"]]
     parts = [
         f"[{index}/{total}] {record['run_id']}: {status}",
-        f"${cost:.4f}" if cost is not None else f"at least ${estimate:.4f}" if estimate is not None else "$?",
+        f"${cost:.4f}"
+        if cost is not None
+        else f"at least ${estimate:.4f}"
+        if estimate is not None
+        else "$?",
         f"{record['num_turns']} turns",
         f"jzr: {'+'.join(jzr) or 'no'}",
     ]

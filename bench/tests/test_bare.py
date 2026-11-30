@@ -98,7 +98,9 @@ def is_whiteout(path: Path) -> bool:
         info = os.lstat(path)
     except OSError:
         return False
-    return stat.S_ISCHR(info.st_mode) and os.major(info.st_rdev) == 0 and os.minor(info.st_rdev) == 0
+    return (
+        stat.S_ISCHR(info.st_mode) and os.major(info.st_rdev) == 0 and os.minor(info.st_rdev) == 0
+    )
 
 
 # -- the list -------------------------------------------------------------------------------------
@@ -150,12 +152,18 @@ class FindBareMachineTest(unittest.TestCase):
         usr_bin = self.folder("usr/bin")
         (self.tmp / "bin").symlink_to(usr_bin)  # like /bin -> usr/bin
         local = self.folder("usr/local/bin")
-        for path in (f"{self.tmp}/bin:{usr_bin}", f"{usr_bin}:{self.tmp}/bin", f"{local}:{self.tmp}/bin:{usr_bin}"):
+        for path in (
+            f"{self.tmp}/bin:{usr_bin}",
+            f"{usr_bin}:{self.tmp}/bin",
+            f"{local}:{self.tmp}/bin:{usr_bin}",
+        ):
             with self.subTest(path=path):
                 machine = arms.find_bare_machine(path)
                 self.assertEqual(machine.bin_dirs.count(usr_bin), 1)
                 self.assertEqual(len(machine.bin_dirs), len(set(machine.bin_dirs)))
-                self.assertNotIn(self.tmp / "bin", machine.bin_dirs, "the link itself is not a folder to cover")
+                self.assertNotIn(
+                    self.tmp / "bin", machine.bin_dirs, "the link itself is not a folder to cover"
+                )
 
     def test_the_same_folder_written_twice_is_once(self) -> None:
         one = self.folder("one")
@@ -239,20 +247,26 @@ class BareArgsTest(unittest.TestCase):
         folder.mkdir(exist_ok=True)
         return folder
 
-    def args(self, *, sites: tuple[Path, ...] = (), ffmpeg: Path | None = None, jzr: bool = False) -> list[str]:
+    def args(
+        self, *, sites: tuple[Path, ...] = (), ffmpeg: Path | None = None, jzr: bool = False
+    ) -> list[str]:
         machine = arms.BareMachine(bin_dirs=self.bins, site_dirs=sites, jzr_ffmpeg=ffmpeg)
         result = arms.bare_args(machine, self.sandbox, jzr=jzr)
         self.assertIsInstance(result, list)
         self.assertTrue(all(isinstance(word, str) for word in result))
         return result
 
-    def overlays(self, groups: list[tuple[str, tuple[str, ...]]]) -> list[tuple[str, str, str, str]]:
+    def overlays(
+        self, groups: list[tuple[str, tuple[str, ...]]]
+    ) -> list[tuple[str, str, str, str]]:
         """(source, upper, work, destination) of every overlay, checking --overlay-src comes right before it."""
         found = []
         for index, (option, operands) in enumerate(groups):
             if option == "--overlay":
                 before = groups[index - 1]
-                self.assertEqual(before[0], "--overlay-src", "an overlay needs its source named first")
+                self.assertEqual(
+                    before[0], "--overlay-src", "an overlay needs its source named first"
+                )
                 found.append((before[1][0], *operands))
         return found
 
@@ -260,7 +274,9 @@ class BareArgsTest(unittest.TestCase):
 
     def test_one_overlay_per_bin_dir_over_itself(self) -> None:
         overlays = self.overlays(parse(self.args()))
-        self.assertEqual([(src, dest) for src, _, _, dest in overlays], [(str(b), str(b)) for b in self.bins])
+        self.assertEqual(
+            [(src, dest) for src, _, _, dest in overlays], [(str(b), str(b)) for b in self.bins]
+        )
 
     def test_the_overlay_folders_are_made_inside_the_sandbox_and_are_not_shared(self) -> None:
         overlays = self.overlays(parse(self.args()))
@@ -271,7 +287,9 @@ class BareArgsTest(unittest.TestCase):
             self.assertTrue(upper.is_dir(), upper)
             self.assertTrue(work.is_dir(), work)
             self.assertEqual((upper.name, work.name), ("upper", "work"))
-            self.assertEqual(upper.parent, work.parent, "overlayfs wants the work folder next to the upper one")
+            self.assertEqual(
+                upper.parent, work.parent, "overlayfs wants the work folder next to the upper one"
+            )
             self.assertTrue(upper.is_relative_to(self.sandbox.root / "overlay"), upper)
             self.assertEqual(list(work.iterdir()), [])
 
@@ -281,7 +299,9 @@ class BareArgsTest(unittest.TestCase):
         for _, upper, _, dest in overlays:
             for name in arms.BARE_HIDDEN_PROGRAMS:
                 with self.subTest(dest=dest, name=name):
-                    self.assertTrue(is_whiteout(Path(upper) / name), f"{name} is not a 0/0 character device")
+                    self.assertTrue(
+                        is_whiteout(Path(upper) / name), f"{name} is not a 0/0 character device"
+                    )
 
     def test_a_whiteout_is_made_even_for_a_program_the_folder_does_not_have(self) -> None:
         (self.bins[0] / "ffmpeg").write_text("")  # only the first folder has one
@@ -305,12 +325,22 @@ class BareArgsTest(unittest.TestCase):
     def test_a_site_dir_is_replaced_by_an_empty_one_and_pip_is_put_back(self) -> None:
         site = self.site(
             "site-packages",
-            ["pip", "pip-24.0.dist-info", "pipx", "pip_tools-7.0.dist-info", "PIL", "Pillow-10.0.dist-info", "yaml"],
+            [
+                "pip",
+                "pip-24.0.dist-info",
+                "pipx",
+                "pip_tools-7.0.dist-info",
+                "PIL",
+                "Pillow-10.0.dist-info",
+                "yaml",
+            ],
         )
         (site / "six.py").write_text("")
         (site / "README.txt").write_text("")
         groups = parse(self.args(sites=(site,)))
-        self.assertEqual([operands for option, operands in groups if option == "--tmpfs"], [(str(site),)])
+        self.assertEqual(
+            [operands for option, operands in groups if option == "--tmpfs"], [(str(site),)]
+        )
         binds = [operands for option, operands in groups if option == "--ro-bind"]
         self.assertCountEqual(
             binds,
@@ -340,7 +370,8 @@ class BareArgsTest(unittest.TestCase):
         three = self.site("local/site-packages", ["pip", "x"])
         groups = parse(self.args(sites=(one, two, three)))
         self.assertEqual(
-            [operands[0] for option, operands in groups if option == "--tmpfs"], [str(one), str(two), str(three)]
+            [operands[0] for option, operands in groups if option == "--tmpfs"],
+            [str(one), str(two), str(three)],
         )
         binds = {operands for option, operands in groups if option == "--ro-bind"}
         self.assertEqual(
@@ -350,7 +381,9 @@ class BareArgsTest(unittest.TestCase):
         for option, operands in groups:
             if option == "--ro-bind":
                 owner = next(s for s in (one, two, three) if Path(operands[0]).is_relative_to(s))
-                self.assertLess(groups.index(("--tmpfs", (str(owner),))), groups.index((option, operands)))
+                self.assertLess(
+                    groups.index(("--tmpfs", (str(owner),))), groups.index((option, operands))
+                )
 
     # -- jzr's ffmpeg ----------------------------------------------------------------------------
 
@@ -360,7 +393,8 @@ class BareArgsTest(unittest.TestCase):
     def test_the_jzr_ffmpeg_is_bound_read_only_under_the_sandbox_home(self) -> None:
         groups = parse(self.args(ffmpeg=self.ffmpeg, jzr=True))
         self.assertEqual(
-            self.jzr_binds(groups), [(str(self.ffmpeg), f"{self.sandbox.root}/home/.local/share/jzr/ffmpeg")]
+            self.jzr_binds(groups),
+            [(str(self.ffmpeg), f"{self.sandbox.root}/home/.local/share/jzr/ffmpeg")],
         )
 
     def test_not_bound_when_the_arm_is_not_a_jzr_arm(self) -> None:
@@ -374,7 +408,10 @@ class BareArgsTest(unittest.TestCase):
         groups = parse(self.args(sites=(site,), ffmpeg=self.ffmpeg, jzr=True))
         self.assertCountEqual(
             self.jzr_binds(groups),
-            [(str(site / "pip"), str(site / "pip")), (str(self.ffmpeg), f"{self.sandbox.home}/{FFMPEG_AT}")],
+            [
+                (str(site / "pip"), str(site / "pip")),
+                (str(self.ffmpeg), f"{self.sandbox.home}/{FFMPEG_AT}"),
+            ],
         )
 
 
@@ -403,7 +440,9 @@ class PrivateTmpWrapperExtraTest(unittest.TestCase):
     def test_the_rest_of_the_wrapper_is_what_it_was(self) -> None:
         plain = self.wrapper("/var/tmp/wab12cd34")
         wrapper = self.wrapper("/var/tmp/wab12cd34", self.EXTRA)
-        self.assertEqual([w for w in wrapper if w not in self.EXTRA], [w for w in plain if w not in self.EXTRA])
+        self.assertEqual(
+            [w for w in wrapper if w not in self.EXTRA], [w for w in plain if w not in self.EXTRA]
+        )
         self.assertEqual(wrapper[0], ta.FAKE_BWRAP)
         self.assertEqual(wrapper[-1], "--")
         self.assertEqual(wrapper.count("--"), 1)
@@ -412,12 +451,18 @@ class PrivateTmpWrapperExtraTest(unittest.TestCase):
     def test_extra_arguments_also_come_before_it_for_a_sandbox_inside_tmp(self) -> None:
         wrapper = self.wrapper("/tmp/wab12cd34", self.EXTRA)
         self.assertLess(wrapper.index("--overlay-src"), wrapper.index("--die-with-parent"))
-        self.assertEqual(ta.bind_pairs(wrapper), [("/tmp/wab12cd34/tmp", "/tmp"), ("/tmp/wab12cd34", "/tmp/wab12cd34")])
+        self.assertEqual(
+            ta.bind_pairs(wrapper),
+            [("/tmp/wab12cd34/tmp", "/tmp"), ("/tmp/wab12cd34", "/tmp/wab12cd34")],
+        )
 
     def test_no_extra_is_the_old_wrapper(self) -> None:
         plain = self.wrapper("/var/tmp/wab12cd34")
         self.assertEqual(
-            plain, arms.private_tmp_wrapper(ta.FAKE_BWRAP, Sandbox.at(Path("/var/tmp/wab12cd34")), extra=())
+            plain,
+            arms.private_tmp_wrapper(
+                ta.FAKE_BWRAP, Sandbox.at(Path("/var/tmp/wab12cd34")), extra=()
+            ),
         )
         self.assertNotIn("--overlay", plain)
 
@@ -438,7 +483,9 @@ class PrepareArmBareTest(ta.ArmTestCase):
         (self.ffmpeg / "bin").mkdir(parents=True)
         self.machine = arms.BareMachine(self.bin_dirs, (self.site,), self.ffmpeg)
 
-    def prepare_bare(self, arm: str, *, bwrap: str | None = ta.FAKE_BWRAP, bare: Any = ...) -> ArmSetup:
+    def prepare_bare(
+        self, arm: str, *, bwrap: str | None = ta.FAKE_BWRAP, bare: Any = ...
+    ) -> ArmSetup:
         root = self.tmp / f"sandbox-bare-{arm}"
         root.mkdir(exist_ok=True)
         extra: dict[str, Any] = {"bare": self.machine if bare is ... else bare}
@@ -471,7 +518,9 @@ class PrepareArmBareTest(ta.ArmTestCase):
             with self.subTest(arm=arm):
                 with_bwrap = self.prepare(arm, bwrap=ta.FAKE_BWRAP)
                 self.assertEqual(with_bwrap.machine, "full")
-                self.assertEqual(with_bwrap.wrapper, arms.private_tmp_wrapper(ta.FAKE_BWRAP, with_bwrap.sandbox))
+                self.assertEqual(
+                    with_bwrap.wrapper, arms.private_tmp_wrapper(ta.FAKE_BWRAP, with_bwrap.sandbox)
+                )
                 shutil.rmtree(with_bwrap.sandbox.root)  # prepare makes the arm's sandbox once
                 shared = self.prepare(arm)
                 self.assertEqual(shared.machine, "full")
@@ -484,7 +533,9 @@ class PrepareArmBareTest(ta.ArmTestCase):
 
     def test_a_hand_made_setup_is_on_the_full_machine(self) -> None:
         sandbox = Sandbox.at(self.tmp / "hand")
-        self.assertEqual(ArmSetup(arm="baseline", sandbox=sandbox, env={}, claude_args=[]).machine, "full")
+        self.assertEqual(
+            ArmSetup(arm="baseline", sandbox=sandbox, env={}, claude_args=[]).machine, "full"
+        )
 
     def test_the_wrapper_holds_the_bare_arguments_before_die_with_parent(self) -> None:
         for arm in ARMS:
@@ -498,12 +549,16 @@ class PrepareArmBareTest(ta.ArmTestCase):
                 self.assertIn((str(setup.sandbox.tmp), "/tmp"), ta.bind_pairs(wrapper))
                 done = wrapper.index("--die-with-parent")
                 for folder in self.bin_dirs:
-                    self.assertEqual(wrapper.count(str(folder)), 2, "the overlay's source and its destination")
+                    self.assertEqual(
+                        wrapper.count(str(folder)), 2, "the overlay's source and its destination"
+                    )
                     self.assertIn("--overlay-src", wrapper)
                     self.assertLess(wrapper.index(str(folder)), done)
                 self.assertEqual(wrapper.count("--overlay-src"), 2)
                 self.assertEqual(wrapper.count("--overlay"), 2)
-                self.assertIn(["--tmpfs", str(self.site)], [wrapper[i : i + 2] for i in range(len(wrapper))])
+                self.assertIn(
+                    ["--tmpfs", str(self.site)], [wrapper[i : i + 2] for i in range(len(wrapper))]
+                )
                 self.assertLess(wrapper.index("--tmpfs"), done)
 
     def test_the_whiteouts_exist_when_the_setup_is_returned(self) -> None:
@@ -554,11 +609,13 @@ class PrepareArmBareTest(ta.ArmTestCase):
                 self.assertEqual(set(setup.env), ta.PRIVATE_TMP_KEYS | {ta.OAUTH})
                 self.assertNotIn("TMPDIR", setup.env)
                 same_but_for_the_folder = [
-                    a.replace(str(full.sandbox.root), str(setup.sandbox.root)) for a in full.claude_args
+                    a.replace(str(full.sandbox.root), str(setup.sandbox.root))
+                    for a in full.claude_args
                 ]
                 self.assertEqual(setup.claude_args, same_but_for_the_folder)
                 self.assertEqual(
-                    setup.env["PATH"], full.env["PATH"].replace(str(full.sandbox.bin), str(setup.sandbox.bin))
+                    setup.env["PATH"],
+                    full.env["PATH"].replace(str(full.sandbox.bin), str(setup.sandbox.bin)),
                 )
 
     def test_the_other_arm_checks_still_apply(self) -> None:
@@ -595,7 +652,9 @@ def overlay_problem() -> str | None:
             stdin=subprocess.DEVNULL,
         )  # fmt: skip
         if done.returncode != 0:
-            return f"`bwrap --overlay-src ... --overlay ...` fails here: {done.stderr.strip()[:200]}"
+            return (
+                f"`bwrap --overlay-src ... --overlay ...` fails here: {done.stderr.strip()[:200]}"
+            )
         return None
     except (OSError, subprocess.TimeoutExpired) as error:
         return f"the overlay probe could not run: {error}"
@@ -683,10 +742,15 @@ class RealBareCase(ta.ArmTestCase):
 class RealBareProgramsTest(RealBareCase):
     def test_no_hidden_program_exists_in_any_folder_of_the_system_path(self) -> None:
         present = [
-            f"{d}/{p}" for d in SYSTEM_PATH.split(":") for p in arms.BARE_HIDDEN_PROGRAMS if os.path.lexists(f"{d}/{p}")
+            f"{d}/{p}"
+            for d in SYSTEM_PATH.split(":")
+            for p in arms.BARE_HIDDEN_PROGRAMS
+            if os.path.lexists(f"{d}/{p}")
         ]
         if not present:
-            self.skipTest("this machine has none of the hidden programs, so there is nothing to hide")
+            self.skipTest(
+                "this machine has none of the hidden programs, so there is nothing to hide"
+            )
         setup = self.bare_setup()
         script = (
             'IFS=:; for d in $SYSPATH; do for p in "$@"; do '
@@ -701,12 +765,16 @@ class RealBareProgramsTest(RealBareCase):
             stdin=subprocess.DEVNULL,
         )
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(done.stdout.split(), [], f"still there, of the {len(present)} the full machine has")
+        self.assertEqual(
+            done.stdout.split(), [], f"still there, of the {len(present)} the full machine has"
+        )
 
     def test_a_hidden_program_is_not_found_and_running_it_is_command_not_found(self) -> None:
         found = [name for name in HIDEABLE if on_the_full_machine(name)]
         if not found:
-            self.skipTest(f"none of {', '.join(HIDEABLE)} is on this machine, so there is nothing to hide")
+            self.skipTest(
+                f"none of {', '.join(HIDEABLE)} is on this machine, so there is nothing to hide"
+            )
         setup = self.bare_setup()
         for name in found:
             with self.subTest(program=name):
@@ -734,7 +802,9 @@ class RealBareProgramsTest(RealBareCase):
         setup = self.bare_setup()
         self.assertEqual(self.ok(setup, "ls -d /usr/bin"), "/usr/bin\n")
         self.assertIn("git version", self.ok(setup, "git --version"))
-        self.assertEqual(self.ok(setup, 'python3 -c "import json, sqlite3, zipfile; print(6 * 7)"'), "42\n")
+        self.assertEqual(
+            self.ok(setup, 'python3 -c "import json, sqlite3, zipfile; print(6 * 7)"'), "42\n"
+        )
         for name in ("curl", "jq", "zip", "rename", "bash"):
             if on_the_full_machine(name):
                 with self.subTest(program=name):
@@ -754,7 +824,9 @@ class RealBareProgramsTest(RealBareCase):
     def test_a_third_party_module_of_the_system_python_cannot_be_imported(self) -> None:
         module = third_party_module()
         if module is None:
-            self.skipTest("the system python3 has none of PIL, yaml, mutagen, so there is nothing to hide")
+            self.skipTest(
+                "the system python3 has none of PIL, yaml, mutagen, so there is nothing to hide"
+            )
         setup = self.bare_setup()
         done = self.sh(setup, 'python3 -c "import $1" 2>&1', module)
         self.assertNotEqual(done.returncode, 0, f"import {module} still works")
@@ -771,7 +843,9 @@ class RealBareProgramsTest(RealBareCase):
                 self.assertTrue(os.path.exists(path), path)
         if module:
             python = shutil.which("python3", path=SYSTEM_PATH)
-            done = subprocess.run([python, "-c", f"import {module}"], env={"PATH": SYSTEM_PATH}, capture_output=True)
+            done = subprocess.run(
+                [python, "-c", f"import {module}"], env={"PATH": SYSTEM_PATH}, capture_output=True
+            )
             self.assertEqual(done.returncode, 0, done.stderr)
 
     def test_the_wrapper_still_gives_the_private_tmp_and_the_work_folder(self) -> None:
@@ -779,7 +853,8 @@ class RealBareProgramsTest(RealBareCase):
         self.ok(setup, "echo marker > /tmp/bare-probe && pwd > /tmp/where")
         self.assertEqual((setup.sandbox.tmp / "bare-probe").read_text(), "marker\n")
         self.assertEqual(
-            os.path.realpath((setup.sandbox.tmp / "where").read_text().strip()), str(setup.sandbox.work.resolve())
+            os.path.realpath((setup.sandbox.tmp / "where").read_text().strip()),
+            str(setup.sandbox.work.resolve()),
         )
         self.assertFalse(os.path.exists("/tmp/bare-probe"))
 
@@ -791,7 +866,9 @@ class RealBareJzrFfmpegTest(RealBareCase):
             with self.subTest(arm=arm):
                 setup = self.bare_setup(arm)
                 folder = f"$HOME/{FFMPEG_AT}"
-                self.assertEqual(self.ok(setup, f"cat {folder}/bin/ffmpeg"), "a stand-in for jzr's own ffmpeg\n")
+                self.assertEqual(
+                    self.ok(setup, f"cat {folder}/bin/ffmpeg"), "a stand-in for jzr's own ffmpeg\n"
+                )
                 refused = self.sh(setup, f"touch {folder}/new 2>&1")
                 self.assertNotEqual(refused.returncode, 0, "the jzr ffmpeg folder is writable")
                 self.assertIn("ead-only", refused.stdout)
@@ -808,16 +885,21 @@ class RealBareJzrFfmpegTest(RealBareCase):
     def test_the_baseline_has_no_such_folder(self) -> None:
         setup = self.bare_setup("baseline")
         self.assertEqual(
-            self.ok(setup, f'if [ -e "$HOME/{FFMPEG_AT}" ]; then echo there; else echo none; fi'), "none\n"
+            self.ok(setup, f'if [ -e "$HOME/{FFMPEG_AT}" ]; then echo there; else echo none; fi'),
+            "none\n",
         )
         self.assertEqual(
-            self.ok(setup, 'if [ -e "$HOME/.local/share/jzr" ]; then echo there; else echo none; fi'), "none\n"
+            self.ok(
+                setup, 'if [ -e "$HOME/.local/share/jzr" ]; then echo there; else echo none; fi'
+            ),
+            "none\n",
         )
 
     def test_an_arm_on_a_bare_machine_without_a_copy_has_no_folder(self) -> None:
         setup = self.bare_setup("skill", ffmpeg=False)
         self.assertEqual(
-            self.ok(setup, f'if [ -e "$HOME/{FFMPEG_AT}" ]; then echo there; else echo none; fi'), "none\n"
+            self.ok(setup, f'if [ -e "$HOME/{FFMPEG_AT}" ]; then echo there; else echo none; fi'),
+            "none\n",
         )
 
 
@@ -841,7 +923,11 @@ class CheckBareRealTest(RealBareCase):
 
     def pil_here(self) -> bool:
         python = shutil.which("python3", path=SYSTEM_PATH)
-        done = subprocess.run([python or "python3", "-c", "import PIL"], env={"PATH": SYSTEM_PATH}, capture_output=True)
+        done = subprocess.run(
+            [python or "python3", "-c", "import PIL"],
+            env={"PATH": SYSTEM_PATH},
+            capture_output=True,
+        )
         return done.returncode == 0
 
     def test_the_machine_the_runner_builds_holds(self) -> None:
@@ -854,7 +940,9 @@ class CheckBareRealTest(RealBareCase):
     def test_a_machine_that_hides_nothing_is_reported_by_program_and_by_module(self) -> None:
         hidden = self.hidden_here()
         if hidden is None and not self.pil_here():
-            self.skipTest("this machine has no hidden program and no PIL, so nothing is visible to report")
+            self.skipTest(
+                "this machine has no hidden program and no PIL, so nothing is visible to report"
+            )
         problems = " ".join(self.check(arms.BareMachine(bin_dirs=(), site_dirs=())))
         if hidden is not None:
             self.assertIn(hidden, problems)
@@ -869,7 +957,9 @@ class CheckBareRealTest(RealBareCase):
         self.assertTrue(problems)
         self.assertIn("PIL", " ".join(problems))
 
-    def test_site_packages_emptied_but_the_programs_not_hidden_is_reported_as_the_program(self) -> None:
+    def test_site_packages_emptied_but_the_programs_not_hidden_is_reported_as_the_program(
+        self,
+    ) -> None:
         hidden = self.hidden_here()
         if hidden is None:
             self.skipTest("this machine has none of the hidden programs")
@@ -896,9 +986,15 @@ class BareRunAllRealBwrapTest(tpt.RealBwrapCase, tr.RunAllCase):
         """Appends one line to seen.txt: HOME, what `command -v` says about `command`, whether `module` imports."""
         skill = self.canned(fx.init_for_arm("skill"), fx.result_event(text="ok"))
         baseline = self.tmp / "canned-baseline.jsonl"
-        baseline.write_text("\n".join(fx.to_lines(fx.init_for_arm("baseline"), fx.result_event(text="ok"))) + "\n")
+        baseline.write_text(
+            "\n".join(fx.to_lines(fx.init_for_arm("baseline"), fx.result_event(text="ok"))) + "\n"
+        )
         look = f"$(command -v {command} || echo none)" if command else "n/a"
-        mod = f"$(python3 -c 'import {module}' 2>/dev/null && echo imports || echo missing)" if module else "n/a"
+        mod = (
+            f"$(python3 -c 'import {module}' 2>/dev/null && echo imports || echo missing)"
+            if module
+            else "n/a"
+        )
         return self.fake_claude(
             'if [ "$1" != "-p" ]; then echo "9.9.9 (fake claude)"; exit 0; fi\n'
             f'echo "$HOME|{look}|{mod}|$(test -f "$HOME/{FFMPEG_AT}/bin/ffmpeg" && echo ffmpeg-folder || echo no-folder)"'
@@ -911,16 +1007,22 @@ class BareRunAllRealBwrapTest(tpt.RealBwrapCase, tr.RunAllCase):
         lines = [line.split("|") for line in (self.rec / "seen.txt").read_text().splitlines()]
         return {home: rest for home, *rest in lines}
 
-    def run_bare(self, claude: str, *argv: str, parent: Path | None = None) -> tuple[int, str, Path, Path]:
+    def run_bare(
+        self, claude: str, *argv: str, parent: Path | None = None
+    ) -> tuple[int, str, Path, Path]:
         parent = parent or self.new_parent()
-        code, output, out = self.run_all_with("--sandbox-dir", str(parent), *argv, claude=claude, sandbox_dir=False)
+        code, output, out = self.run_all_with(
+            "--sandbox-dir", str(parent), *argv, claude=claude, sandbox_dir=False
+        )
         return code, output, out, parent
 
     def test_the_bare_run_cannot_see_what_the_full_run_in_the_same_invocation_sees(self) -> None:
         program = next((name for name in HIDEABLE if on_the_full_machine(name)), None)
         module = third_party_module()
         if program is None and module is None:
-            self.skipTest("this machine has no ffmpeg, magick, gs or third-party Python module to hide")
+            self.skipTest(
+                "this machine has no ffmpeg, magick, gs or third-party Python module to hide"
+            )
         claude = self.probing_claude(program, module)
         code, output, out, parent = self.run_bare(
             claude, "--arms", "baseline", "--bare-arms", "baseline", "--keep-sandboxes"
@@ -929,23 +1031,34 @@ class BareRunAllRealBwrapTest(tpt.RealBwrapCase, tr.RunAllCase):
         records = {r["run_id"]: r for r in self.records(out)}
         self.assertEqual(set(records), {"r01-hello-baseline", "r01-hello-baseline-bare"})
         seen = self.seen()
-        full, bare = (seen[f"{records[i]['sandbox']}/home"] for i in ("r01-hello-baseline", "r01-hello-baseline-bare"))
+        full, bare = (
+            seen[f"{records[i]['sandbox']}/home"]
+            for i in ("r01-hello-baseline", "r01-hello-baseline-bare")
+        )
         self.assertEqual(
-            (records["r01-hello-baseline"]["machine"], records["r01-hello-baseline-bare"]["machine"]), ("full", "bare")
+            (
+                records["r01-hello-baseline"]["machine"],
+                records["r01-hello-baseline-bare"]["machine"],
+            ),
+            ("full", "bare"),
         )
         if program:
             self.assertEqual(full[0], on_the_full_machine(program))
             self.assertEqual(bare[0], "none")
         if module:
             self.assertEqual((full[1], bare[1]), ("imports", "missing"))
-        self.assertEqual((full[2], bare[2]), ("no-folder", "no-folder"), "the baseline gets no jzr ffmpeg")
+        self.assertEqual(
+            (full[2], bare[2]), ("no-folder", "no-folder"), "the baseline gets no jzr ffmpeg"
+        )
         for record in records.values():
             self.assertIs(record["passed"], True, record)
             self.assertIs(record["isolation_ok"], True, record)
 
     def test_the_sandboxes_of_bare_runs_can_be_removed_afterwards(self) -> None:
         claude = self.probing_claude(None, None)
-        code, output, out, parent = self.run_bare(claude, "--arms", "", "--bare-arms", "baseline", "--runs", "2")
+        code, output, out, parent = self.run_bare(
+            claude, "--arms", "", "--bare-arms", "baseline", "--runs", "2"
+        )
         self.assertEqual(code, 0, output)
         self.assertEqual(len(self.records(out)), 2)
         # overlayfs leaves a work folder of mode 000 in each; the runner must still get rid of the sandbox

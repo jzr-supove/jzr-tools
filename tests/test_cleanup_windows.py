@@ -129,10 +129,18 @@ class WindowsCase(unittest.TestCase):
             mock.patch.object(cleanup.shutil, "which", side_effect=which),
             mock.patch.object(cleanup, "_capture", side_effect=capture),
             mock.patch.object(cleanup, "_is_root", return_value=False),
-            mock.patch.object(cleanup, "_windows", side_effect=lambda: self.platform_is_windows, create=True),
-            mock.patch.object(cleanup, "_is_elevated", side_effect=lambda: self.elevated, create=True),
-            mock.patch.object(cleanup, "_sudo_enabled", side_effect=lambda: self.sudo_enabled, create=True),
-            mock.patch.object(cleanup, "_recycle_bin_size", side_effect=lambda: self.bin_size, create=True),
+            mock.patch.object(
+                cleanup, "_windows", side_effect=lambda: self.platform_is_windows, create=True
+            ),
+            mock.patch.object(
+                cleanup, "_is_elevated", side_effect=lambda: self.elevated, create=True
+            ),
+            mock.patch.object(
+                cleanup, "_sudo_enabled", side_effect=lambda: self.sudo_enabled, create=True
+            ),
+            mock.patch.object(
+                cleanup, "_recycle_bin_size", side_effect=lambda: self.bin_size, create=True
+            ),
             mock.patch.object(cleanup, "_empty_recycle_bin", side_effect=empty_bin, create=True),
         ):
             patcher.start()
@@ -169,7 +177,10 @@ class WindowsItemListTests(WindowsCase):
                 {self.fill(cargo_home, "cache"), self.fill(cargo_home, "src")},
             ),
             "gpu-shaders": ("safe", {self.under_local("NVIDIA", "DXCache")}),
-            "temp": ("review", {self.fill(self.temp.parent, "Temp"), self.under_local("SquirrelTemp")}),
+            "temp": (
+                "review",
+                {self.fill(self.temp.parent, "Temp"), self.under_local("SquirrelTemp")},
+            ),
             "crash-dumps": ("review", {self.under_local("CrashDumps")}),
             "windows-temp": ("root", {self.fill(self.system_root, "Temp")}),
             "windows-update": (
@@ -292,7 +303,9 @@ class TempAndDumpTests(WindowsCase):
 class EnvironmentOverrideTests(WindowsCase):
     """The overrides Linux honours still win, plus GOCACHE and YARN_CACHE_FOLDER."""
 
-    def check(self, variable: str, item_id: str, default: tuple[str, ...], expected: tuple[str, ...] = ()) -> None:
+    def check(
+        self, variable: str, item_id: str, default: tuple[str, ...], expected: tuple[str, ...] = ()
+    ) -> None:
         self.under_local(*default)  # the decoy default location
         custom = self.root / f"custom-{variable}"
         real = self.fill(custom, *expected, size=MEDIUM)
@@ -325,7 +338,9 @@ class EnvironmentOverrideTests(WindowsCase):
     def test_relative_overrides_are_ignored(self) -> None:
         go = self.under_local("go-build", size=MEDIUM)
         yarn = self.under_local("Yarn", "Cache", size=MEDIUM)
-        found = self.scan({**self.env, "GOCACHE": "relative/go", "YARN_CACHE_FOLDER": "relative/yarn"})
+        found = self.scan(
+            {**self.env, "GOCACHE": "relative/go", "YARN_CACHE_FOLDER": "relative/yarn"}
+        )
         self.assertEqual(found["go-build"].paths, (go,))
         self.assertEqual(found["yarn"].paths, (yarn,))
 
@@ -363,7 +378,13 @@ class PlatformSeparationTests(WindowsCase):
         self.fill(cache, "thumbnails")
         self.fill(cache, "mesa_shader_cache")
         self.fill(self.home / ".local" / "share" / "Trash", "files")
-        self.installed.update({"dnf": "/usr/bin/dnf", "apt-get": "/usr/bin/apt-get", "journalctl": "/usr/bin/journalctl"})
+        self.installed.update(
+            {
+                "dnf": "/usr/bin/dnf",
+                "apt-get": "/usr/bin/apt-get",
+                "journalctl": "/usr/bin/journalctl",
+            }
+        )
         self.dnf = self.root / "var" / "cache" / "dnf"
         write(self.dnf / "x.bin", LARGE)
 
@@ -382,7 +403,11 @@ class PlatformSeparationTests(WindowsCase):
         self.installed["sudo"] = SUDO
         with (
             mock.patch.object(cleanup, "DNF_CACHE_PATHS", (self.dnf,), create=True),
-            mock.patch.object(cleanup, "_capture", return_value="Archived and active journals take up 4.0G in the file system.\n"),
+            mock.patch.object(
+                cleanup,
+                "_capture",
+                return_value="Archived and active journals take up 4.0G in the file system.\n",
+            ),
         ):
             found = self.scan()
         self.assertEqual(LINUX_ONLY & set(found), set())
@@ -399,7 +424,9 @@ class PlatformSeparationTests(WindowsCase):
         self.assertNotIn("trash", found, "the Recycle Bin is Windows only")
 
     def test_known_ids_hold_the_ids_of_both_systems(self) -> None:
-        for item_id in LINUX_ONLY | WINDOWS_ONLY | {"uv", "pip", "npm", "cargo", "trash", "docker-images"}:
+        for item_id in (
+            LINUX_ONLY | WINDOWS_ONLY | {"uv", "pip", "npm", "cargo", "trash", "docker-images"}
+        ):
             with self.subTest(item_id=item_id):
                 self.assertIn(item_id, cleanup.KNOWN_IDS)
                 self.assertTrue(cleanup.is_known_id(item_id))
@@ -452,14 +479,25 @@ class FullCommandPathTests(WindowsCase):
         self.installed["docker"] = DOCKER
         self.docker_output = ""
         item = cleanup.Item(
-            "docker-images", "Docker images", "review", 5_000_000, "n",
+            "docker-images",
+            "Docker images",
+            "review",
+            5_000_000,
+            "n",
             command=("docker", "image", "prune", "--all", "--force"),
         )
         cleanup.clean(item)
         self.assertEqual(self.executed, [[DOCKER, "image", "prune", "--all", "--force"]])
 
     def test_a_program_which_cannot_find_is_left_as_given(self) -> None:
-        item = cleanup.Item("docker-images", "Docker images", "review", 5_000_000, "n", command=("docker", "image", "prune"))
+        item = cleanup.Item(
+            "docker-images",
+            "Docker images",
+            "review",
+            5_000_000,
+            "n",
+            command=("docker", "image", "prune"),
+        )
         cleanup.clean(item)
         self.assertEqual(self.executed, [["docker", "image", "prune"]])
 
@@ -467,14 +505,23 @@ class FullCommandPathTests(WindowsCase):
         self.platform_is_windows = False
         self.installed["docker"] = "/usr/bin/docker"
         self.docker_output = ""
-        item = cleanup.Item("docker-images", "Docker images", "review", 5_000_000, "n", command=("docker", "image", "prune"))
+        item = cleanup.Item(
+            "docker-images",
+            "Docker images",
+            "review",
+            5_000_000,
+            "n",
+            command=("docker", "image", "prune"),
+        )
         cleanup.clean(item)
         self.assertEqual(self.executed, [["docker", "image", "prune"]])
 
 
 class ActionQuotingTests(WindowsCase):
     def test_windows_quotes_the_command_line_the_windows_way(self) -> None:
-        item = cleanup.Item("npm", "npm", "safe", 5, "n", command=(NPM, "cache", "clean", "--force"))
+        item = cleanup.Item(
+            "npm", "npm", "safe", 5, "n", command=(NPM, "cache", "clean", "--force")
+        )
         self.assertEqual(item.action, f'"{NPM}" cache clean --force')
 
     def test_windows_quotes_embedded_quotes_and_empty_words(self) -> None:
@@ -482,7 +529,9 @@ class ActionQuotingTests(WindowsCase):
         self.assertEqual(item.action, 'tool "say \\"hi\\"" ""')
 
     def test_windows_leaves_plain_words_unquoted(self) -> None:
-        item = cleanup.Item("docker-images", "d", "review", 5, "n", command=("docker", "image", "prune", "--all"))
+        item = cleanup.Item(
+            "docker-images", "d", "review", 5, "n", command=("docker", "image", "prune", "--all")
+        )
         self.assertEqual(item.action, "docker image prune --all")
 
     def test_linux_keeps_joining_with_spaces(self) -> None:
@@ -773,7 +822,9 @@ class FilesInUseTests(WindowsCase):
         self.assertEqual(outcome.in_use, 1)
         self.assertTrue((self.target / "sub" / "locked.dat").exists())
         self.assertFalse((self.target / "sub" / "gone.dat").exists())
-        self.assertFalse((self.target / "empty-after").exists(), "a directory with nothing kept goes")
+        self.assertFalse(
+            (self.target / "empty-after").exists(), "a directory with nothing kept goes"
+        )
 
     def test_a_deeper_chain_of_directories_is_kept_silently(self) -> None:
         write(self.target / "a" / "b" / "c" / "locked.dat", 1_000)
@@ -865,7 +916,9 @@ class RealOpenFileTests(WindowsCase):
 
     def clean(self) -> cleanup.Outcome:
         size = cleanup.directory_size(self.target)
-        return cleanup.clean(cleanup.Item("temp", "Temp files", "review", size, "n", paths=(self.target,)))
+        return cleanup.clean(
+            cleanup.Item("temp", "Temp files", "review", size, "n", paths=(self.target,))
+        )
 
     def test_a_file_held_open_is_kept_counted_and_the_rest_removed(self) -> None:
         locked = self.hold(write(self.target / "locked.dat", 50_000))

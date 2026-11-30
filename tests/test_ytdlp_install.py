@@ -85,9 +85,7 @@ class PickAssetTests(unittest.TestCase):
         for machine, name in cases:
             for libc in (None, "glibc"):
                 with self.subTest(machine=machine, libc=libc):
-                    self.assertEqual(
-                        pick_asset("Linux", machine, libc), Asset(name, python=False)
-                    )
+                    self.assertEqual(pick_asset("Linux", machine, libc), Asset(name, python=False))
 
     def test_linux_musl_machines(self) -> None:
         cases = [
@@ -115,9 +113,7 @@ class PickAssetTests(unittest.TestCase):
         ]
         for system, machine, libc in cases:
             with self.subTest(system=system, machine=machine, libc=libc):
-                self.assertEqual(
-                    pick_asset(system, machine, libc), Asset("yt-dlp", python=True)
-                )
+                self.assertEqual(pick_asset(system, machine, libc), Asset("yt-dlp", python=True))
 
 
 class ManualRouteTests(unittest.TestCase):
@@ -308,8 +304,9 @@ def release_of(
 class FakeVerify:
     """A stand-in for "does the new copy run"; records what it was given."""
 
-    def __init__(self, version: str = VERSION, error: Exception | None = None,
-                 watch: Path | None = None) -> None:
+    def __init__(
+        self, version: str = VERSION, error: Exception | None = None, watch: Path | None = None
+    ) -> None:
         self.version = version
         self.error = error
         self.watch = watch
@@ -492,8 +489,7 @@ class InstallSuccessTests(InstallTestCase):
 
         release, fetch = release_of()
         with mock.patch.dict(os.environ, {"JZR_DATA_DIR": str(self.data)}):
-            install(release, Asset("yt-dlp.exe", False), fetch=fetch,
-                    verify=FakeVerify(), now=NOW)
+            install(release, Asset("yt-dlp.exe", False), fetch=fetch, verify=FakeVerify(), now=NOW)
             self.assertEqual(install_dir(), self.dest)
             self.assertEqual(installed().version, VERSION)
             self.assertTrue(remove())
@@ -510,8 +506,12 @@ class InstallDefaultVerifyTests(InstallTestCase):
         )
         release, fetch = release_of(script, name="yt-dlp")
         result = install(
-            release, Asset("yt-dlp", True), fetch=fetch, environ=self.environ,
-            platform="win32", now=NOW,
+            release,
+            Asset("yt-dlp", True),
+            fetch=fetch,
+            environ=self.environ,
+            platform="win32",
+            now=NOW,
         )
         self.assertEqual(result.version, VERSION)
         self.assertEqual(installed(self.environ, "win32").version, VERSION)
@@ -519,8 +519,14 @@ class InstallDefaultVerifyTests(InstallTestCase):
     def test_a_script_that_prints_another_version_installs_nothing(self) -> None:
         release, fetch = release_of(b"print('2026.11.01')\n", name="yt-dlp")
         with self.assertRaises(InstallError):
-            install(release, Asset("yt-dlp", True), fetch=fetch, environ=self.environ,
-                    platform="win32", now=NOW)
+            install(
+                release,
+                Asset("yt-dlp", True),
+                fetch=fetch,
+                environ=self.environ,
+                platform="win32",
+                now=NOW,
+            )
         self.assertIsNone(installed(self.environ, "win32"))
         self.assertEqual(leftovers(self.root), [])
 
@@ -529,8 +535,14 @@ class InstallDefaultVerifyTests(InstallTestCase):
         marker = self.previous_install_for_script()
         before = snapshot(self.root)
         with self.assertRaises(InstallError):
-            install(release, Asset("yt-dlp", True), fetch=fetch, environ=self.environ,
-                    platform="win32", now=NOW)
+            install(
+                release,
+                Asset("yt-dlp", True),
+                fetch=fetch,
+                environ=self.environ,
+                platform="win32",
+                now=NOW,
+            )
         self.assertEqual(snapshot(self.root), before)
         self.assertEqual(marker.read_bytes(), b"print('2026.01.01')\n")
 
@@ -539,14 +551,22 @@ class InstallDefaultVerifyTests(InstallTestCase):
         platform = "win32" if os.name == "nt" else "linux"
         release, fetch = release_of(b"\x00\x01 junk, not an executable \xff", name=name)
         with self.assertRaises(InstallError):
-            install(release, Asset(name, False), fetch=fetch, environ=self.environ,
-                    platform=platform, now=NOW)
+            install(
+                release,
+                Asset(name, False),
+                fetch=fetch,
+                environ=self.environ,
+                platform=platform,
+                now=NOW,
+            )
         self.assertIsNone(installed(self.environ, platform))
         self.assertEqual(leftovers(self.root), [])
 
     def previous_install_for_script(self) -> Path:
         release, fetch = release_of(b"print('2026.01.01')\n", name="yt-dlp", version="2026.01.01")
-        self.run_install(release, fetch, asset=Asset("yt-dlp", True), verify=FakeVerify("2026.01.01"))
+        self.run_install(
+            release, fetch, asset=Asset("yt-dlp", True), verify=FakeVerify("2026.01.01")
+        )
         return self.dest / "yt-dlp"
 
 

@@ -31,9 +31,7 @@ XMP_PACKET = (
     b'<?xpacket end="w"?>'
 )
 
-ANIMATED_MESSAGE = (
-    "animated images are not resized yet; jzr image convert keeps every frame"
-)
+ANIMATED_MESSAGE = "animated images are not resized yet; jzr image convert keeps every frame"
 
 LANCZOS = Image.Resampling.LANCZOS
 
@@ -337,11 +335,15 @@ class ResizedNameTests(unittest.TestCase):
         )
 
     def test_extension_is_used_as_given(self) -> None:
-        self.assertEqual(resize.resized_name(Path("IMG.JPG"), 1600, 1200, "JPG"), "IMG_1600x1200.JPG")
+        self.assertEqual(
+            resize.resized_name(Path("IMG.JPG"), 1600, 1200, "JPG"), "IMG_1600x1200.JPG"
+        )
         self.assertEqual(resize.resized_name(Path("IMG.JPG"), 800, 600, "webp"), "IMG_800x600.webp")
 
     def test_only_the_last_suffix_is_replaced(self) -> None:
-        self.assertEqual(resize.resized_name(Path("my.holiday.png"), 3, 2, "jpg"), "my.holiday_3x2.jpg")
+        self.assertEqual(
+            resize.resized_name(Path("my.holiday.png"), 3, 2, "jpg"), "my.holiday_3x2.jpg"
+        )
 
 
 class ResizedStemTests(unittest.TestCase):
@@ -428,7 +430,9 @@ class ResizeTargetsTests(unittest.TestCase):
             outdir=Path("out"),
             root=root,
         )
-        self.assertEqual(targets, [Path("out") / "a" / "x_10x5.jpg", Path("out") / "b" / "x_10x5.jpg"])
+        self.assertEqual(
+            targets, [Path("out") / "a" / "x_10x5.jpg", Path("out") / "b" / "x_10x5.jpg"]
+        )
 
     def test_sources_that_share_an_output_get_numbered_after_the_stem(self) -> None:
         root = Path("pics")
@@ -576,7 +580,9 @@ class ConvertSizeTests(TempDirCase):
     def test_orientation_is_applied_before_resizing(self) -> None:
         exif = Image.Exif()
         exif[0x0112] = 6
-        source = self.halves("sideways.jpg", (40, 20), (255, 0, 0), (0, 0, 255), exif=exif.tobytes(), quality=95)
+        source = self.halves(
+            "sideways.jpg", (40, 20), (255, 0, 0), (0, 0, 255), exif=exif.tobytes(), quality=95
+        )
         target = self.dir / "out.jpg"
         pillow_engine.convert(source, target, size=(10, 20))
         with Image.open(target) as result:
@@ -890,7 +896,9 @@ class ConvertWithoutSizeTests(TempDirCase):
         exif = Image.Exif()
         exif[0x0112] = 6
         exif[0x010F] = MAKE
-        source = self.halves("sideways.jpg", (40, 20), (255, 0, 0), (0, 0, 255), exif=exif.tobytes(), quality=95)
+        source = self.halves(
+            "sideways.jpg", (40, 20), (255, 0, 0), (0, 0, 255), exif=exif.tobytes(), quality=95
+        )
         target = self.dir / "out.png"
         pillow_engine.convert(source, target)
         with Image.open(target) as result:
@@ -1052,7 +1060,11 @@ class ResizeFileTests(TempDirCase):
     def test_the_source_as_target_is_skipped_even_with_overwrite_and_dry_run(self) -> None:
         source = self.png()
         before = source.read_bytes()
-        for options in ({"overwrite": True}, {"dry_run": True}, {"overwrite": True, "dry_run": True}):
+        for options in (
+            {"overwrite": True},
+            {"dry_run": True},
+            {"overwrite": True, "dry_run": True},
+        ):
             with self.subTest(options=options):
                 result = self.run_resize(source, source, plan(20, 10), **options)
                 self.assertEqual(result.status, "skipped")

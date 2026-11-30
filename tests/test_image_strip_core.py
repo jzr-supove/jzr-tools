@@ -71,9 +71,7 @@ class JpegTests(StripCase):
         data = self.everything()
         result = strip.strip_bytes(data)
         orientation = fx.exif_app1(fx.orientation_only_tiff(6))
-        self.assertEqual(
-            result.data, self.jpeg(fx.JFIF_CLEAN, orientation, fx.icc_app2())
-        )
+        self.assertEqual(result.data, self.jpeg(fx.JFIF_CLEAN, orientation, fx.icc_app2()))
         self.assertEqual(result.kind, "jpeg")
         self.assertTrue(result.changed)
         self.assertEqual(
@@ -251,7 +249,7 @@ class JpegTests(StripCase):
 
     def test_orientation_in_xmp_is_kept_in_both_spellings(self) -> None:
         elements = (
-            b'<x:xmpmeta><rdf:Description><tiff:Orientation>6</tiff:Orientation>'
+            b"<x:xmpmeta><rdf:Description><tiff:Orientation>6</tiff:Orientation>"
             b"</rdf:Description></x:xmpmeta>"
         )
         packets = {
@@ -417,7 +415,9 @@ class PngTests(StripCase):
         self.source = fx.plain_png()
         self.ihdr, self.idat, self.iend = fx.png_header_and_data(self.source)
 
-    def png(self, *middle: bytes, before_data: tuple[bytes, ...] = (), trailer: bytes = b"") -> bytes:
+    def png(
+        self, *middle: bytes, before_data: tuple[bytes, ...] = (), trailer: bytes = b""
+    ) -> bytes:
         return fx.build_png(self.ihdr, *before_data, *middle, self.idat, self.iend) + trailer
 
     def clean_png(self, *kept: bytes) -> bytes:
@@ -478,7 +478,10 @@ class PngTests(StripCase):
             "zTXt": (fx.ztxt_chunk(), ("text",)),
             "iTXt text": (fx.itxt_chunk("Description", b"hello"), ("text",)),
             "iTXt xmp": (fx.itxt_chunk("XML:com.adobe.xmp", fx.xmp_packet()), ("XMP",)),
-            "tIME": (fx.png_chunk(b"tIME", struct.pack(">HBBBBB", 2026, 1, 2, 3, 4, 5)), ("timestamp",)),
+            "tIME": (
+                fx.png_chunk(b"tIME", struct.pack(">HBBBBB", 2026, 1, 2, 3, 4, 5)),
+                ("timestamp",),
+            ),
             "pHYs": (fx.png_chunk(b"pHYs", struct.pack(">IIB", 3780, 3780, 1)), ("other blocks",)),
             "unknown ancillary": (fx.png_chunk(b"abCD", b"xyz"), ("other blocks",)),
             "eXIf with gps": (fx.png_chunk(b"eXIf", fx.photo_tiff(None)), ("EXIF", "GPS")),
@@ -615,9 +618,7 @@ class PngTests(StripCase):
         bad_depth = fx.png_chunk(b"IHDR", struct.pack(">IIBBBBB", 24, 16, 4, 2, 0, 0, 0))
         cases = {
             "a bad crc on the image data": bytes(corrupt),
-            "a bad crc on a text chunk": self.png(
-                fx.png_chunk(b"tEXt", b"a\0b", crc=12345)
-            ),
+            "a bad crc on a text chunk": self.png(fx.png_chunk(b"tEXt", b"a\0b", crc=12345)),
             "an unknown critical chunk": self.png(fx.png_chunk(b"ABCD", b"critical")),
             "cut in the middle of the image data": whole[: len(whole) // 2],
             "no end chunk": whole[: -len(self.iend)],
@@ -686,9 +687,7 @@ class WebpTests(StripCase):
         self.assert_same_picture(self.simple, result.data)
 
     def test_pillow_reads_the_orientation_from_the_copy(self) -> None:
-        data = self.extended(
-            fx.VP8X_EXIF, self.image, fx.webp_chunk(b"EXIF", fx.photo_tiff(6))
-        )
+        data = self.extended(fx.VP8X_EXIF, self.image, fx.webp_chunk(b"EXIF", fx.photo_tiff(6)))
         out = strip.strip_bytes(data).data
         with Image.open(io.BytesIO(out)) as image:
             image.load()
@@ -731,9 +730,7 @@ class WebpTests(StripCase):
                 self.assertEqual(result.kept, ())
 
     def test_the_colour_profile_can_be_removed_and_its_flag_cleared(self) -> None:
-        data = self.extended(
-            fx.VP8X_ICC, fx.webp_chunk(b"ICCP", fx.icc_profile()), self.image
-        )
+        data = self.extended(fx.VP8X_ICC, fx.webp_chunk(b"ICCP", fx.icc_profile()), self.image)
         result = strip.strip_bytes(data, keep_color_profile=False)
         self.assertEqual(result.data, self.extended(0, self.image))
         self.assertEqual(result.removed, ("colour profile",))
@@ -747,9 +744,7 @@ class WebpTests(StripCase):
         self.assertFalse(result.changed)
 
     def test_orientation_in_xmp_is_written_as_an_exif_chunk_with_its_flag(self) -> None:
-        data = self.extended(
-            fx.VP8X_XMP, self.image, fx.webp_chunk(b"XMP ", fx.xmp_packet("6"))
-        )
+        data = self.extended(fx.VP8X_XMP, self.image, fx.webp_chunk(b"XMP ", fx.xmp_packet("6")))
         result = strip.strip_bytes(data)
         self.assertEqual(
             result.data,
@@ -769,9 +764,7 @@ class WebpTests(StripCase):
         self.assertEqual(refusal(data), DAMAGED)
 
     def test_unreadable_exif_refuses_the_file(self) -> None:
-        data = self.extended(
-            fx.VP8X_EXIF, self.image, fx.webp_chunk(b"EXIF", fx.photo_tiff(9))
-        )
+        data = self.extended(fx.VP8X_EXIF, self.image, fx.webp_chunk(b"EXIF", fx.photo_tiff(9)))
         self.assertEqual(refusal(data), UNREADABLE)
 
     def test_an_xmp_block_over_one_mebibyte_is_not_read_safely(self) -> None:
@@ -829,7 +822,9 @@ class WebpTests(StripCase):
         self.assertEqual(refusal(anim), ANIMATED)
 
     def test_damaged_files_are_refused(self) -> None:
-        extended = self.extended(fx.VP8X_EXIF, self.image, fx.webp_chunk(b"EXIF", fx.photo_tiff(None)))
+        extended = self.extended(
+            fx.VP8X_EXIF, self.image, fx.webp_chunk(b"EXIF", fx.photo_tiff(None))
+        )
         cases = {
             "cut in the middle": extended[: len(extended) // 2],
             "the riff size is larger than the file": extended[:-4],
@@ -922,7 +917,9 @@ class ReadExifTests(unittest.TestCase):
         )
         self.assertTrue(strip.read_exif(latitude_only).unreadable)
 
-    def test_a_photo_whose_gps_directory_has_no_position_is_cleaned_without_naming_gps(self) -> None:
+    def test_a_photo_whose_gps_directory_has_no_position_is_cleaned_without_naming_gps(
+        self,
+    ) -> None:
         version_only = fx.tiff_block(
             [fx.ascii_entry(0x010F, "Canon")],
             {0x8825: [(0x0000, 1, 4, b"\x02\x03\x00\x00")]},
@@ -1057,7 +1054,10 @@ class OrientationExifTests(unittest.TestCase):
             with self.subTest(value=value):
                 block = strip.orientation_exif(value)
                 self.assertEqual(len(block), 26)
-                self.assertEqual(block[:18] + block[19:], strip.orientation_exif(6)[:18] + strip.orientation_exif(6)[19:])
+                self.assertEqual(
+                    block[:18] + block[19:],
+                    strip.orientation_exif(6)[:18] + strip.orientation_exif(6)[19:],
+                )
                 self.assertEqual(block[18], value)
 
     def test_the_block_reads_back_as_the_same_orientation_and_no_other_field(self) -> None:
@@ -1192,7 +1192,9 @@ class CleanTargetsTests(TempDirCase):
 
     def test_names_that_differ_only_by_case_collide(self) -> None:
         self.assertEqual(
-            self.targets([self.dir / "x" / "a.jpg", self.dir / "y" / "A.jpg"], outdir=self.dir / "o"),
+            self.targets(
+                [self.dir / "x" / "a.jpg", self.dir / "y" / "A.jpg"], outdir=self.dir / "o"
+            ),
             [self.dir / "o" / "a_clean.jpg", self.dir / "o" / "A_clean-2.jpg"],
         )
 
@@ -1207,9 +1209,7 @@ class CleanTargetsTests(TempDirCase):
 
 
 def stripped(removed: tuple[str, ...], size: int) -> strip.Stripped:
-    return strip.Stripped(
-        kind="jpeg", data=b"x" * size, removed=removed, kept=(), changed=True
-    )
+    return strip.Stripped(kind="jpeg", data=b"x" * size, removed=removed, kept=(), changed=True)
 
 
 class RemovedTextTests(unittest.TestCase):
@@ -1456,9 +1456,7 @@ class StripFileTests(TempDirCase):
                 result = self.run_strip(source, target)
                 self.assertEqual(result.status, "cleaned")
                 self.assertEqual(target.read_bytes(), expected)
-        self.assertEqual(
-            self.listing(), ["a.png", "a.webp", "a_clean.png", "a_clean.webp"]
-        )
+        self.assertEqual(self.listing(), ["a.png", "a.webp", "a_clean.png", "a_clean.webp"])
 
 
 if __name__ == "__main__":

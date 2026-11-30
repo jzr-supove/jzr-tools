@@ -101,7 +101,8 @@ class HelpTests(unittest.TestCase):
         result = runner.invoke(app, ["pdf", "-h"])
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertRegex(
-            result.stdout, r"(?m)^  compress\s+Make PDF files smaller, mostly by shrinking their images\."
+            result.stdout,
+            r"(?m)^  compress\s+Make PDF files smaller, mostly by shrinking their images\.",
         )
 
     def test_the_help_describes_outputs_and_levels(self) -> None:
@@ -119,8 +120,21 @@ class HelpTests(unittest.TestCase):
 
     def test_the_command_lists_the_batch_options(self) -> None:
         text = self.help_text()
-        for option in ("--level", "--strip", "--output", "-o", "--outdir", "--dir", "-d",
-                       "--pattern", "-p", "--recursive", "-r", "--overwrite", "--dry-run"):
+        for option in (
+            "--level",
+            "--strip",
+            "--output",
+            "-o",
+            "--outdir",
+            "--dir",
+            "-d",
+            "--pattern",
+            "-p",
+            "--recursive",
+            "-r",
+            "--overwrite",
+            "--dry-run",
+        ):
             with self.subTest(option=option):
                 self.assertRegex(text, rf"(?<![\w-]){re.escape(option)}(?![\w-])")
 
@@ -186,7 +200,9 @@ class ResultTests(CliCase):
         self.assertEqual(result.stdout.splitlines()[0], f"a.pdf -> a_compressed.pdf ({change})")
         before = cf.images_in(photo())[0]
         after = self.image_of("a_compressed.pdf")
-        self.assertEqual((after.raw, after.width, after.height), (before.raw, before.width, before.height))
+        self.assertEqual(
+            (after.raw, after.width, after.height), (before.raw, before.width, before.height)
+        )
 
     def test_strong_makes_a_smaller_image_than_the_default(self) -> None:
         self.put("a.pdf", photo())
@@ -237,7 +253,10 @@ class FailureTests(CliCase):
         self.put("good2.pdf", photo())
         result = compress("good1.pdf", "bad.pdf", "good2.pdf")
         self.assertEqual(result.exit_code, 1, result.output)
-        self.assertEqual(self.names(), ["bad.pdf", "good1.pdf", "good1_compressed.pdf", "good2.pdf", "good2_compressed.pdf"])
+        self.assertEqual(
+            self.names(),
+            ["bad.pdf", "good1.pdf", "good1_compressed.pdf", "good2.pdf", "good2_compressed.pdf"],
+        )
         self.assertIn(f"fail bad.pdf: {DAMAGED}", result.stderr.splitlines())
         self.assertEqual(result.stdout.splitlines()[-1], "2 compressed, 1 failed")
 
@@ -295,13 +314,20 @@ class SourceTests(CliCase):
         self.assertEqual(self.names("scans"), ["x.pdf", "x_compressed.pdf"])
         self.assertNotIn("other_compressed.pdf", self.names())
         first = result.stdout.splitlines()[0]
-        self.assertTrue(first.startswith(f"{Path('scans') / 'x.pdf'} -> {Path('scans') / 'x_compressed.pdf'} ("), first)
+        self.assertTrue(
+            first.startswith(
+                f"{Path('scans') / 'x.pdf'} -> {Path('scans') / 'x_compressed.pdf'} ("
+            ),
+            first,
+        )
 
     def test_recursive_goes_into_subfolders(self) -> None:
         self.put("a.pdf", photo())
         self.put("sub/b.pdf", photo())
         self.assertEqual(compress("-r").exit_code, 0)
-        self.assertEqual(self.tree(), ["a.pdf", "a_compressed.pdf", "sub/b.pdf", "sub/b_compressed.pdf"])
+        self.assertEqual(
+            self.tree(), ["a.pdf", "a_compressed.pdf", "sub/b.pdf", "sub/b_compressed.pdf"]
+        )
 
     def test_a_scan_without_recursive_stays_in_the_folder(self) -> None:
         self.put("a.pdf", photo())
@@ -408,7 +434,9 @@ class OutputTests(CliCase):
         target = self.put("a_compressed.pdf", b"keep me")
         result = compress("a.pdf")
         self.assertEqual(result.exit_code, 0, result.output)
-        self.assertEqual(result.stderr.splitlines(), ["skip a.pdf: target exists (use --overwrite)"])
+        self.assertEqual(
+            result.stderr.splitlines(), ["skip a.pdf: target exists (use --overwrite)"]
+        )
         self.assertEqual(result.stdout.splitlines(), ["1 skipped"])
         self.assertEqual(target.read_bytes(), b"keep me")
 
@@ -463,7 +491,9 @@ class ArgumentTests(CliCase):
         for extra in (["--dir", "scans"], ["-r"]):
             with self.subTest(extra=extra):
                 result = compress("a.pdf", *extra)
-                self.assertUsageError(result, "--dir and --recursive only apply when no SOURCES are listed.")
+                self.assertUsageError(
+                    result, "--dir and --recursive only apply when no SOURCES are listed."
+                )
         self.assertEqual(self.names(), ["a.pdf", "scans"])
 
     def test_a_bad_pattern_is_a_usage_error(self) -> None:

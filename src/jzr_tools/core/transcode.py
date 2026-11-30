@@ -40,9 +40,7 @@ def convert_file(
     if _same_file(source, target):
         return ConversionResult(source, target, (), "skipped", "source is the target")
     if target.exists() and not overwrite:
-        return ConversionResult(
-            source, target, (), "skipped", "target exists (use --overwrite)"
-        )
+        return ConversionResult(source, target, (), "skipped", "target exists (use --overwrite)")
 
     try:
         info = ffmpeg.probe(source, tools.ffprobe)

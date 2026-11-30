@@ -107,7 +107,9 @@ class UuidTests(GenerateCliCase):
         self.assert_exit(result, 0)
         lines = self.out_lines(result)
         self.assertEqual(len(lines), 1, self.describe(result))
-        self.assertRegex(lines[0], r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+        self.assertRegex(
+            lines[0], r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        )
         parsed = uuid.UUID(lines[0])
         self.assertEqual(parsed.version, 4)
         self.assertEqual(parsed.variant, uuid.RFC_4122)
@@ -229,7 +231,12 @@ class PasswordTests(GenerateCliCase):
             self.assertEqual(len(value), 20)
             chars = set(value)
             self.assertLessEqual(chars, UPPER | LOWER | DIGITS | SYMBOLS, value)
-            for name, group in (("upper", UPPER), ("lower", LOWER), ("digits", DIGITS), ("symbols", SYMBOLS)):
+            for name, group in (
+                ("upper", UPPER),
+                ("lower", LOWER),
+                ("digits", DIGITS),
+                ("symbols", SYMBOLS),
+            ):
                 self.assertTrue(chars & group, f"no {name} character in {value}")
 
     def test_length_option(self) -> None:
@@ -321,8 +328,15 @@ class PasswordTests(GenerateCliCase):
 
     def test_words_cannot_be_combined_with_length_or_character_options(self) -> None:
         message = "--words makes a passphrase; --length and the character options do not apply."
-        for extra in (["-l", "20"], ["--length", "10"], ["--no-upper"], ["--no-lower"],
-                      ["--no-digits"], ["--no-symbols"], ["--no-similar"]):
+        for extra in (
+            ["-l", "20"],
+            ["--length", "10"],
+            ["--no-upper"],
+            ["--no-lower"],
+            ["--no-digits"],
+            ["--no-symbols"],
+            ["--no-similar"],
+        ):
             with self.subTest(extra=extra):
                 self.assert_usage_error(["-w", "6", *extra], message)
 
@@ -373,9 +387,7 @@ class PasswordTests(GenerateCliCase):
             result = self.run_cli("password", "-c", "--no-symbols")
         self.assert_exit(result, 0)
         self.assertEqual(result.stdout, "")
-        self.assertEqual(
-            result.stderr.strip(), "Copied a 20-character password (about 119 bits)."
-        )
+        self.assertEqual(result.stderr.strip(), "Copied a 20-character password (about 119 bits).")
         copy.assert_called_once()
         copied = copy.call_args.args[0]
         self.assertEqual(len(copied), 20)
@@ -386,13 +398,13 @@ class PasswordTests(GenerateCliCase):
         with self.clipboard():
             result = self.run_cli("password", "--copy")
         self.assert_exit(result, 0)
-        self.assertEqual(
-            result.stderr.strip(), "Copied a 20-character password (about 129 bits)."
-        )
+        self.assertEqual(result.stderr.strip(), "Copied a 20-character password (about 129 bits).")
 
     def test_copy_message_uses_the_chosen_length(self) -> None:
         with self.clipboard() as copy:
-            result = self.run_cli("password", "-c", "-l", "10", "--no-upper", "--no-lower", "--no-symbols")
+            result = self.run_cli(
+                "password", "-c", "-l", "10", "--no-upper", "--no-lower", "--no-symbols"
+            )
         self.assert_exit(result, 0)
         self.assertEqual(result.stderr.strip(), "Copied a 10-character password (about 33 bits).")
         self.assertRegex(copy.call_args.args[0], r"^[0-9]{10}$")
@@ -415,9 +427,7 @@ class PasswordTests(GenerateCliCase):
             result = self.run_cli("password", "-c", "-w", "6")
         self.assert_exit(result, 0)
         self.assertEqual(result.stdout, "")
-        self.assertEqual(
-            result.stderr.strip(), "Copied a 6-word passphrase (about 78 bits)."
-        )
+        self.assertEqual(result.stderr.strip(), "Copied a 6-word passphrase (about 78 bits).")
         self.assertTrue(split_into_words(copy.call_args.args[0], 6, "-"))
 
     def test_copy_several_passphrases(self) -> None:
@@ -587,7 +597,9 @@ class RandomItemsTests(GenerateCliCase):
 
     def test_shuffle_changes_the_order_at_least_sometimes(self) -> None:
         items = [str(i) for i in range(20)]
-        orders = {tuple(self.out_lines(self.run_cli("random", "shuffle", *items))) for _ in range(4)}
+        orders = {
+            tuple(self.out_lines(self.run_cli("random", "shuffle", *items))) for _ in range(4)
+        }
         self.assertGreater(len(orders), 1)
 
     def test_shuffle_reads_stdin_drops_blank_lines_and_keeps_duplicates(self) -> None:

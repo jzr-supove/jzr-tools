@@ -32,8 +32,12 @@ _TOKEN = re.compile(
     rb"|<<|>>"
     rb"|<[^>]*>?"  # hex string
     rb"|[\[\]{})>]"
-    rb"|/" + _REGULAR + rb"*"  # name
-    + rb"|" + _REGULAR + rb"+",  # number or operator
+    rb"|/"
+    + _REGULAR
+    + rb"*"  # name
+    + rb"|"
+    + _REGULAR
+    + rb"+",  # number or operator
     re.S,
 )
 _NUMBER = re.compile(rb"[+-]?(?:\d+\.?\d*|\.\d+)\Z")

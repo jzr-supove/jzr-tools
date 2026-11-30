@@ -76,7 +76,13 @@ def run(
         tokens = {"input": k, "cache_write": 2 * k, "cache_read": 4 * k, "output": k}
         per_model = {uf.MODEL: (tokens, SIMPLE)}
     return uf.usage_record(
-        per_model, task=task, arm=arm, round=round, passed=passed, isolation_ok=isolation_ok, cost=cost
+        per_model,
+        task=task,
+        arm=arm,
+        round=round,
+        passed=passed,
+        isolation_ok=isolation_ok,
+        cost=cost,
     )
 
 
@@ -101,7 +107,9 @@ class RangeTest(unittest.TestCase):
                 run("gif", "baseline", 0.05, round=3),
                 run("gif", "baseline", 0.0001, round=4, passed=False),  # failed: left out
                 run("gif", "baseline", 9.0, round=5, passed=False),
-                run("gif", "baseline", 0.0002, round=6, isolation_ok=False),  # not isolated: left out
+                run(
+                    "gif", "baseline", 0.0002, round=6, isolation_ok=False
+                ),  # not isolated: left out
                 run("gif", "baseline", 8.0, round=7, isolation_ok=False),
                 run("gif", "baseline", None, round=8),  # no cost: skipped
             ]
@@ -153,7 +161,9 @@ class MinusHelloTest(unittest.TestCase):
             ]
         )
         self.assertAlmostEqual(row_of(rows, "gif", "baseline")["cost_minus_hello_usd"], 3.0)
-        self.assertAlmostEqual(row_of(rows, "gif", "skill")["cost_minus_hello_usd"], 1.5)  # 3.0 - 1.5, not 3.0 - 1.0
+        self.assertAlmostEqual(
+            row_of(rows, "gif", "skill")["cost_minus_hello_usd"], 1.5
+        )  # 3.0 - 1.5, not 3.0 - 1.0
 
     def test_uses_passed_medians_on_both_sides(self) -> None:
         rows = summarize(
@@ -302,7 +312,9 @@ class SplitMediansTest(unittest.TestCase):
                 run("gif", "baseline", 1.0, k=1, round=1),
                 run("gif", "baseline", 1.0, k=3, round=2),  # medians over k=1,3 -> k=2
                 run("gif", "baseline", 1.0, k=1000, round=3, passed=False),  # failed: left out
-                run("gif", "baseline", 1.0, k=500, round=4, isolation_ok=False),  # not isolated: left out
+                run(
+                    "gif", "baseline", 1.0, k=500, round=4, isolation_ok=False
+                ),  # not isolated: left out
             ],
             prices=SIMPLE_PRICES,
         )
@@ -317,7 +329,9 @@ class SplitMediansTest(unittest.TestCase):
         doubled = {uf.MODEL: {kind: 2 * price for kind, price in uf.PRICES_1H.items()}}
         explicit = row_of(summarize(records, prices=doubled), "gif", "baseline")
         fitted = row_of(summarize(records), "gif", "baseline")
-        self.assertAlmostEqual(explicit["median_output_usd"], 2 * fitted["median_output_usd"], places=9)
+        self.assertAlmostEqual(
+            explicit["median_output_usd"], 2 * fitted["median_output_usd"], places=9
+        )
 
     def test_prices_fitted_from_the_records_when_none_are_given(self) -> None:
         records = uf.fit_records(task="gif", arm="baseline")
@@ -344,7 +358,9 @@ class SplitMediansTest(unittest.TestCase):
     def test_the_fit_also_uses_failed_and_non_isolated_runs(self) -> None:
         records = uf.fit_records(task="gif", arm="baseline", rows=uf.ROWS_4[:2])
         records += uf.fit_records(task="gif", arm="baseline", rows=uf.ROWS_4[2:3], passed=False)
-        records += uf.fit_records(task="gif", arm="baseline", rows=uf.ROWS_4[3:4], isolation_ok=False)
+        records += uf.fit_records(
+            task="gif", arm="baseline", rows=uf.ROWS_4[3:4], isolation_ok=False
+        )
         row = row_of(summarize(records), "gif", "baseline")
         # only the two passed isolated runs are medianed, but the four runs together gave the prices
         p = uf.PRICES_1H
@@ -402,7 +418,9 @@ class SplitMediansTest(unittest.TestCase):
                 self.assertEqual(plain[key], priced[key], key)
 
 
-def three_by_three(overrides: dict[tuple[str, str], list[dict[str, Any]]] | None = None) -> list[dict[str, Any]]:
+def three_by_three(
+    overrides: dict[tuple[str, str], list[dict[str, Any]]] | None = None,
+) -> list[dict[str, Any]]:
     """hello, gif, xlsx in baseline, skill and mcp. Costs and usage sizes `k` as in the comments.
 
     cost:  hello b 1.0  s 1.5  m 2.0     gif b 4.0 s 3.0 m 5.0      xlsx b 6.0 s 4.0 m 8.0
@@ -449,7 +467,8 @@ class OverallTest(unittest.TestCase):
 
     def test_an_old_split_arm_is_a_row_after_the_known_arms(self) -> None:
         records = [
-            run("gif", arm, cost) for arm, cost in (("split", 6.0), ("mcp", 5.0), ("skill", 3.0), ("baseline", 4.0))
+            run("gif", arm, cost)
+            for arm, cost in (("split", 6.0), ("mcp", 5.0), ("skill", 3.0), ("baseline", 4.0))
         ]
         result = overall(summarize(records, prices=SIMPLE_PRICES))
         self.assertEqual([r["arm"] for r in result], ["baseline", "skill", "mcp", "split"])
@@ -504,7 +523,9 @@ class OverallTest(unittest.TestCase):
             self.assertNotIn("hello", row["tasks"])
 
     def test_a_task_is_dropped_for_all_arms_when_one_arm_has_no_passed_run(self) -> None:
-        records = three_by_three({("xlsx", "skill"): [run("xlsx", "skill", 4.0, k=20, passed=False)]})
+        records = three_by_three(
+            {("xlsx", "skill"): [run("xlsx", "skill", 4.0, k=20, passed=False)]}
+        )
         records += [
             run("pdf", "baseline", 1.0, k=1),
             run("pdf", "mcp", 1.0, k=1),
@@ -517,7 +538,9 @@ class OverallTest(unittest.TestCase):
         self.assertAlmostEqual(result["mcp"]["cost_vs_baseline"], 1.25)
 
     def test_a_task_whose_only_passed_runs_were_not_isolated_is_dropped(self) -> None:
-        records = three_by_three({("gif", "mcp"): [run("gif", "mcp", 5.0, k=3, isolation_ok=False)]})
+        records = three_by_three(
+            {("gif", "mcp"): [run("gif", "mcp", 5.0, k=3, isolation_ok=False)]}
+        )
         result = self.overall_by_arm(records)
         for row in result.values():
             self.assertEqual(row["tasks"], ["xlsx"])
@@ -562,7 +585,9 @@ class OverallTest(unittest.TestCase):
             self.assertIsNotNone(row["cost_usd"])
 
     def test_unused_session_is_none_without_a_baseline_hello(self) -> None:
-        records = [r for r in three_by_three() if not (r["task"] == "hello" and r["arm"] == "baseline")]
+        records = [
+            r for r in three_by_three() if not (r["task"] == "hello" and r["arm"] == "baseline")
+        ]
         result = self.overall_by_arm(records)
         self.assertIsNone(result["skill"]["unused_session_usd"])
 
@@ -617,7 +642,9 @@ class RenderTablesTest(unittest.TestCase):
         self.lines = self.text.splitlines()
 
     def heading(self, task: str) -> int:
-        return next(i for i, ln in enumerate(self.lines) if re.match(rf"^#+\s+{re.escape(task)}\b", ln))
+        return next(
+            i for i, ln in enumerate(self.lines) if re.match(rf"^#+\s+{re.escape(task)}\b", ln)
+        )
 
     def table(self, task: str) -> list[list[str]]:
         """The cells of the first table after the task's heading, header row first, separator row dropped."""
@@ -658,7 +685,9 @@ class RenderTablesTest(unittest.TestCase):
     def test_minus_hello_cells(self) -> None:
         self.assertEqual(self.cell("gif", "baseline", "minus hello"), "$0.0400")  # 0.05 - 0.01
         self.assertEqual(self.cell("gif", "baseline", "minus hello vs baseline"), "1.00x")
-        self.assertEqual(self.cell("gif", "skill", "minus hello vs baseline"), "1.13x")  # 0.04525 / 0.04
+        self.assertEqual(
+            self.cell("gif", "skill", "minus hello vs baseline"), "1.13x"
+        )  # 0.04525 / 0.04
         self.assertEqual(self.cell("gif", "mcp", "minus hello"), NDASH)
         self.assertEqual(self.cell("gif", "mcp", "minus hello vs baseline"), NDASH)
 
@@ -694,8 +723,13 @@ class RenderAllTasksTest(unittest.TestCase):
 
     def section(self) -> list[str]:
         """Lines from the all-tasks heading to the next heading."""
-        start = next(i for i, ln in enumerate(self.lines) if ln.startswith("#") and "All tasks" in ln)
-        end = next((i for i in range(start + 1, len(self.lines)) if self.lines[i].startswith("#")), len(self.lines))
+        start = next(
+            i for i, ln in enumerate(self.lines) if ln.startswith("#") and "All tasks" in ln
+        )
+        end = next(
+            (i for i in range(start + 1, len(self.lines)) if self.lines[i].startswith("#")),
+            len(self.lines),
+        )
         return self.lines[start:end]
 
     def arm_cells(self, arm: str) -> list[str]:
@@ -706,7 +740,9 @@ class RenderAllTasksTest(unittest.TestCase):
         raise AssertionError(f"no row for {arm} in the All tasks section")
 
     def test_the_section_comes_before_every_per_task_table(self) -> None:
-        start = next(i for i, ln in enumerate(self.lines) if ln.startswith("#") and "All tasks" in ln)
+        start = next(
+            i for i, ln in enumerate(self.lines) if ln.startswith("#") and "All tasks" in ln
+        )
         for task in ("hello", "gif", "xlsx"):
             heading = next(i for i, ln in enumerate(self.lines) if re.match(rf"^#+\s+{task}\b", ln))
             self.assertLess(start, heading, task)
@@ -724,12 +760,29 @@ class RenderAllTasksTest(unittest.TestCase):
 
     def test_values_of_the_skill_row(self) -> None:
         cells = self.arm_cells("skill")
-        for expected in ("$7.0000", "0.70x", "$4.0000", "0.50x", "$110.0000", "$44.0000", "$88.0000", "$0.5000"):
+        for expected in (
+            "$7.0000",
+            "0.70x",
+            "$4.0000",
+            "0.50x",
+            "$110.0000",
+            "$44.0000",
+            "$88.0000",
+            "$0.5000",
+        ):
             self.assertIn(expected, cells)
 
     def test_values_of_the_baseline_row(self) -> None:
         cells = self.arm_cells("baseline")
-        for expected in ("$10.0000", "1.00x", "$8.0000", "$55.0000", "$22.0000", "$44.0000", "$0.0000"):
+        for expected in (
+            "$10.0000",
+            "1.00x",
+            "$8.0000",
+            "$55.0000",
+            "$22.0000",
+            "$44.0000",
+            "$0.0000",
+        ):
             self.assertIn(expected, cells)
 
     def test_unknown_sums_are_dashes(self) -> None:
@@ -757,7 +810,12 @@ class RenderAllTasksTest(unittest.TestCase):
 
 class RenderPricesAndMetaTest(unittest.TestCase):
     PRICES = {
-        uf.MODEL: {"input": 3.25e-6, "cache_write": 3.75e-6, "cache_read": 0.35e-6, "output": 15.5e-6},
+        uf.MODEL: {
+            "input": 3.25e-6,
+            "cache_write": 3.75e-6,
+            "cache_read": 0.35e-6,
+            "output": 15.5e-6,
+        },
     }
 
     def setUp(self) -> None:
@@ -780,7 +838,12 @@ class RenderPricesAndMetaTest(unittest.TestCase):
 
     def test_every_fitted_kind_and_model_is_listed(self) -> None:
         prices = {
-            uf.MODEL: {"input": 2e-6, "cache_write_1h": 4.5e-6, "cache_read": 0.15e-6, "output": 10.5e-6},
+            uf.MODEL: {
+                "input": 2e-6,
+                "cache_write_1h": 4.5e-6,
+                "cache_read": 0.15e-6,
+                "output": 10.5e-6,
+            },
             uf.OTHER_MODEL: {
                 "input": 1.1e-6,
                 "cache_write_5m": 1.4e-6,
@@ -831,7 +894,9 @@ class RenderPricesAndMetaTest(unittest.TestCase):
         shown = {}
         for value in (True, False):
             text = render_markdown(self.rows, {"private_tmp": value})
-            lines = [ln for ln in text.splitlines() if re.search(r"private[ _]tmp", ln, re.IGNORECASE)]
+            lines = [
+                ln for ln in text.splitlines() if re.search(r"private[ _]tmp", ln, re.IGNORECASE)
+            ]
             self.assertEqual(len(lines), 1, text)
             shown[value] = lines[0].lower()
         self.assertIn("true", shown[True])
@@ -844,7 +909,9 @@ class RenderPricesAndMetaTest(unittest.TestCase):
         self.assertNotRegex(text, r"(?i)private[ _]tmp")
 
     def test_old_meta_keys_are_still_shown(self) -> None:
-        text = render_markdown(self.rows, {"model": "sonnet", "seed": 7, "rounds": 3, "private_tmp": True})
+        text = render_markdown(
+            self.rows, {"model": "sonnet", "seed": 7, "rounds": 3, "private_tmp": True}
+        )
         self.assertIn("model: sonnet", text)
         self.assertIn("seed: 7", text)
         self.assertIn("rounds: 3", text)
