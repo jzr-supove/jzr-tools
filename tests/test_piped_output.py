@@ -62,22 +62,52 @@ MACHINE_SCRUB = {
 
 runner = CliRunner()
 
-# The expected text holds encoded sizes and command-line quoting that depend on
-# the system, Pillow and ffmpeg it was recorded with. Elsewhere these tests
-# would only report that the toolchain differs, so they skip instead.
-RECORDED_ON = {"system": "Windows", "pillow": "13.0.0"}
+# The expected text holds encoded sizes that depend on the Pillow and ffmpeg it
+# was recorded with. With another version these tests would only report that
+# the toolchain differs, so they skip instead. Paths and command-line quoting
+# are written the same way on every system (see Piped.normalise).
+RECORDED_PILLOW = "13.0.0"
 RECORDED_FFMPEG = "7.1.1"
+
+# The first word of a printed command line that runs one of these programs.
+_PROGRAM = re.compile(r"(?i)(?:^|[/\\])(ffmpeg|ffprobe|python)[^/\\]*$")
+_PLACEHOLDER = {"ffmpeg": "<FFMPEG>", "ffprobe": "<FFMPEG>", "python": "<PYTHON>"}
 
 
 def _toolchain_difference() -> str | None:
-    import platform
-
     import PIL
 
-    found = {"system": platform.system(), "pillow": PIL.__version__}
-    if found != RECORDED_ON:
-        return f"expected output was recorded on {RECORDED_ON}, this is {found}"
+    if PIL.__version__ != RECORDED_PILLOW:
+        return (
+            f"expected output was recorded with Pillow {RECORDED_PILLOW}, this is {PIL.__version__}"
+        )
     return None
+
+
+def _requote_command_lines(text: str) -> str:
+    """Write a printed command line (``shlex.join``) the same on every system.
+
+    Its program becomes <FFMPEG> or <PYTHON>, and the words are quoted again
+    once the paths in them are placeholders: a Windows path is quoted for its
+    backslashes, the same path on Linux is not.
+    """
+    import shlex
+
+    lines = []
+    for line in text.split("\n"):
+        try:
+            words = shlex.split(line)
+        except ValueError:
+            words = []
+        program = _PROGRAM.search(words[0]) if len(words) > 1 else None
+        if (
+            program
+            and ("/" in words[0] or "\\" in words[0])
+            and any(word.startswith("-") for word in words[1:])
+        ):
+            line = shlex.join([_PLACEHOLDER[program.group(1).lower()], *words[1:]])
+        lines.append(line)
+    return "\n".join(lines)
 
 
 def setUpModule() -> None:  # noqa: N802
@@ -143,7 +173,8 @@ class Piped(unittest.TestCase):
         for spelling in sorted(spellings, key=len, reverse=True):
             text = text.replace(spelling, "<TMP>")
         # Paths are pinned with forward slashes, so the pins hold on every system.
-        text = re.sub(r"(?<=[\w.>-])\\(?=[\w.<-])", "/", text)
+        text = re.sub(r"(?<=[\w.>-])\\(?=[\w.<%-])", "/", text)
+        text = _requote_command_lines(text)
         return text.replace(__version__, "<VERSION>")
 
     def pin(

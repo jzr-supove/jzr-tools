@@ -192,7 +192,7 @@
  "download dry run": {
   "code": 0,
   "stderr": "",
-  "stdout": "'<PYTHON>' '<TMP>/bin/yt-dlp.py' --encoding utf-8 --newline --progress --no-colors --no-abort-on-error --no-playlist --js-runtimes deno --js-runtimes node --js-runtimes bun --js-runtimes quickjs --ffmpeg-location '<TMP>/bin' -t mp4 --embed-metadata --embed-chapters --embed-thumbnail --progress-template 'download:[jzr-progress] %(progress.status)s %(progress.downloaded_bytes)s %(progress.total_bytes)s %(progress.total_bytes_estimate)s %(progress.speed)s %(progress.eta)s' --print 'after_move:[jzr-file] %(filepath)s' -o 'out\\%(playlist_title&{}/|)s%(playlist_index&{} - |)s%(title)s [%(id)s].%(ext)s' -- 'https://example.test/watch?v=def456'\n"
+  "stdout": "'<PYTHON>' '<TMP>/bin/yt-dlp.py' --encoding utf-8 --newline --progress --no-colors --no-abort-on-error --no-playlist --js-runtimes deno --js-runtimes node --js-runtimes bun --js-runtimes quickjs --ffmpeg-location '<TMP>/bin' -t mp4 --embed-metadata --embed-chapters --embed-thumbnail --progress-template 'download:[jzr-progress] %(progress.status)s %(progress.downloaded_bytes)s %(progress.total_bytes)s %(progress.total_bytes_estimate)s %(progress.speed)s %(progress.eta)s' --print 'after_move:[jzr-file] %(filepath)s' -o 'out/%(playlist_title&{}/|)s%(playlist_index&{} - |)s%(title)s [%(id)s].%(ext)s' -- 'https://example.test/watch?v=def456'\n"
  },
  "download mixed": {
   "code": 1,
