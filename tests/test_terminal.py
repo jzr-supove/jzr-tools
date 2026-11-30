@@ -317,6 +317,54 @@ class PathTests(WorkingFolderCase):
         self.assertEqual(shown().path(self.base), str(self.base))
 
 
+class AddressTests(unittest.TestCase):
+    """An address in a result line is shown as its site and the id of what it names."""
+
+    def test_site_and_id_of_common_addresses(self) -> None:
+        cases = {
+            "https://youtube.com/shorts/d541xmiTkV0?si=p1pkzEi28LoTRoJe": "youtube d541xmiTkV0",
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42s": "youtube dQw4w9WgXcQ",
+            "https://youtu.be/dQw4w9WgXcQ?si=x": "youtube dQw4w9WgXcQ",
+            "https://m.youtube.com/watch?v=abc": "youtube abc",
+            "https://www.youtube.com/playlist?list=PLx0sYbCqOb8T": "youtube PLx0sYbCqOb8T",
+            "https://www.tiktok.com/@someone/video/7300000000000000000": (
+                "tiktok 7300000000000000000"
+            ),
+            "https://www.instagram.com/reel/C1a2B3c4D5e/": "instagram C1a2B3c4D5e",
+            "https://x.com/someone/status/1790000000000000000": "x 1790000000000000000",
+            "https://vimeo.com/76979871": "vimeo 76979871",
+            "https://www.bbc.co.uk/news/av/world-12345": "bbc world-12345",
+            "https://example.test/watch?v=abc123": "example abc123",
+        }
+        for address, expected in cases.items():
+            with self.subTest(address):
+                self.assertEqual(shown().path(address), expected)
+
+    def test_an_address_without_an_id_shows_its_host(self) -> None:
+        self.assertEqual(shown().path("https://www.example.com/"), "example.com")
+        self.assertEqual(shown().path("https://example.com"), "example.com")
+
+    def test_a_long_id_is_cut(self) -> None:
+        address = "https://example.com/news/" + "a-very-long-article-slug-" * 4
+        text = shown().path(address)
+
+        self.assertTrue(text.startswith("example a-very-long"))
+        self.assertTrue(text.endswith(UNICODE.cut))
+        self.assertLessEqual(display_width(text), len("example ") + 24)
+        self.assertTrue(shown(ascii=True).path(address).endswith(ASCII.cut))
+
+    def test_the_site_is_dimmed_with_colour(self) -> None:
+        text = shown(color=True).path("https://youtu.be/abc")
+
+        self.assertIn("\x1b[", text)
+        self.assertEqual(ANSI.sub("", text), "youtube abc")
+
+    def test_what_is_not_a_web_address_stays_as_given(self) -> None:
+        for given in ("ytsearch:cat videos", "ftp://host/file", "https://", "file:///tmp/a.mp4"):
+            with self.subTest(given):
+                self.assertEqual(shown().path(given), given)
+
+
 class FitTests(unittest.TestCase):
     def test_a_line_that_fits_is_unchanged(self) -> None:
         self.assertEqual(shown(width=20).fit("x" * 20), "x" * 20)

@@ -37,6 +37,52 @@ _MARK_STYLE: dict[str, dict[str, object]] = {
 _SYMBOLS = "".join(astuple(UNICODE)) + "".join(MARKS.values()) + ARROW + SEPARATOR
 
 
+# Columns the id of a web address may take in a result line before it is cut.
+ADDRESS_ID_WIDTH = 24
+# Hosts whose name is not the site people know.
+_SITE_NAMES = {"youtu.be": "youtube"}
+# Second-level labels under a country code (bbc.co.uk): the site is one label further left.
+_SECOND_LEVEL = frozenset({"co", "com", "org", "net", "ac", "gov", "edu"})
+# Query parameters that name the video or list itself.
+_ID_PARAMETERS = ("v", "list")
+
+
+def address_label(address: str) -> tuple[str, str] | None:
+    """The site and id of a web address, or None when it is not one.
+
+    ``https://youtube.com/shorts/ID?si=...`` gives ``("youtube", "ID")``; an
+    address with no path gives its host and an empty id.
+    """
+    from urllib.parse import parse_qs, urlsplit
+
+    try:
+        parts = urlsplit(address)
+        host = (parts.hostname or "").lower()
+    except ValueError:
+        return None
+    if parts.scheme not in ("http", "https") or not host:
+        return None
+    for prefix in ("www.", "m."):
+        host = host.removeprefix(prefix)
+    query = parse_qs(parts.query)
+    ident = next((query[name][0] for name in _ID_PARAMETERS if query.get(name)), "")
+    if not ident:
+        segments = [segment for segment in parts.path.split("/") if segment]
+        ident = segments[-1] if segments else ""
+    if not ident:
+        return host, ""
+    labels = host.split(".")
+    if host in _SITE_NAMES:
+        site = _SITE_NAMES[host]
+    elif len(labels) >= 3 and labels[-2] in _SECOND_LEVEL and len(labels[-1]) == 2:
+        site = labels[-3]
+    elif len(labels) >= 2:
+        site = labels[-2]
+    else:
+        site = host
+    return site, ident
+
+
 def _is_set(name: str) -> bool:
     value = os.environ.get(name, "")
     return value not in ("", "0")
@@ -117,10 +163,19 @@ class Terminal:
     def path(self, path: str | os.PathLike[str]) -> str:
         """``path`` relative to the current folder when it is inside it.
 
-        Addresses (``https://...``) are not paths and stay as they are.
+        A web address is shown as its site and the id of what it names
+        (``youtube d541xmiTkV0``): the whole address is already on screen in
+        the command. Other addresses stay as they are.
         """
         if "://" in str(path):
-            return str(path)
+            short = address_label(str(path))
+            if short is None:
+                return str(path)
+            site, ident = short
+            if not ident:
+                return site
+            glyphs = ASCII if self.ascii else UNICODE
+            return f"{self._dim(site)} {cut(ident, ADDRESS_ID_WIDTH, glyphs.cut)}"
         given = Path(path)
         if not given.is_absolute():
             return str(given)

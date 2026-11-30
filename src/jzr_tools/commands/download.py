@@ -18,6 +18,7 @@ import click
 from jzr_tools.commands._trim import _time
 from jzr_tools.terminal import (
     ProgressRow,
+    address_label,
     echo_done,
     echo_fail,
     echo_note,
@@ -253,6 +254,11 @@ def _update(tool: YtDlp, version: str, *, force: bool) -> tuple[YtDlp, str]:
 
 class _DownloadProgress(ProgressRow):
     """One updating line on stderr while yt-dlp downloads, on a terminal only."""
+
+    def __init__(self, url: str) -> None:
+        # The address is on screen in the command already: name it by its site and id.
+        short = address_label(url)
+        super().__init__(" ".join(part for part in short if part) if short else url)
 
     def __call__(self, event: ProgressEvent) -> None:
         from jzr_tools.core.media import format_size, format_time

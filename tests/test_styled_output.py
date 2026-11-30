@@ -410,15 +410,26 @@ class DownloadStyledTests(Styled):
         urlopen.start()
         self.addCleanup(urlopen.stop)
 
-    def test_download_line_keeps_the_address_whole(self) -> None:
+    def test_download_line_shows_the_site_and_id_not_the_address(self) -> None:
         args = ["download", self.URL, "--outdir", "out"]
         piped = self.piped_in_copy(args, env=self.tool_env)
-        _, _, detail = re.match(r"^(\S+) -> (.+?) \((.*)\)$", piped.stdout.splitlines()[0]).groups()
+        source, _, detail = re.match(
+            r"^(\S+) -> (.+?) \((.*)\)$", piped.stdout.splitlines()[0]
+        ).groups()
+        # Piped, the whole address stays, for scripts.
+        self.assertEqual(source, self.URL)
         target = str(Path("out") / "Clip abc123 [abc123].mp4")
         result = self.styled(args, env=self.tool_env)
-        # The address is not a file path: it must not get backslashes or lose its scheme.
-        line = f"{T.mark('ok')} {self.URL} → {target}  {detail}"
+        # On a terminal the address is already on screen in the command: only its site and id.
+        line = f"{T.mark('ok')} example abc123 → {target}  {detail}"
         self.expect(result, line + "\n" + T.summary({"downloaded": 1}) + "\n")
+
+    def test_progress_row_names_the_site_and_id(self) -> None:
+        from jzr_tools.commands.download import _DownloadProgress
+
+        row = _DownloadProgress("https://youtube.com/shorts/d541xmiTkV0?si=p1pkzEi28LoTRoJe")
+        self.assertEqual(row.label, "youtube d541xmiTkV0")
+        self.assertEqual(_DownloadProgress("ytsearch:cats").label, "ytsearch:cats")
 
     def test_ytdlp_status_card(self) -> None:
         rows = colon_rows(self.piped(["ytdlp", "status"], env=self.tool_env).stdout)
