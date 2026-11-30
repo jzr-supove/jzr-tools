@@ -21,11 +21,10 @@ import subprocess
 # Shared with the media commands; still importable from here.
 from jzr_tools.core.batch import (
     ConversionResult,
-    _path_key,
-    find_sources,
+    find_sources as find_sources,
     normalize_extension,
-    plan_targets,
-    target_for,
+    plan_targets as plan_targets,
+    target_for as target_for,
 )
 
 SUPPORTED_EXTENSIONS = frozenset(

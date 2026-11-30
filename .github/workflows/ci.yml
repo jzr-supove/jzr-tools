@@ -20,6 +20,29 @@ defaults:
     shell: bash
 
 jobs:
+  lint:
+    name: lint and format
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # The version the repo was formatted with: a newer ruff may format some
+      # code differently. Raise it together with a `ruff format .` commit.
+      RUFF: ruff@0.9.5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          enable-cache: false
+
+      - name: Check formatting
+        run: uvx "$RUFF" format --check --diff .
+
+      - name: Lint
+        run: uvx "$RUFF" check --output-format github .
+
   test:
     name: test (${{ matrix.os }}, Python ${{ matrix.python }})
     runs-on: ${{ matrix.os }}

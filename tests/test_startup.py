@@ -5,7 +5,6 @@ from __future__ import annotations
 import importlib
 import json
 import os
-import pkgutil
 import re
 import shutil
 import subprocess
@@ -143,7 +142,7 @@ class NoTyperTests(unittest.TestCase):
             check=False,
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        line = next(l for l in proc.stdout.splitlines() if l.startswith("@@MODULES@@"))
+        line = next(ln for ln in proc.stdout.splitlines() if ln.startswith("@@MODULES@@"))
         modules = set(line[len("@@MODULES@@") :].split(","))
         for banned in ("typer", "rich"):
             offenders = sorted(m for m in modules if m == banned or m.startswith(banned + "."))
@@ -624,7 +623,7 @@ class AudioTagsStartupTests(_ObservedTestCase):
             check=False,
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        line = next(l for l in proc.stdout.splitlines() if l.startswith("@@LOADED@@"))
+        line = next(ln for ln in proc.stdout.splitlines() if ln.startswith("@@LOADED@@"))
         self.assertEqual(line, "@@LOADED@@")
 
     def test_reading_the_tags_of_a_real_file_loads_mutagen(self) -> None:
@@ -697,7 +696,7 @@ class TrimStartupTests(_ObservedTestCase):
             check=False,
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        line = next(l for l in proc.stdout.splitlines() if l.startswith("@@LOADED@@"))
+        line = next(ln for ln in proc.stdout.splitlines() if ln.startswith("@@LOADED@@"))
         self.assertEqual(line, "@@LOADED@@")
 
 

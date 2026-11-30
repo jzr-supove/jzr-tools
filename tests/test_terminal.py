@@ -798,7 +798,7 @@ class ImportCostTests(unittest.TestCase):
         )
 
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        line = next(l for l in done.stdout.splitlines() if l.startswith("@@LOADED@@"))
+        line = next(ln for ln in done.stdout.splitlines() if ln.startswith("@@LOADED@@"))
         self.assertEqual(line[len("@@LOADED@@") :], "")
 
 

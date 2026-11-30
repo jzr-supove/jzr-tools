@@ -493,7 +493,7 @@ class CommandTests(TrimCase):
         (clip,) = self.touch("clip.mp4")
         result = self.invoke(clip, "--start", "0:02", "--end", "0:05", "--dry-run")
         self.assertEqual(result.exit_code, 0, describe(result))
-        (line,) = [l for l in result.stdout.splitlines() if " -i " in l]
+        (line,) = [ln for ln in result.stdout.splitlines() if " -i " in ln]
         words = shlex.split(line)
         self.assertEqual(words[0], self.ffmpeg)
         self.assertEqual(words[words.index("-i") + 1], str(clip))
@@ -555,7 +555,7 @@ class FastTests(TrimCase):
         (clip,) = self.touch("clip.mp4")
         result = self.invoke_fast(clip, 4.0, "--start", "5", "--end", "8")
         self.assertEqual(result.exit_code, 0, describe(result))
-        (line,) = [l for l in result.stdout.splitlines() if l.startswith(str(clip))]
+        (line,) = [ln for ln in result.stdout.splitlines() if ln.startswith(str(clip))]
         self.assertTrue(
             line.startswith(f"{clip} -> {self.dir / 'clip_trim.mp4'} (video copied, audio copied")
         )
@@ -602,7 +602,7 @@ class FastTests(TrimCase):
         (clip,) = self.touch("clip.mp4")
         result = self.invoke_fast(clip, 4.0, "--start", "5", "--end", "8", "--dry-run")
         self.assertEqual(result.exit_code, 0, describe(result))
-        (line,) = [l for l in result.stdout.splitlines() if " -i " in l]
+        (line,) = [ln for ln in result.stdout.splitlines() if " -i " in ln]
         words = shlex.split(line)
         self.assertTrue(has_pair(words, "-c:v", "copy"))
         self.assertTrue(has_pair(words, "-avoid_negative_ts", "make_zero"))
@@ -637,7 +637,7 @@ class AudioTrimTests(TrimCase):
         plan = plan_of(call)
         self.assertIn("libmp3lame", plan)
         self.assertFalse(has_pair(plan, "-c:a", "copy"), plan)
-        (line,) = [l for l in result.stdout.splitlines() if l.startswith(str(song))]
+        (line,) = [ln for ln in result.stdout.splitlines() if ln.startswith(str(song))]
         self.assertIn("(audio encoded to mp3", line)
 
     def test_exact_changes_nothing_for_a_lossless_file_and_says_so(self) -> None:

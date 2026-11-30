@@ -968,7 +968,7 @@ class UnreadableSourceTests(TempDirTestCase):
 
         self.assertEqual(result.exit_code, 1, combined(result))
         for name in ("a_text", "b_empty", "d_cut"):
-            line = next((l for l in result.stderr.splitlines() if f"{name}.png" in l), "")
+            line = next((ln for ln in result.stderr.splitlines() if f"{name}.png" in ln), "")
             self.assertTrue(line.startswith("fail "), f"{name}: {result.stderr!r}")
             self.assertIn(f"{name}.png:", line)
             self.assertGreater(len(line.split(f"{name}.png:", 1)[1].strip()), 0)

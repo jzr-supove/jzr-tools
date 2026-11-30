@@ -458,7 +458,7 @@ class DryRunTests(FakeToolsCase):
         (clip,) = self.touch("clip.mov")
         result = self.invoke("convert", clip, "--to", "mp4", "--dry-run")
         self.assertEqual(result.exit_code, 0, describe(result))
-        (line,) = [l for l in result.stdout.splitlines() if str(clip) in l and "-i" in l]
+        (line,) = [ln for ln in result.stdout.splitlines() if str(clip) in ln and "-i" in ln]
         words = shlex.split(line)
         self.assertEqual(words[0], self.ffmpeg)
         self.assertEqual(words[words.index("-i") + 1], str(clip))

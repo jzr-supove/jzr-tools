@@ -537,7 +537,7 @@ class AgentRows(Rows):
                 piped, styled = self.trio(
                     self.scenario(steps, patches=self.mcp_patches(on_path=False))
                 )
-                (line,) = [l for l in piped[0][0].splitlines() if "not on PATH" in l]
+                (line,) = [ln for ln in piped[0][0].splitlines() if "not on PATH" in ln]
                 self.assertTrue(line.startswith("Claude Code is not on PATH; " + phrase), line)
                 self.assertIn(T.status("warn", line), styled[0][0].splitlines())
                 self.assert_steps(styled, self.expected(piped))
@@ -588,7 +588,7 @@ class AgentRows(Rows):
     def test_would_run_is_an_info_line(self) -> None:
         steps = [["agent", "install", "--mcp", "--client", "claude", "--dry-run"]]
         piped, styled = self.trio(self.scenario(steps, patches=self.mcp_patches(on_path=True)))
-        (line,) = [l for l in piped[0][0].splitlines() if l.startswith("would run: ")]
+        (line,) = [ln for ln in piped[0][0].splitlines() if ln.startswith("would run: ")]
         self.assertIn(T.status("info", line), styled[0][0].splitlines())
         self.assert_steps(styled, self.expected(piped))
 
@@ -647,7 +647,9 @@ class CompletionRows(cic.CompletionInstallCase):
             self.assertEqual(
                 [self.line(line, False) for line in p_lines[shell_lines:]], s_lines[shell_lines:]
             )
-            self.assertEqual("".join(self.line(l, True) + "\n" for l in p_err.splitlines()), s_err)
+            self.assertEqual(
+                "".join(self.line(ln, True) + "\n" for ln in p_err.splitlines()), s_err
+            )
 
     def test_install_remove_and_repeats(self) -> None:
         steps = [["install"], ["install"], ["remove"], ["remove"]]
@@ -793,7 +795,7 @@ class HostCleanRows(hcc.CleanCase):
             [line for line in styled[0].splitlines() if line],
             "stdout",
         )
-        want = "".join(T.status(clean_kind(l, True), l) + "\n" for l in piped[1].splitlines())
+        want = "".join(T.status(clean_kind(ln, True), ln) + "\n" for ln in piped[1].splitlines())
         self.assertEqual(want, styled[1], "stderr")
 
     def test_the_report_is_one_frame_with_a_section_per_tier(self) -> None:

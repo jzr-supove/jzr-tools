@@ -146,7 +146,7 @@ class FormatsWithFakeToolsTests(unittest.TestCase):
         result = self.invoke("video")
         self.assertEqual(result.exit_code, 0, describe(result))
         lines = result.stdout.splitlines()
-        targets = next(l for l in lines if l.startswith("targets:")).split()[1:]
+        targets = next(ln for ln in lines if ln.startswith("targets:")).split()[1:]
         for container in media.VIDEO_CONTAINERS:
             self.assertIn(container, targets)
         self.assertIn(f"ffmpeg: {self.ffmpeg} (9.9.9-test, from environment)", lines)
@@ -203,7 +203,7 @@ class RealToolsTests(unittest.TestCase):
         lines = result.stdout.splitlines()
         self.assertEqual(lines[0], self.p("clip.mp4"))
         body = lines[1:]
-        self.assertTrue(body and all(l.startswith("  ") for l in body), result.stdout)
+        self.assertTrue(body and all(ln.startswith("  ") for ln in body), result.stdout)
         self.assertIn("h264, 64x48, 10", result.stdout)
         self.assertIn("yuv420p", result.stdout)
         self.assertRegex(result.stdout, r"(?m)^  audio +aac, 1 ch \(mono\), 44100 Hz")
@@ -213,7 +213,7 @@ class RealToolsTests(unittest.TestCase):
         starts = set()
         for label, value in expected:
             pattern = rf"  {re.escape(label)}( +){re.escape(value)}"
-            match = next((m for m in map(lambda l: re.fullmatch(pattern, l), body) if m), None)
+            match = next((m for m in map(lambda ln: re.fullmatch(pattern, ln), body) if m), None)
             self.assertIsNotNone(match, f"no row for {label}={value!r} in {body}")
             starts.add(2 + len(label) + len(match.group(1)))
         self.assertEqual(len(starts), 1, "values do not start in one column")
@@ -332,7 +332,7 @@ class RealToolsTests(unittest.TestCase):
                 names = ffmpeg.encoders(self.tools.ffmpeg)
                 lines = result.stdout.splitlines()
                 for codec, encoder in media.AUDIO_ENCODERS.items():
-                    row = next(l.split() for l in lines if l.split()[:2] == [codec, encoder])
+                    row = next(ln.split() for ln in lines if ln.split()[:2] == [codec, encoder])
                     self.assertEqual(row[2], "yes" if encoder in names else "missing")
 
 

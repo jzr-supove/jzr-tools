@@ -106,6 +106,9 @@ what your command does and does not load.
 ## Pull requests
 
 - Run the full suite before you open a pull request.
+- Format and lint with the ruff version CI uses (set in `.github/workflows/ci.yml`):
+  `uvx ruff@0.9.5 format .` and `uvx ruff@0.9.5 check .`. Lines are 100
+  columns (`[tool.ruff]` in `pyproject.toml`).
 - Commit subjects follow [Conventional Commits](https://www.conventionalcommits.org/),
   with the group as the scope: `feat(video): add video gif`,
   `fix(image): keep EXIF orientation`.

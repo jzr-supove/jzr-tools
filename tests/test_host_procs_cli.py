@@ -754,7 +754,7 @@ class RenderFrameTests(unittest.TestCase):
             with self.subTest(each=each, ascii=ascii):
                 v = CHARS[ascii]["v"]
                 lines = frame_text(render_variant(each, ascii)).splitlines()
-                content = [l for l in lines[1:-1] if not l.startswith(CHARS[ascii]["lt"])]
+                content = [ln for ln in lines[1:-1] if not ln.startswith(CHARS[ascii]["lt"])]
 
                 self.assertGreater(len(content), 6)
                 for line in content:
@@ -2051,17 +2051,17 @@ class RealTerminalTests(unittest.TestCase):
         proc.wait(timeout=30)
 
         self.assertEqual(proc.returncode, 0, out)
-        lines = [l for l in strip_ansi(out).replace("\r", "").split("\n") if l.strip()]
+        lines = [ln for ln in strip_ansi(out).replace("\r", "").split("\n") if ln.strip()]
         self.assertGreater(len(lines), 8, out)
-        self.assertTrue(all(display_width(l) <= 60 for l in lines), lines)
-        self.assertEqual(len({display_width(l) for l in lines}), 1, lines)
+        self.assertTrue(all(display_width(ln) <= 60 for ln in lines), lines)
+        self.assertEqual(len({display_width(ln) for ln in lines}), 1, lines)
         self.assertTrue(lines[0].startswith("╭") and lines[0].endswith("╮"), lines[0])
         self.assertTrue(lines[-1].startswith("╰") and lines[-1].endswith("╯"), lines[-1])
         for line in lines[1:-1]:
             self.assertIn(line[0], "│├", line)
             self.assertIn(line[-1], "│┤", line)
         self.assertTrue(
-            any(l.startswith("│") and l.rstrip("│ ").endswith("…") for l in lines), lines
+            any(ln.startswith("│") and ln.rstrip("│ ").endswith("…") for ln in lines), lines
         )
 
     def test_ticking_a_row_and_confirming_ends_the_throwaway_child(self) -> None:

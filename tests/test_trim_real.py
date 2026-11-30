@@ -328,7 +328,7 @@ class RealTrimTests(unittest.TestCase):
     def tag_cover_line(self, path: Path) -> str:
         result = runner.invoke(app, ["audio", "tags", str(path)])
         self.assertEqual(result.exit_code, 0, describe(result))
-        (line,) = [l for l in result.stdout.splitlines() if l.strip().startswith("cover")]
+        (line,) = [ln for ln in result.stdout.splitlines() if ln.strip().startswith("cover")]
         return line
 
     # --- video ---------------------------------------------------------------

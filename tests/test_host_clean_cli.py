@@ -524,16 +524,16 @@ class DryRunTests(CleanCase):
 
     def test_each_selected_item_gets_a_would_line(self) -> None:
         out = self.invoke("--dry-run").stdout
-        would = [l for l in out.splitlines() if l.startswith(("would run: ", "would empty: "))]
+        would = [ln for ln in out.splitlines() if ln.startswith(("would run: ", "would empty: "))]
         self.assertEqual(len(would), 2)
         self.assertIn("would run: docker builder prune --all --force", would)
         self.assertTrue(
-            any(l.startswith("would empty: ") and str(CACHE_ROOT / "pip") in l for l in would)
+            any(ln.startswith("would empty: ") and str(CACHE_ROOT / "pip") in ln for ln in would)
         )
 
     def test_only_selected_items_get_a_would_line(self) -> None:
         out = self.invoke("--dry-run", "--only", "journal").stdout
-        would = [l for l in out.splitlines() if l.startswith(("would run: ", "would empty: "))]
+        would = [ln for ln in out.splitlines() if ln.startswith(("would run: ", "would empty: "))]
         self.assertEqual(len(would), 1)
         self.assertIn("journalctl --vacuum-size=500M", would[0])
         self.assertNotIn("docker", would[0])
@@ -542,7 +542,7 @@ class DryRunTests(CleanCase):
         files, info = Path("h") / "u" / "Trash" / "files", Path("h") / "u" / "Trash" / "info"
         item = make_item("trash", 2 * GIB, "review", paths=(files, info))
         out = self.invoke("--dry-run", "--only", "trash", items=[item]).stdout
-        line = next(l for l in out.splitlines() if l.startswith("would empty: "))
+        line = next(ln for ln in out.splitlines() if ln.startswith("would empty: "))
         self.assertIn(str(files), line)
         self.assertIn(str(info), line)
 

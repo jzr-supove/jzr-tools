@@ -768,7 +768,8 @@ class SwapShareTests(ProcsTestCase):
             self.skipTest("kernel does not report SwapPss")
         # Compare against the kernel's own figure, read moments earlier.
         reported = (
-            int(next(l for l in rollup.splitlines() if l.startswith("SwapPss:")).split()[1]) * 1024
+            int(next(ln for ln in rollup.splitlines() if ln.startswith("SwapPss:")).split()[1])
+            * 1024
         )
 
         share = self.procs._swap_share(os.getpid())

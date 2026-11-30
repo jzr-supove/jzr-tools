@@ -37,7 +37,6 @@ from jzr_tools.commands._trim import time_options, trim_command
 from jzr_tools.core.media import (
     AUDIO_FORMATS,
     VIDEO_CODECS,
-    VIDEO_CONTAINERS,
     VIDEO_EXTENSIONS,
     VIDEO_QUALITIES,
     VIDEO_TARGETS,

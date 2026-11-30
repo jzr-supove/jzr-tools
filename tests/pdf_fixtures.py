@@ -13,7 +13,6 @@ import re
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import (
     ArrayObject,
-    BooleanObject,
     ByteStringObject,
     DecodedStreamObject,
     DictionaryObject,

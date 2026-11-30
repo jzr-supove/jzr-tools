@@ -15,7 +15,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from jzr_tools.core import ffmpeg, trim
+from jzr_tools.core import ffmpeg
 from jzr_tools.core.ffmpeg import OUTPUT, Job, Tool, Tools
 from jzr_tools.core.media import AudioStream, MediaError, MediaInfo, VideoStream
 from jzr_tools.core.trim import (

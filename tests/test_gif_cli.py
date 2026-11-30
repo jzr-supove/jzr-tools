@@ -134,7 +134,7 @@ class GifCase(unittest.TestCase):
         return {Path(c[c.index("-i") + 1]).name for c in self.ffmpeg_calls()}
 
     def result_line(self, result: object, source: Path) -> str:
-        (line,) = [l for l in result.stdout.splitlines() if l.startswith(f"{source} -> ")]  # type: ignore[attr-defined]
+        (line,) = [ln for ln in result.stdout.splitlines() if ln.startswith(f"{source} -> ")]  # type: ignore[attr-defined]
         return line
 
 
@@ -466,7 +466,7 @@ class CommandTests(GifCase):
         (clip,) = self.touch("clip.mp4")
         result = self.gif(clip, "--start", "0:02", "--duration", "3", "--dry-run")
         self.assertEqual(result.exit_code, 0, describe(result))
-        (line,) = [l for l in result.stdout.splitlines() if " -i " in l]
+        (line,) = [ln for ln in result.stdout.splitlines() if " -i " in ln]
         words = shlex.split(line)
         self.assertEqual(words[0], self.ffmpeg)
         self.assertEqual(
@@ -776,7 +776,7 @@ class ConvertToGifTests(GifCase):
         (clip,) = self.touch("clip.mp4")
         result = self.convert(clip, "--to", "gif", "--dry-run")
         self.assertEqual(result.exit_code, 0, describe(result))
-        (line,) = [l for l in result.stdout.splitlines() if " -i " in l]
+        (line,) = [ln for ln in result.stdout.splitlines() if " -i " in ln]
         words = shlex.split(line)
         self.assertEqual(
             words[words.index("-i") :],

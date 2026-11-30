@@ -659,7 +659,7 @@ class WindowsRenderTests(RenderBase, unittest.TestCase):
         with fake_windows(procs, True):
             text = cli_tests.render_procs(rows, rows, cli_tests.TOTALS, ascii=True)
 
-        header = next(l for l in strip_ansi(text).splitlines() if "Procs" in l)
+        header = next(ln for ln in strip_ansi(text).splitlines() if "Procs" in ln)
         self.assertNotIn("Swap", header)
 
 
@@ -687,7 +687,7 @@ class LinuxRenderUnchangedTests(RenderBase, unittest.TestCase):
         rows = cli_tests.sample_groups()
         with fake_windows(procs, False):
             text = cli_tests.render_procs(rows, rows, cli_tests.TOTALS, ascii=True)
-        header = next(l for l in strip_ansi(text).splitlines() if "Procs" in l)
+        header = next(ln for ln in strip_ansi(text).splitlines() if "Procs" in ln)
         self.assertIn("Swap", header)
 
 
