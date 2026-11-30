@@ -9,7 +9,7 @@
   <a href="https://github.com/jzr-supove/jzr-tools/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/jzr-supove/jzr-tools/ci.yml?branch=main&style=flat-square&labelColor=1c1c22&label=tests" alt="Tests"></a>
   <img src="https://img.shields.io/badge/os-Windows%20%7C%20macOS%20%7C%20Linux-3c3c46?style=flat-square&labelColor=1c1c22" alt="Windows, macOS and Linux">
   <a href="https://github.com/jzr-supove/jzr-tools/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-3c3c46?style=flat-square&labelColor=1c1c22" alt="Apache 2.0 license"></a>
-  <a href="https://github.com/jzr-supove/jzr-tools/blob/main/docs/ai-agents.md"><img src="https://img.shields.io/badge/AI%20agents-skill%20%2B%20MCP-22ff99?style=flat-square&labelColor=1c1c22" alt="Skill and MCP server for AI agents"></a>
+  <a href="https://github.com/jzr-supove/jzr-tools/blob/main/docs/ai-agents.md"><img src="https://img.shields.io/badge/AI%20agents-skills%20%2B%20MCP-22ff99?style=flat-square&labelColor=1c1c22" alt="Skill and MCP server for AI agents"></a>
   <a href="https://jzr.tools"><img src="https://img.shields.io/badge/web-jzr.tools-22ff99?style=flat-square&labelColor=1c1c22" alt="Web version at jzr.tools"></a>
 </p>
 
@@ -46,7 +46,7 @@
   through a temporary file and never replace a file unless you pass
   `--overwrite`.
 - **Quick to start.** Each call loads only the command it runs.
-- **Ready for AI agents.** A skill and an MCP server let Claude Code, Codex,
+- **Ready for AI agents.** Agent skills and an MCP server let Claude Code, Codex,
   Cursor and others run `jzr` instead of writing their own scripts.
 
 ## Install
@@ -167,7 +167,7 @@ jzr bind add tunnel ngrok http 5173               # then run it as: jzr tunnel
 | `jzr bind list` | List your shortcuts |
 | `jzr bind remove` | Remove shortcuts |
 | `jzr completion` | Set up tab completion for bash, zsh, fish or PowerShell, or print its script |
-| `jzr agent` | Let AI agents use jzr: a skill for Claude Code, Codex and Cursor, or an MCP server |
+| `jzr agent` | Let AI agents use jzr: skills for Claude Code, Codex and Cursor, or an MCP server |
 | `jzr version` | Print the installed toolkit version |
 
 </details>
@@ -191,7 +191,7 @@ claude plugin install jzr@jzr-tools
 ```
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/jzr-supove/jzr-tools/main/docs/assets/agents.svg" alt="How AI agents reach jzr: a skill for agents with a shell, an MCP server for apps without one; tools are read only, new files only, or marked destructive" width="100%">
+  <img src="https://raw.githubusercontent.com/jzr-supove/jzr-tools/main/docs/assets/agents.svg" alt="How AI agents reach jzr: four skills for agents with a shell, an MCP server for apps without one; tools are read only, new files only, or marked destructive" width="100%">
 </p>
 
 The MCP server needs the `mcp` extra; which client gets what, and what each
@@ -219,7 +219,7 @@ numbers and their limits are in
 | [Ports and your machine](https://github.com/jzr-supove/jzr-tools/blob/main/docs/system.md) | `port show`, `killport`, Windows excluded ports, `host status`, `host clean`, `host procs` |
 | [Shortcuts](https://github.com/jzr-supove/jzr-tools/blob/main/docs/shortcuts.md) | `jzr bind`: save long commands under short names |
 | [Shell completion](https://github.com/jzr-supove/jzr-tools/blob/main/docs/completion.md) | Tab completion for bash, zsh, fish and PowerShell |
-| [AI agents](https://github.com/jzr-supove/jzr-tools/blob/main/docs/ai-agents.md) | The skill, the MCP server and the Claude Code plugin |
+| [AI agents](https://github.com/jzr-supove/jzr-tools/blob/main/docs/ai-agents.md) | The skills, the MCP server and the Claude Code plugin |
 | [Agent benchmark](https://github.com/jzr-supove/jzr-tools/blob/main/docs/agent-benchmark.md) | What jzr changes in an agent's results, cost and time |
 
 Every command also explains itself: `jzr -h`, or `-h` after any group or

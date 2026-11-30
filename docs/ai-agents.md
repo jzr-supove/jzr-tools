@@ -2,7 +2,7 @@
 
 [← jzr-tools](../README.md) · [Install](install.md) · [Images](images.md) · [Video and audio](video-audio.md) · [PDF](pdf.md) · [Text and data](text-and-data.md) · [Files](files.md) · [Ports and host](system.md) · [Shortcuts](shortcuts.md) · [Completion](completion.md) · [AI agents](ai-agents.md)
 
-<img src="assets/agents.svg" alt="How AI agents reach jzr: a skill for agents with a shell, an MCP server for apps without one" width="100%">
+<img src="assets/agents.svg" alt="How AI agents reach jzr: four skills for agents with a shell, an MCP server for apps without one" width="100%">
 
 
 Agents that can run commands need only the skills. The MCP server is for programs
@@ -45,11 +45,18 @@ each skill's name and description in mind, and load one when a task needs it.
 |---|---|
 | `jzr-media` | `image`, `video`, `audio`, `ffmpeg` |
 | `jzr-pdf` | `pdf` |
-| `jzr-data` | `data`, `text`, `file`, `env`, `random`, `hash`, `jwt`, `timestamp`, `uuid`, `password` |
+| `jzr-data` | `data convert`, `jwt`, `env` |
 | `jzr-system` | `port`, `host`, `bind`, `completion` |
 
 They are four small skills instead of one large one because an agent pays for
 every word of a skill it loads: a PDF job then loads the PDF commands only.
+
+Small jobs that agents already do well with standard tools are left out of
+the skills and the MCP server on purpose: renaming files, hashes, timestamps,
+UUIDs, passwords, random picks, Base64, URL encoding, slugs, text diffs and
+JSON formatting. In the [benchmark](agent-benchmark.md) every rename run used
+`ls` and `mv` even with jzr installed, so listing them only cost tokens. The
+commands are still there for you: `jzr file rename`, `jzr hash` and the rest.
 
 | Agent | Where the skills go |
 |---|---|
@@ -84,7 +91,7 @@ uv tool install "jzr-tools[mcp]"      # or: pipx install "jzr-tools[mcp]"
 jzr agent install --mcp
 ```
 
-`--mcp` installs the skill as above and then sets up the server for your user:
+`--mcp` installs the skills as above and then sets up the server for your user:
 
 - Claude Code, Codex and VS Code are told through their own command lines
   (`claude mcp add`, `codex mcp add`, `code --add-mcp`). One that is not on
@@ -101,9 +108,9 @@ server with `jzr agent mcp`, which talks over stdin and stdout.
 
 | Tools | What they can do |
 |---|---|
-| Read only | `image_info`, `pdf_info`, `pdf_text` (prints only), `video_info`, `audio_info`, `audio_tags`, `hash`, `data_json`, `text_diff`, `file_rename` (a preview), `port_show`, `host_status` and others: look and answer, change nothing |
+| Read only | `image_info`, `pdf_info`, `pdf_text` (prints only), `video_info`, `audio_info`, `audio_tags`, `env_compare`, `jwt`, `port_show`, `host_status` and others: look and answer, change nothing |
 | New files only | `image_compress`, `image_convert`, `image_resize`, `image_strip` (without `--in-place`), `pdf_merge`, `pdf_split`, `pdf_organize`, `pdf_compress`, `pdf_images`, `pdf_from_images`, `data_convert`, `video_compress`, `video_convert`, `video_trim`, `video_gif`, `audio_convert`, `audio_trim`: have no `--overwrite`, so a file that exists is never replaced |
-| Destructive | `file_rename_apply`, `audio_tags_edit`, `port_kill`: marked as such, so a client can ask you first |
+| Destructive | `audio_tags_edit`, `port_kill`: marked as such, so a client can ask you first |
 
 - The options of a command are the arguments of its tool: `--max-side` is
   `max_side`. Relative paths count from the folder the client started the server

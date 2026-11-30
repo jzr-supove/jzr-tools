@@ -14,6 +14,27 @@ from jzr_tools.cli import app as root
 
 # `agent` is how agents get here, `version` is not a job, `killport` is `port kill`.
 LEFT_OUT = frozenset({"agent", "version", "killport"})
+# Jobs agents already do well with standard tools (mv, uuidgen, openssl rand,
+# shuf, sha256sum, date, base64, diff -u, jq). The CLI keeps them; the skills
+# and the MCP server leave them out, so no agent session pays to read about
+# them. In the agent bench every rename run used ls and mv, never jzr.
+AGENT_LEFT_OUT = frozenset(
+    {
+        "file rename",
+        "uuid",
+        "password",
+        "random int",
+        "random pick",
+        "random shuffle",
+        "hash",
+        "timestamp",
+        "text base64",
+        "text url",
+        "text slug",
+        "text diff",
+        "data json",
+    }
+)
 # The group of commands that are not in one.
 TOP_LEVEL = "tools"
 # Top-level commands that are listed as a group of their own.

@@ -19,7 +19,7 @@ import sys
 
 import click
 
-from jzr_tools.commands._tree import entries
+from jzr_tools.commands._tree import AGENT_LEFT_OUT, entries
 
 # The longest text a call returns, in characters.
 MAX_TEXT = 20_000
@@ -88,20 +88,6 @@ EXPOSED: dict[str, Exposed] = {
     # Adds files only; reading the user's browser cookies is left to the user.
     "download": Exposed("download", "write", frozenset({"overwrite", "cookies_from_browser"})),
     "ytdlp_status": _read("ytdlp status"),
-    "file_rename": _read("file rename", "apply"),
-    "file_rename_apply": Exposed("file rename", "destructive", frozenset({"apply"}), ("--apply",)),
-    "text_base64": _read("text base64", "output", "overwrite", "copy"),
-    "text_diff": _read("text diff", "color"),
-    "text_slug": _read("text slug", "copy"),
-    "text_url": _read("text url", "copy"),
-    "uuid": _read("uuid", "copy"),
-    "password": _read("password", "copy"),
-    "random_int": _read("random int"),
-    "random_pick": _read("random pick"),
-    "random_shuffle": _read("random shuffle"),
-    "hash": _read("hash"),
-    "timestamp": _read("timestamp"),
-    "data_json": _read("data json", "write"),
     "data_convert": _write("data convert"),
     "env_compare": _read("env compare"),
     "env_example": _read("env example", "output", "overwrite", "copy"),
@@ -132,6 +118,8 @@ NOT_EXPOSED: dict[str, str] = {
     "completion powershell": _SCRIPT,
     "completion remove": _SETUP,
     "completion zsh": _SCRIPT,
+    # Agents do these with standard tools; see AGENT_LEFT_OUT.
+    **{path: "agents do this with standard tools" for path in sorted(AGENT_LEFT_OUT)},
 }
 
 # Click arguments have no help of their own.

@@ -868,20 +868,21 @@ class McpToolTests(Piped):
             tool="image_info",
         )
         self.tool("pdf_info", {"files": [self.path("three.pdf")]})
-        self.tool("hash", {"files": [self.path("hello.txt")]})
-        self.tool("hash json", {"text": "abc", "json": True}, tool="hash")
         self.tool("env_compare", {"a": self.path(".env.example"), "b": self.path(".env")})
-        self.tool("text_slug", {"text": "Hello, World!"})
-        self.tool("uuid wrong argument", {"count": "many"}, tool="uuid")
+        self.tool("host_procs wrong argument", {"top": "many"}, tool="host_procs")
         self.tool("no_such_tool", {})
 
-    def test_timestamp(self) -> None:
-        with (
-            mock.patch("jzr_tools.core.timestamp.now", return_value=NOW * 1_000_000),
-            mock.patch("jzr_tools.core.timestamp.local_zone", return_value=TASHKENT),
-        ):
-            self.tool("timestamp", {"value": str(STAMP)})
-            self.tool("timestamp json", {"value": str(STAMP), "json": True}, tool="timestamp")
+    def test_the_tools_agents_do_better_with_standard_tools_are_not_offered(self) -> None:
+        # Each of these answers like any other unknown name (see "mcp no_such_tool").
+        self.tool("hash removed", {"files": [self.path("hello.txt")]}, tool="hash")
+        self.tool("uuid removed", {"count": 2}, tool="uuid")
+        self.tool("text_base64 removed", {"text": "hello"}, tool="text_base64")
+        self.tool(
+            "file_rename removed",
+            {"sources": [self.path("hello.txt")], "replace": [["hello", "bye"]]},
+            tool="file_rename",
+        )
+        self.assertTrue((self.work / "hello.txt").exists())
 
     def test_write_tools(self) -> None:
         self.tool("image_convert", {"sources": [self.path("a.png")], "to": "jpg"})
@@ -906,9 +907,6 @@ class McpToolTests(Piped):
                 "files": [self.path("three.pdf"), self.path("three.pdf")],
                 "output": self.path("m.pdf"),
             },
-        )
-        self.tool(
-            "file_rename", {"sources": [self.path("hello.txt")], "replace": [["hello", "bye"]]}
         )
 
 

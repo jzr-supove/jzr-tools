@@ -32,9 +32,31 @@ SKILL_NAMES = ("jzr-media", "jzr-pdf", "jzr-data", "jzr-system")
 GROUPS = {
     "jzr-media": ["image", "video", "audio", "ffmpeg", "download", "ytdlp"],
     "jzr-pdf": ["pdf"],
-    "jzr-data": ["data", "text", "tools", "random", "env", "file"],
+    # The groups that still list a command: file, text and random are left out whole.
+    "jzr-data": ["data", "tools", "env"],
     "jzr-system": ["port", "host", "bind", "completion"],
 }
+# The commands the skills and the MCP tools leave out on purpose (docs/features/agent-trim/spec.md).
+AGENT_LEFT_OUT = frozenset(
+    {
+        "file rename",
+        "uuid",
+        "password",
+        "random int",
+        "random pick",
+        "random shuffle",
+        "hash",
+        "timestamp",
+        "text base64",
+        "text url",
+        "text slug",
+        "text diff",
+        "data json",
+    }
+)
+# The groups with nothing left once those are out.
+EMPTIED_GROUPS = frozenset({"file", "text", "random"})
+# The jzr-data description is the implementer's to word (see DATA_DESCRIPTION_BANNED).
 DESCRIPTIONS = {
     "jzr-media": (
         "Run the jzr command line for image, video and audio files. Convert, compress, resize, trim or "
@@ -44,11 +66,6 @@ DESCRIPTIONS = {
     "jzr-pdf": (
         "Run the jzr command line for PDF files. Merge, split, reorder, rotate or remove pages; pull out "
         "text or images; show page counts and sizes. Use it instead of pypdf scripts or Ghostscript."
-    ),
-    "jzr-data": (
-        "Run the jzr command line for data, text and file jobs. Convert JSON, YAML, CSV, TOML and Excel "
-        "data; rename files; hash files; encode, diff or slug text; read JWTs; convert timestamps; make "
-        "UUIDs or passwords."
     ),
     "jzr-system": (
         "Run the jzr command line for machine jobs. Find or free a port, see what holds it, clean caches, "
@@ -80,12 +97,16 @@ SOURCE_COMMANDS = {
     "audio convert",
     "audio trim",
     "audio tags",
-    "file rename",
 }
 
 
 def _text():
     return importlib.import_module("jzr_tools.commands._skill_text")
+
+
+def _description(name: str) -> str:
+    """The front-matter description a skill must have: pinned for three, the code's own for jzr-data."""
+    return DESCRIPTIONS[name] if name in DESCRIPTIONS else _text().SKILLS[name].description
 
 
 def _examples():
@@ -116,6 +137,11 @@ def _walk() -> list[tuple[tuple[str, ...], click.Command, click.Context]]:
     root = _context(app, "jzr", None)
     visit(app, root, ())
     return found
+
+
+def _listed() -> list[tuple[tuple[str, ...], click.Command, click.Context]]:
+    """The commands the skills list: the whole tree less the ones left out for agents."""
+    return [item for item in _walk() if " ".join(item[0]) not in AGENT_LEFT_OUT]
 
 
 # Top-level commands with a reference file of their own instead of the shared one.
@@ -354,9 +380,9 @@ class OwnOptionsTests(SkillTextCase):
 
 
 def _help_order() -> list[str]:
-    """The groups in the order `jzr --help` lists them, from the real tree."""
+    """The groups that still list a command, in the order `jzr --help` lists them."""
     seen: list[str] = []
-    for names, _command, _ctx in _walk():
+    for names, _command, _ctx in _listed():
         if _stem(names) not in seen:
             seen.append(_stem(names))
     return seen
@@ -371,7 +397,7 @@ def _expected_blocks(groups: Iterable[str]) -> list[tuple[str, list[str]]]:
     """(heading, lines) of the command list for ``groups``, in `jzr --help` order, from the real tree."""
     wanted = set(groups)
     by_stem: dict[str, list[str]] = {}
-    for names, command, ctx in _walk():
+    for names, command, ctx in _listed():
         line = (
             f"- `{_span(' '.join(names), command, ctx)}` - {command.get_short_help_str(limit=300)}"
         )
@@ -422,7 +448,9 @@ class SkillsTests(SkillTextCase):
     def test_each_skill_has_the_agreed_groups_in_the_agreed_order(self) -> None:
         for name, groups in GROUPS.items():
             with self.subTest(skill=name):
-                self.assertEqual(list(_text().SKILLS[name].groups), groups)
+                # A skill may still name a group that is left out whole; it lists nothing of it.
+                named = [g for g in _text().SKILLS[name].groups if g not in EMPTIED_GROUPS]
+                self.assertEqual(named, groups)
 
     def test_each_skill_has_the_agreed_description(self) -> None:
         for name, description in DESCRIPTIONS.items():
@@ -435,8 +463,10 @@ class SkillsTests(SkillTextCase):
             for group in skill.groups:
                 owners.setdefault(group, []).append(name)
 
-        self.assertEqual(set(owners), set(_help_order()))
-        self.assertEqual(set(owners), {entry.group for entry in _text().entries()})
+        listed = set(owners) - EMPTIED_GROUPS
+        self.assertEqual(listed, set(_help_order()))
+        # Every group is in a skill or has nothing left to list.
+        self.assertEqual({entry.group for entry in _text().entries()} - listed, set(EMPTIED_GROUPS))
         for group, names in owners.items():
             with self.subTest(group=group):
                 self.assertEqual(len(names), 1, names)
@@ -492,9 +522,14 @@ class CommandMapTests(SkillTextCase):
         text = _text().command_map(["tools"])
 
         self.assertEqual(
-            list(_all_lines(text)), [e.path for e in _text().entries() if e.group == "tools"]
+            list(_all_lines(text)),
+            [
+                e.path
+                for e in _text().entries()
+                if e.group == "tools" and e.path not in AGENT_LEFT_OUT
+            ],
         )
-        self.assertIn("uuid", _all_lines(text))
+        self.assertIn("jwt", _all_lines(text))
 
     def test_a_tuple_of_groups_works_as_well_as_a_list(self) -> None:
         self.assertEqual(
@@ -511,7 +546,11 @@ class CommandMapTests(SkillTextCase):
         for heading, lines in blocks:
             with self.subTest(group=heading):
                 group = heading.removeprefix("### ")
-                expected = [e.path for e in _text().entries() if e.group == group]
+                expected = [
+                    e.path
+                    for e in _text().entries()
+                    if e.group == group and e.path not in AGENT_LEFT_OUT
+                ]
                 self.assertEqual([_path_of(line) for line in lines], expected)
 
     def test_each_line_is_one_code_span_with_the_command_and_its_own_options_then_the_short_help(
@@ -526,17 +565,20 @@ class CommandMapTests(SkillTextCase):
                 self.assertEqual(actual, expected)
                 shown += sum(len(lines) for _heading, lines in expected)
         # Without this the loop could pass over lists that show nothing at all.
-        self.assertEqual(shown, len(_walk()))
+        self.assertEqual(shown, len(_listed()))
 
     def test_the_whole_tree_in_one_call_lists_every_command_once(self) -> None:
         lines = _all_lines(_text().command_map(_help_order()))
 
         # One heading per group, so the commands of a group that is spread over the help come together.
         expected = [
-            e.path for group in _help_order() for e in _text().entries() if e.group == group
+            e.path
+            for group in _help_order()
+            for e in _text().entries()
+            if e.group == group and e.path not in AGENT_LEFT_OUT
         ]
         self.assertEqual(list(lines), expected)
-        self.assertEqual(sorted(lines), sorted(" ".join(names) for names, _c, _x in _walk()))
+        self.assertEqual(sorted(lines), sorted(" ".join(names) for names, _c, _x in _listed()))
 
     def test_the_options_of_some_commands_are_pinned_to_the_agreed_shape(self) -> None:
         pinned = {
@@ -547,9 +589,6 @@ class CommandMapTests(SkillTextCase):
                 "[SOURCES]... --to [jpg|png|webp|avif|heic] --quality N --size SIZE --max-side N --strip "
                 "--background COLOR"
             ),
-            "uuid": "--count N --v7 --upper --no-hyphens --copy",
-            "text slug": "[TEXT] --separator TEXT --preserve-case --include-date --copy",
-            "random int": "[MIN MAX] --count N --unique",
             "audio tags": (
                 "FILES... --json --set KEY=VALUE --unset KEY --clear --cover IMAGE --no-cover --lyrics FILE "
                 "--export-cover FILE"
@@ -598,7 +637,7 @@ class CommandMapTests(SkillTextCase):
             token for span in _spans(_text().command_map(_help_order())) for token in span.split()
         ]
 
-        self.assertGreater(len([t for t in tokens if t.startswith("--")]), 150)
+        self.assertGreater(len([t for t in tokens if t.startswith("--")]), 100)
         for token in tokens:
             with self.subTest(token=token):
                 self.assertNotIn(token, SHARED_OPTIONS)
@@ -611,17 +650,16 @@ class CommandMapTests(SkillTextCase):
             with self.subTest(span=span):
                 self.assertNotRegex(span, r"\b(INTEGER|FLOAT)\b")
         joined = "\n".join(spans)
-        for item in ("--quality N", "--count N", "--fps N", "--quality [high|balanced|small]"):
+        for item in ("--quality N", "--top N", "--fps N", "--quality [high|balanced|small]"):
             with self.subTest(item=item):
                 self.assertIn(item, joined)
 
     def test_an_option_shows_its_longest_name_and_no_metavar_when_it_is_a_flag(self) -> None:
-        span = _all_lines(_text().command_map(["text"]))["text slug"].split("`")[1]
+        span = _all_lines(_text().command_map(["image"]))["image compress"].split("`")[1]
 
-        self.assertIn(" --include-date ", span + " ")
-        self.assertNotIn("--date", span.replace("--include-date", ""))
-        self.assertNotRegex(span, r"(?<!-)-s\b")
-        self.assertIn(" --preserve-case ", span + " ")
+        self.assertIn(" --strip ", span + " ")
+        self.assertIn(" --max-side N", span)
+        self.assertNotRegex(span, r"(?<![-\w])-[a-z]\b")
 
     def test_the_compress_commands_say_they_can_reach_a_target_size(self) -> None:
         lines = _all_lines(_text().command_map(["image", "video"]))
@@ -636,7 +674,7 @@ class CommandMapTests(SkillTextCase):
             if line.strip() and not line.startswith("### ")
         ]
 
-        self.assertEqual(len(lines), len(_text().entries()))
+        self.assertEqual(len(lines), len(_listed()))
         for line in lines:
             with self.subTest(line=line):
                 self.assertRegex(line, r"^- `jzr [^`]+` - \S")
@@ -681,7 +719,7 @@ class TemplateTests(SkillTextCase):
 
                 lines = text.splitlines()
                 self.assertEqual(lines[0], f"name: {name}")
-                self.assertEqual(lines[1], f"description: {DESCRIPTIONS[name]}")
+                self.assertEqual(lines[1], f"description: {_description(name)}")
                 self.assertEqual(lines[2], f"# {name}")
                 self.assertEqual(lines[-1], f"end {name}")
                 for placeholder in ("{name}", "{description}", "{commands}"):
@@ -815,11 +853,17 @@ def _sections(text: str) -> list[tuple[str, str]]:
 
 class ReferenceTests(SkillTextCase):
     def _stems(self) -> list[str]:
+        """The groups with a reference file: the ones that still list a command."""
         seen: list[str] = []
         for entry in _text().entries():
+            if entry.path in AGENT_LEFT_OUT:
+                continue
             if entry.group not in seen:
                 seen.append(entry.group)
         return seen
+
+    def _listed_entries(self, stem: str):
+        return [e for e in _text().entries() if e.group == stem and e.path not in AGENT_LEFT_OUT]
 
     def test_title_is_the_group_or_the_top_level_title(self) -> None:
         for stem in self._stems():
@@ -831,14 +875,14 @@ class ReferenceTests(SkillTextCase):
         for stem in self._stems():
             with self.subTest(stem=stem):
                 headings = [heading for heading, _body in _sections(_text().reference(stem))]
-                expected = [f"jzr {e.path}" for e in _text().entries() if e.group == stem]
+                expected = [f"jzr {e.path}" for e in self._listed_entries(stem)]
                 self.assertEqual(headings, expected)
 
     def test_each_section_holds_the_help_in_a_text_block_then_the_examples(self) -> None:
         examples = _examples()
         for stem in self._stems():
             sections = dict(_sections(_text().reference(stem)))
-            for entry in (e for e in _text().entries() if e.group == stem):
+            for entry in self._listed_entries(stem):
                 with self.subTest(path=entry.path):
                     body = sections[f"jzr {entry.path}"]
                     block = "```text\n" + _text().help_text(entry).rstrip("\n") + "\n```\n"
@@ -984,7 +1028,7 @@ class SkillMdTests(BuiltCase):
 
                 self.assertEqual(list(meta), ["name", "description"])
                 self.assertEqual(meta["name"], name)
-                self.assertEqual(meta["description"], DESCRIPTIONS[name])
+                self.assertEqual(meta["description"], _description(name))
                 self.assertLess(len(meta["description"]), 400)
                 self.assertNotIn(meta["description"][0], ">|")
 
@@ -1045,7 +1089,7 @@ class SkillMdTests(BuiltCase):
                 self.assertEqual(_parse_blocks(listed), _expected_blocks(groups))
                 self.assertIn(_text().command_map(groups).strip(), section)
                 shown += len(_spans(listed))
-        self.assertEqual(shown, len(_walk()))
+        self.assertEqual(shown, len(_listed()))
 
     def test_no_line_of_the_command_list_links_a_reference_file(self) -> None:
         for name in SKILL_NAMES:
@@ -1118,20 +1162,12 @@ MUST = {
         "does not change what is on a page",
     ],
     "jzr-data": [
-        "`--dir`",
-        "`-r`",
-        "-p REGEX",
         "--types",
         "jzr data convert",
-        "jzr file rename",
-        "`-y`",
-        "jzr data json -w",
-        "jzr text diff",
         "jzr env compare",
         "jzr jwt",
         "--secret-env",
         "--secret-file",
-        "Quote",
         "does not edit spreadsheets",
         "`-o FILE`",
         "stdout",
@@ -1339,12 +1375,6 @@ class RulesTests(BuiltCase):
             with self.subTest(skill=name):
                 self.assertNotIn("--types", self.skill_md(name))
 
-    def test_the_data_skill_says_which_commands_change_files_in_place(self) -> None:
-        (rule,) = _bullets(self.skill_md("jzr-data"), "jzr file rename")
-        self.assertIn("jzr data json -w", rule)
-        self.assertIn("`-y`", rule)
-        self.assertIn("in place", rule)
-
     def test_the_data_skill_keeps_the_secret_off_the_command_line(self) -> None:
         (rule,) = _bullets(self.skill_md("jzr-data"), "--secret-env")
         self.assertRegex(rule, r"(?i)\bnever\b")
@@ -1352,8 +1382,8 @@ class RulesTests(BuiltCase):
 
     def test_the_exit_one_for_a_difference_is_only_in_the_data_skill(self) -> None:
         (rule,) = _bullets(self.skill_md("jzr-data"), "jzr env compare")
-        self.assertIn("jzr text diff", rule)
-        self.assertRegex(rule, r"exit 1")
+        self.assertNotIn("jzr text diff", rule)
+        self.assertRegex(rule, r"exits? 1")
         self.assertRegex(rule, r"\b2\b")
 
     def test_only_the_system_skill_makes_the_user_decide_about_ending_and_changing_things(
@@ -1412,7 +1442,8 @@ class ScanRuleTests(BuiltCase):
                 self.assertNotRegex(text, r"(?i)scan with `--dry-run` first")
 
     def test_the_skills_with_batch_commands_keep_the_facts_about_the_folder_scan(self) -> None:
-        for name in ("jzr-media", "jzr-pdf", "jzr-data"):
+        # jzr-data has no batch command left (data convert takes one FILE), so it may drop the rule.
+        for name in ("jzr-media", "jzr-pdf"):
             with self.subTest(skill=name):
                 rule = self._scan_rule(name)
 
@@ -1701,8 +1732,13 @@ class ExamplesTests(SkillTextCase):
                 return command, ctx
         self.fail(f"no command {path}")
 
-    def test_the_keys_are_exactly_the_entry_paths(self) -> None:
-        self.assertEqual(set(_examples()), {e.path for e in _text().entries()})
+    def test_every_listed_command_has_examples_and_no_key_is_an_unknown_command(self) -> None:
+        listed = {e.path for e in _text().entries() if e.path not in AGENT_LEFT_OUT}
+        every = {e.path for e in _text().entries()}
+
+        # Examples of a command that is left out may stay or go: no reference file shows them.
+        self.assertLessEqual(listed, set(_examples()))
+        self.assertLessEqual(set(_examples()), every)
 
     def test_each_command_has_one_to_four_examples_and_sources_have_at_least_two(self) -> None:
         for path, items in _examples().items():

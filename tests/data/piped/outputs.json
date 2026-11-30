@@ -27,7 +27,7 @@
  "agent skill list": {
   "code": 0,
   "stderr": "",
-  "stdout": "jzr-media: Run the jzr command line for image, video and audio files. Convert, compress, resize, trim or inspect images, video and audio; make GIFs; edit audio tags; download video or audio from YouTube and other sites. Use it instead of ffmpeg, yt-dlp or Pillow scripts.\njzr-pdf: Run the jzr command line for PDF files. Merge, split, reorder, rotate or remove pages; pull out text or images; show page counts and sizes. Use it instead of pypdf scripts or Ghostscript.\njzr-data: Run the jzr command line for data, text and file jobs. Convert JSON, YAML, CSV, TOML and Excel data; rename files; hash files; encode, diff or slug text; read JWTs; convert timestamps; make UUIDs or passwords.\njzr-system: Run the jzr command line for machine jobs. Find or free a port, see what holds it, clean caches, and set up shell completion.\nPrint one with: jzr agent skill NAME\n"
+  "stdout": "jzr-media: Run the jzr command line for image, video and audio files. Convert, compress, resize, trim or inspect images, video and audio; make GIFs; edit audio tags; download video or audio from YouTube and other sites. Use it instead of ffmpeg, yt-dlp or Pillow scripts.\njzr-pdf: Run the jzr command line for PDF files. Merge, split, reorder, rotate or remove pages; pull out text or images; show page counts and sizes. Use it instead of pypdf scripts or Ghostscript.\njzr-data: Run the jzr command line for data files and secrets. Convert between JSON, YAML, CSV, TOML and Excel (reads and writes .xlsx without openpyxl scripts); decode a JWT and check its times and HMAC signature; compare the keys of .env files or make a .env.example.\njzr-system: Run the jzr command line for machine jobs. Find or free a port, see what holds it, clean caches, and set up shell completion.\nPrint one with: jzr agent skill NAME\n"
  },
  "audio convert bad file": {
   "code": 1,
@@ -549,27 +549,20 @@
   "stderr": "",
   "stdout": "Only in <TMP>/work/.env.example (1):\n  C\nOnly in <TMP>/work/.env (1):\n  B\n[exit code 1]"
  },
- "mcp file_rename": {
-  "code": false,
+ "mcp file_rename removed": {
+  "code": true,
   "stderr": "",
-  "stdout": "<TMP>/work/hello.txt -> bye.txt\n1 file would be renamed. Run again with --apply to rename.\n"
+  "stdout": "unknown tool 'file_rename'"
  },
- "mcp hash": {
-  "code": false,
+ "mcp hash removed": {
+  "code": true,
   "stderr": "",
-  "stdout": "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03  <TMP>/work/hello.txt\n"
+  "stdout": "unknown tool 'hash'"
  },
- "mcp hash json": {
-  "code": false,
-  "data": [
-   {
-    "algorithm": "sha256",
-    "file": null,
-    "hash": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-   }
-  ],
+ "mcp host_procs wrong argument": {
+  "code": true,
   "stderr": "",
-  "stdout": "[\n  {\n    \"file\": null,\n    \"algorithm\": \"sha256\",\n    \"hash\": \"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\"\n  }\n]\n"
+  "stdout": "top must be an integer"
  },
  "mcp image_convert": {
   "code": false,
@@ -616,32 +609,15 @@
   "stderr": "",
   "stdout": "<TMP>/work/three.pdf + 1 more -> <TMP>/work/m.pdf (6 pages, 1.1 kB)\n1 merged\n"
  },
- "mcp text_slug": {
-  "code": false,
-  "stderr": "",
-  "stdout": "hello-world\n"
- },
- "mcp timestamp": {
-  "code": false,
-  "stderr": "",
-  "stdout": "Unix seconds  1795236000\nUnix ms       1795236000000\nUTC           2026-11-21T04:40:00Z\nLocal         2026-11-21T09:40:00+05:00 (Asia/Tashkent)\nRelative      7 hours ago\n"
- },
- "mcp timestamp json": {
-  "code": false,
-  "data": {
-   "local": "2026-11-21T09:40:00+05:00",
-   "milliseconds": 1795236000000,
-   "seconds": 1795236000,
-   "utc": "2026-11-21T04:40:00Z",
-   "zone": "Asia/Tashkent"
-  },
-  "stderr": "",
-  "stdout": "{\n  \"seconds\": 1795236000,\n  \"milliseconds\": 1795236000000,\n  \"utc\": \"2026-11-21T04:40:00Z\",\n  \"local\": \"2026-11-21T09:40:00+05:00\",\n  \"zone\": \"Asia/Tashkent\"\n}\n"
- },
- "mcp uuid wrong argument": {
+ "mcp text_base64 removed": {
   "code": true,
   "stderr": "",
-  "stdout": "count must be an integer"
+  "stdout": "unknown tool 'text_base64'"
+ },
+ "mcp uuid removed": {
+  "code": true,
+  "stderr": "",
+  "stdout": "unknown tool 'uuid'"
  },
  "password too short": {
   "code": 2,

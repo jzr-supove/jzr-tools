@@ -31,7 +31,30 @@ from jzr_tools import __version__
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SRC_PATH = PROJECT_ROOT / "src"
-ABC_SHA256 = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+# The tools agents do better with standard tools (docs/features/agent-trim/spec.md); 51 -> 37.
+REMOVED_TOOLS = frozenset(
+    {
+        "file_rename",
+        "file_rename_apply",
+        "uuid",
+        "password",
+        "random_int",
+        "random_pick",
+        "random_shuffle",
+        "hash",
+        "timestamp",
+        "text_base64",
+        "text_url",
+        "text_slug",
+        "text_diff",
+        "data_json",
+    }
+)
+TOOL_COUNT = 37
+JWT = (
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9."
+    "eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U"
+)
 WAIT = 60
 
 
@@ -96,6 +119,15 @@ class ListingTests(ServerCase):
         self.assertIn("absolute", lowered)
         self.assertIn("destructive", lowered)
 
+    def test_the_instructions_no_longer_mention_the_rename_tools(self) -> None:
+        async def body(client):  # noqa: ANN001, ANN202
+            return client.instructions
+
+        instructions = in_process(mode="legacy")(body)
+
+        self.assertNotIn("file_rename", instructions)
+        self.assertNotIn("rename", instructions.lower())
+
     def test_tools_list_has_exactly_the_exposed_tools_once_each(self) -> None:
         async def body(client):  # noqa: ANN001, ANN202
             return await client.list_tools()
@@ -106,6 +138,26 @@ class ListingTests(ServerCase):
         self.assertEqual(len(names), len(set(names)), names)
         self.assertEqual(set(names), set(_tools().EXPOSED))
         self.assertIsNone(listing.next_cursor)
+
+    def test_tools_list_has_37_tools_and_none_of_the_14_left_out(self) -> None:
+        async def body(client):  # noqa: ANN001, ANN202
+            return await client.list_tools()
+
+        listing = in_process()(body)
+
+        names = {tool.name for tool in listing.tools}
+        self.assertEqual(len(listing.tools), TOOL_COUNT)
+        self.assertEqual(names & REMOVED_TOOLS, set())
+        # Their neighbours stay.
+        for kept in (
+            "jwt",
+            "env_compare",
+            "env_example",
+            "data_convert",
+            "port_kill",
+        ):
+            with self.subTest(tool=kept):
+                self.assertIn(kept, names)
 
     def test_every_tool_has_the_schema_and_description_generated_from_its_command(self) -> None:
         specs = {spec.name: spec for spec in _tools().tools()}
@@ -155,57 +207,60 @@ class ListingTests(ServerCase):
 
         tools = in_process()(body)
 
-        self.assertIs(tools["hash"].annotations.read_only_hint, True)
+        self.assertIs(tools["jwt"].annotations.read_only_hint, True)
         self.assertIs(tools["image_resize"].annotations.destructive_hint, False)
         self.assertIs(tools["port_kill"].annotations.destructive_hint, True)
-        self.assertIs(tools["file_rename_apply"].annotations.destructive_hint, True)
+        self.assertIs(tools["audio_tags_edit"].annotations.destructive_hint, True)
         self.assertNotIn("overwrite", tools["image_resize"].input_schema["properties"])
 
 
 class CallTests(ServerCase):
     def test_a_read_tool_returns_the_command_output_as_text(self) -> None:
         async def body(client):  # noqa: ANN001, ANN202
-            return await client.call_tool("hash", {"text": "abc"})
+            return await client.call_tool("jwt", {"token": JWT})
 
         result = in_process()(body)
 
         self.assertFalse(result.is_error, text_of(result))
-        self.assertIn(ABC_SHA256, text_of(result))
+        self.assertIn("HS256", text_of(result))
         self.assertIsNone(result.structured_content)
 
     def test_json_output_that_is_a_list_comes_back_wrapped_in_result(self) -> None:
+        from PIL import Image
+
+        source = self.root / "small.png"
+        Image.new("RGB", (16, 8), (10, 120, 200)).save(source)
+
         async def body(client):  # noqa: ANN001, ANN202
-            return await client.call_tool("hash", {"text": "abc", "json": True})
+            return await client.call_tool("image_info", {"files": [str(source)], "json": True})
 
         result = in_process()(body)
 
         self.assertFalse(result.is_error, text_of(result))
-        self.assertEqual(
-            result.structured_content,
-            {"result": [{"file": None, "algorithm": "sha256", "hash": ABC_SHA256}]},
-        )
-        self.assertEqual(json.loads(text_of(result)), result.structured_content["result"])
+        rows = json.loads(text_of(result))
+        self.assertIsInstance(rows, list)
+        self.assertEqual(result.structured_content, {"result": rows})
 
     def test_json_output_that_is_an_object_comes_back_as_it_is(self) -> None:
         async def body(client):  # noqa: ANN001, ANN202
-            return await client.call_tool("timestamp", {"value": "0", "utc": True, "json": True})
+            return await client.call_tool("jwt", {"token": JWT, "json": True})
 
         result = in_process()(body)
 
         self.assertFalse(result.is_error, text_of(result))
-        self.assertEqual(result.structured_content["seconds"], 0)
-        self.assertEqual(result.structured_content["utc"], "1970-01-01T00:00:00Z")
+        self.assertEqual(result.structured_content["header"]["alg"], "HS256")
+        self.assertEqual(result.structured_content["payload"]["sub"], "1234567890")
         self.assertNotIn("result", result.structured_content)
 
     def test_a_usage_error_is_a_tool_error_with_the_message_and_exit_code(self) -> None:
         async def body(client):  # noqa: ANN001, ANN202
-            return await client.call_tool("hash", {"text": "abc", "algorithm": "nope"})
+            return await client.call_tool("port_show", {"ports": [70000]})
 
         result = in_process()(body)
 
         self.assertTrue(result.is_error)
         text = text_of(result)
-        self.assertIn("nope", text)
+        self.assertIn("70000", text)
         self.assertIn("[exit code 2]", text)
         self.assertIsNone(result.structured_content)
 
@@ -218,6 +273,24 @@ class CallTests(ServerCase):
         self.assertTrue(result.is_error)
         self.assertIn("no_such_tool", text_of(result))
 
+    def test_a_removed_tool_is_an_unknown_tool_like_any_other_name(self) -> None:
+        names = sorted(REMOVED_TOOLS)
+
+        async def body(client):  # noqa: ANN001, ANN202
+            return {
+                "unknown": await client.call_tool("no_such_tool", {}),
+                **{name: await client.call_tool(name, {}) for name in names},
+            }
+
+        results = in_process()(body)
+
+        expected = text_of(results["unknown"])
+        for name in names:
+            with self.subTest(tool=name):
+                self.assertTrue(results[name].is_error)
+                self.assertEqual(text_of(results[name]), expected.replace("no_such_tool", name))
+                self.assertIsNone(results[name].structured_content)
+
     def test_a_missing_required_argument_is_a_tool_error_naming_it(self) -> None:
         async def body(client):  # noqa: ANN001, ANN202
             return await client.call_tool("image_info", {})
@@ -229,7 +302,7 @@ class CallTests(ServerCase):
 
     def test_an_unknown_argument_is_a_tool_error_listing_what_the_tool_takes(self) -> None:
         async def body(client):  # noqa: ANN001, ANN202
-            return await client.call_tool("hash", {"text": "abc", "bogus": 1})
+            return await client.call_tool("jwt", {"token": JWT, "bogus": 1})
 
         result = in_process()(body)
 
@@ -249,7 +322,7 @@ class CallTests(ServerCase):
         from jzr_tools import cli
 
         async def crash(client):  # noqa: ANN001, ANN202
-            return await client.call_tool("hash", {"text": "abc"})
+            return await client.call_tool("jwt", {"token": JWT})
 
         with mock.patch.object(cli.app, "main", side_effect=ValueError("boom\nsecond line")):
             crashed = in_process()(crash)
@@ -262,8 +335,8 @@ class CallTests(ServerCase):
 
         async def twice(client):  # noqa: ANN001, ANN202
             with mock.patch.object(cli.app, "main", side_effect=RuntimeError("once")):
-                first = await client.call_tool("hash", {"text": "abc"})
-            second = await client.call_tool("hash", {"text": "abc"})
+                first = await client.call_tool("jwt", {"token": JWT})
+            second = await client.call_tool("jwt", {"token": JWT})
             return first, second
 
         first, second = in_process()(twice)
@@ -271,7 +344,7 @@ class CallTests(ServerCase):
         self.assertTrue(first.is_error)
         self.assertIn("jzr failed: RuntimeError: once", text_of(first))
         self.assertFalse(second.is_error, text_of(second))
-        self.assertIn(ABC_SHA256, text_of(second))
+        self.assertIn("HS256", text_of(second))
 
 
 class ConcurrencyTests(ServerCase):
@@ -295,7 +368,7 @@ class ConcurrencyTests(ServerCase):
 
         async def body(client):  # noqa: ANN001, ANN202
             async def one() -> None:
-                results.append(await client.call_tool("hash", {"text": "x"}))
+                results.append(await client.call_tool("jwt", {"token": "x"}))
 
             async with anyio.create_task_group() as group:
                 for _ in range(3):
@@ -324,7 +397,7 @@ class ConcurrencyTests(ServerCase):
             slow_done = anyio.Event()
 
             async def slow() -> None:
-                observed["slow"] = await client.call_tool("hash", {"text": "x"})
+                observed["slow"] = await client.call_tool("jwt", {"token": "x"})
                 slow_done.set()
 
             async with anyio.create_task_group() as group:
@@ -407,16 +480,28 @@ class StdioProcessTests(ServerCase):
 
         listing = self.over_stdio(body)
 
-        self.assertEqual({tool.name for tool in listing.tools}, set(_tools().EXPOSED))
+        names = {tool.name for tool in listing.tools}
+        self.assertEqual(names, set(_tools().EXPOSED))
+        self.assertEqual(len(names), TOOL_COUNT)
+        self.assertEqual(names & REMOVED_TOOLS, set())
 
-    def test_hash_on_text_works_through_the_pipe(self) -> None:
+    def test_a_removed_tool_is_unknown_through_the_pipe(self) -> None:
         async def body(client):  # noqa: ANN001, ANN202
             return await client.call_tool("hash", {"text": "abc"})
 
         result = self.over_stdio(body)
 
+        self.assertTrue(result.is_error)
+        self.assertIn("unknown tool 'hash'", text_of(result))
+
+    def test_a_tool_that_stays_works_through_the_pipe(self) -> None:
+        async def body(client):  # noqa: ANN001, ANN202
+            return await client.call_tool("jwt", {"token": JWT})
+
+        result = self.over_stdio(body)
+
         self.assertFalse(result.is_error, text_of(result))
-        self.assertIn(ABC_SHA256, text_of(result))
+        self.assertIn("HS256", text_of(result))
 
     def test_image_resize_on_an_absolute_path_with_non_ascii_letters(self) -> None:
         from PIL import Image
@@ -455,8 +540,11 @@ class StdioProcessTests(ServerCase):
         self.assertIsInstance(result.structured_content["result"], list)
 
     def test_a_command_that_prints_a_lot_is_cut_with_a_closing_line(self) -> None:
+        env_file = self.root / "big.env"
+        env_file.write_text("".join(f"KEY_{i}=v\n" for i in range(30000)), encoding="utf-8")
+
         async def body(client):  # noqa: ANN001, ANN202
-            return await client.call_tool("random_int", {"count": 30000})
+            return await client.call_tool("env_example", {"file": str(env_file)})
 
         result = self.over_stdio(body)
 
@@ -534,6 +622,8 @@ class RawStdioTests(ServerCase):
     def test_stdout_carries_only_protocol_lines_and_closing_stdin_ends_the_process(self) -> None:
         from mcp_types.version import LATEST_HANDSHAKE_VERSION
 
+        env_file = self.root / "big.env"
+        env_file.write_text("".join(f"KEY_{i}=v\n" for i in range(30000)), encoding="utf-8")
         process = self.start()
         self.send(
             process,
@@ -553,16 +643,17 @@ class RawStdioTests(ServerCase):
         self.send(process, {"jsonrpc": "2.0", "method": "notifications/initialized"})
         self.send(process, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
         listing = self.reply(2)
-        self.assertEqual(
-            {tool["name"] for tool in listing["result"]["tools"]}, set(_tools().EXPOSED)
-        )
+        raw_names = {tool["name"] for tool in listing["result"]["tools"]}
+        self.assertEqual(raw_names, set(_tools().EXPOSED))
+        self.assertEqual(len(raw_names), TOOL_COUNT)
+        self.assertEqual(raw_names & REMOVED_TOOLS, set())
         self.send(
             process,
             {
                 "jsonrpc": "2.0",
                 "id": 3,
                 "method": "tools/call",
-                "params": {"name": "random_int", "arguments": {"count": 30000}},
+                "params": {"name": "env_example", "arguments": {"file": str(env_file)}},
             },
         )
         called = self.reply(3)
@@ -573,11 +664,23 @@ class RawStdioTests(ServerCase):
                 "jsonrpc": "2.0",
                 "id": 4,
                 "method": "tools/call",
-                "params": {"name": "hash", "arguments": {"text": "abc"}},
+                "params": {"name": "jwt", "arguments": {"token": JWT}},
             },
         )
-        hashed = self.reply(4)
-        self.assertIn(ABC_SHA256, hashed["result"]["content"][0]["text"])
+        encoded = self.reply(4)
+        self.assertIn("HS256", encoded["result"]["content"][0]["text"])
+        self.send(
+            process,
+            {
+                "jsonrpc": "2.0",
+                "id": 5,
+                "method": "tools/call",
+                "params": {"name": "uuid", "arguments": {}},
+            },
+        )
+        removed = self.reply(5)
+        self.assertTrue(removed["result"].get("isError"), removed)
+        self.assertIn("unknown tool 'uuid'", removed["result"]["content"][0]["text"])
 
         process.stdin.close()
         try:
@@ -594,7 +697,7 @@ class RawStdioTests(ServerCase):
             self.seen.append(line)
 
         self.assertEqual(code, 0)
-        self.assertGreaterEqual(len(self.seen), 4)
+        self.assertGreaterEqual(len(self.seen), 5)
         for line in self.seen:
             with self.subTest(line=line[:80]):
                 document = json.loads(line.decode("utf-8"))

@@ -22,7 +22,14 @@ import click
 from jzr_tools.cli import app as root
 from jzr_tools.commands._plugin import sync
 from jzr_tools.commands._skill_examples import EXAMPLES
-from jzr_tools.commands._tree import LEFT_OUT, TOP_LEVEL, Entry, context, entries
+from jzr_tools.commands._tree import (
+    AGENT_LEFT_OUT,
+    LEFT_OUT,
+    TOP_LEVEL,
+    Entry,
+    context,
+    entries,
+)
 from jzr_tools.core.skill import SKILL_NAMES, skills_dir
 
 __all__ = [
@@ -67,9 +74,9 @@ SKILLS: dict[str, Skill] = {
         ("pdf",),
     ),
     "jzr-data": Skill(
-        "Run the jzr command line for data, text and file jobs. Convert JSON, YAML, CSV, TOML and Excel "
-        "data; rename files; hash files; encode, diff or slug text; read JWTs; convert timestamps; make "
-        "UUIDs or passwords.",
+        "Run the jzr command line for data files and secrets. Convert between JSON, YAML, CSV, TOML "
+        "and Excel (reads and writes .xlsx without openpyxl scripts); decode a JWT and check its "
+        "times and HMAC signature; compare the keys of .env files or make a .env.example.",
         ("data", "text", "tools", "random", "env", "file"),
     ),
     "jzr-system": Skill(
@@ -84,9 +91,15 @@ assert tuple(SKILLS) == SKILL_NAMES, "the skills must be the installer's, in its
 _TAG = re.compile(r"\[([^\]]+)\] ")
 
 
-def _by_group() -> dict[str, list[Entry]]:
+def _by_group(*, listed_only: bool = True) -> dict[str, list[Entry]]:
+    """The commands of each group; without ``listed_only``, also those agents are not shown.
+
+    A group whose commands are all in AGENT_LEFT_OUT is missing from the listed view.
+    """
     groups: dict[str, list[Entry]] = {}
     for entry in entries():
+        if listed_only and entry.path in AGENT_LEFT_OUT:
+            continue
         groups.setdefault(entry.group, []).append(entry)
     return groups
 
@@ -225,7 +238,8 @@ def skill_text(name: str, template: str | None = None) -> str:
 
 def build() -> dict[str, dict[str, str]]:
     """The text of every file of every skill: skill -> {path in its folder -> text}."""
-    groups = list(_by_group())
+    groups = list(_by_group(listed_only=False))
+    listed = _by_group()
     owned = {group for skill in SKILLS.values() for group in skill.groups}
     for group in groups:
         if group not in owned:
@@ -239,7 +253,8 @@ def build() -> dict[str, dict[str, str]]:
         for group in skill.groups:
             if group not in groups:
                 raise ValueError(f"the skill {name} names {group}, which is not a command group")
-            files[f"reference/{group}.md"] = reference(group)
+            if group in listed:
+                files[f"reference/{group}.md"] = reference(group)
         built[name] = files
     return built
 

@@ -72,19 +72,6 @@ EXPECTED_EXPOSED = {
     "ffmpeg_status": _row("ffmpeg status", "read"),
     "ytdlp_status": _row("ytdlp status", "read"),
     "download": _row("download", "write", ("overwrite", "cookies_from_browser")),
-    "file_rename": _row("file rename", "read", ("apply",)),
-    "text_base64": _row("text base64", "read", ("output", "overwrite", "copy")),
-    "text_diff": _row("text diff", "read", ("color",)),
-    "text_slug": _row("text slug", "read", ("copy",)),
-    "text_url": _row("text url", "read", ("copy",)),
-    "uuid": _row("uuid", "read", ("copy",)),
-    "password": _row("password", "read", ("copy",)),
-    "random_int": _row("random int", "read"),
-    "random_pick": _row("random pick", "read"),
-    "random_shuffle": _row("random shuffle", "read"),
-    "hash": _row("hash", "read"),
-    "timestamp": _row("timestamp", "read"),
-    "data_json": _row("data json", "read", ("write",)),
     "env_compare": _row("env compare", "read"),
     "env_example": _row("env example", "read", ("output", "overwrite", "copy")),
     "jwt": _row("jwt", "read"),
@@ -111,9 +98,43 @@ EXPECTED_EXPOSED = {
     "audio_convert": _row("audio convert", "write", ("overwrite",)),
     "audio_trim": _row("audio trim", "write", ("overwrite",)),
     "audio_tags_edit": _row("audio tags", "destructive", ("json",)),
-    "file_rename_apply": _row("file rename", "destructive", ("apply",), ("--apply",)),
     "port_kill": _row("port kill", "destructive"),
 }
+
+# Left out of the tools on purpose: agents do these with standard tools (spec: agent-trim).
+REMOVED_TOOLS = (
+    "file_rename",
+    "file_rename_apply",
+    "uuid",
+    "password",
+    "random_int",
+    "random_pick",
+    "random_shuffle",
+    "hash",
+    "timestamp",
+    "text_base64",
+    "text_url",
+    "text_slug",
+    "text_diff",
+    "data_json",
+)
+REMOVED_PATHS = frozenset(
+    {
+        "file rename",
+        "uuid",
+        "password",
+        "random int",
+        "random pick",
+        "random shuffle",
+        "hash",
+        "timestamp",
+        "text base64",
+        "text url",
+        "text slug",
+        "text diff",
+        "data json",
+    }
+)
 
 EXPECTED_NOT_EXPOSED = frozenset(
     {
@@ -145,7 +166,7 @@ ENCODERS = (
     "audio_trim",
 )
 # Take file names as plain text, so whether they count as "path parameters" is a judgement call.
-PATH_UNDECIDED = frozenset({"data_json", "data_convert", "env_compare", "env_example"})
+PATH_UNDECIDED = frozenset({"data_convert", "env_compare", "env_example"})
 
 
 # -- an independent view of the real commands ------------------------------
@@ -193,7 +214,12 @@ def long_flag(param: click.Parameter) -> str:
 
 def offered_params(name: str) -> list[click.Parameter]:
     """The parameters of a tool's command that should become properties."""
-    path, _kind, leave_out, _fixed = EXPECTED_EXPOSED[name]
+    try:
+        path, _kind, leave_out, _fixed = EXPECTED_EXPOSED[name]
+    except KeyError:
+        raise AssertionError(
+            f"the tool {name} is offered but is not one of the agreed tools"
+        ) from None
     command = real_commands()[path]
     return [
         p
@@ -411,15 +437,15 @@ class NoMcpImportTests(unittest.TestCase):
             "sys.modules['mcp'] = None\n"
             "from jzr_tools.commands import _mcp_tools as m\n"
             "count = len(m.tools())\n"
-            "result = m.call('uuid', {})\n"
-            "print(json.dumps({'count': count, 'error': result.is_error, 'lines': len(result.text.split())}))\n"
+            "result = m.call('image_formats', {})\n"
+            "print(json.dumps({'count': count, 'error': result.is_error, 'text': result.text}))\n"
         )
 
         self.assertEqual(done.returncode, 0, done.stderr.decode("utf-8", "replace"))
         report = json.loads(done.stdout.decode())
         self.assertEqual(report["count"], len(EXPECTED_EXPOSED))
         self.assertFalse(report["error"])
-        self.assertEqual(report["lines"], 1)
+        self.assertIn("extensions:", report["text"])
 
     def test_a_run_never_writes_to_the_real_stdout(self) -> None:
         done = self._child(
@@ -470,15 +496,30 @@ class AllowListTests(unittest.TestCase):
                 self.assertIsInstance(entry.leave_out, frozenset)
                 self.assertEqual(tuple(entry.fixed), fixed)
 
+    def test_there_are_37_tools_and_none_of_the_14_agents_do_with_standard_tools(self) -> None:
+        names = [spec.name for spec in tools_mod().tools()]
+
+        self.assertEqual(len(EXPECTED_EXPOSED), 37)
+        self.assertEqual(len(names), 37)
+        self.assertEqual(set(names), set(EXPECTED_EXPOSED))
+        self.assertEqual(set(names) & set(REMOVED_TOOLS), set())
+        self.assertEqual(set(tools_mod().EXPOSED) & set(REMOVED_TOOLS), set())
+        self.assertEqual(len(set(REMOVED_TOOLS)), 14)
+
+    def test_no_offered_tool_runs_a_command_that_is_left_out(self) -> None:
+        paths = {spec.exposed.path for spec in tools_mod().tools()}
+
+        self.assertEqual(paths & REMOVED_PATHS, set())
+
     def test_kinds_are_only_read_write_or_destructive(self) -> None:
         for name, entry in tools_mod().EXPOSED.items():
             with self.subTest(tool=name):
                 self.assertIn(entry.kind, {"read", "write", "destructive"})
 
-    def test_the_destructive_tools_are_exactly_the_three_that_change_or_kill(self) -> None:
+    def test_the_destructive_tools_are_exactly_the_two_that_change_or_kill(self) -> None:
         destructive = {n for n, e in tools_mod().EXPOSED.items() if e.kind == "destructive"}
 
-        self.assertEqual(destructive, {"audio_tags_edit", "file_rename_apply", "port_kill"})
+        self.assertEqual(destructive, {"audio_tags_edit", "port_kill"})
 
     def test_no_new_file_tool_can_replace_an_existing_output(self) -> None:
         for name, entry in tools_mod().EXPOSED.items():
@@ -490,7 +531,8 @@ class AllowListTests(unittest.TestCase):
     def test_not_exposed_lists_exactly_the_agreed_commands_each_with_a_reason(self) -> None:
         not_exposed = tools_mod().NOT_EXPOSED
 
-        self.assertEqual(set(not_exposed), EXPECTED_NOT_EXPOSED)
+        # The 12 commands of the removed tools may be listed here or be kept apart: either is fine.
+        self.assertEqual(set(not_exposed) - REMOVED_PATHS, EXPECTED_NOT_EXPOSED)
         for path, reason in not_exposed.items():
             with self.subTest(path=path):
                 self.assertIsInstance(reason, str)
@@ -498,7 +540,7 @@ class AllowListTests(unittest.TestCase):
 
     def test_every_command_is_exposed_or_left_out_on_purpose(self) -> None:
         exposed_paths = {e.path for e in tools_mod().EXPOSED.values()}
-        listed = exposed_paths | set(tools_mod().NOT_EXPOSED)
+        listed = exposed_paths | set(tools_mod().NOT_EXPOSED) | REMOVED_PATHS
         every = {entry.path for entry in tree_mod().entries()}
 
         self.assertEqual(
@@ -517,20 +559,14 @@ class AllowListTests(unittest.TestCase):
 
         self.assertEqual(exposed_paths & set(tools_mod().NOT_EXPOSED), set())
 
-    def test_only_audio_tags_and_file_rename_back_two_tools(self) -> None:
+    def test_only_audio_tags_backs_two_tools(self) -> None:
         by_path: dict[str, list[str]] = {}
         for name, entry in tools_mod().EXPOSED.items():
             by_path.setdefault(entry.path, []).append(name)
 
         doubled = {path: sorted(names) for path, names in by_path.items() if len(names) > 1}
 
-        self.assertEqual(
-            doubled,
-            {
-                "audio tags": ["audio_tags", "audio_tags_edit"],
-                "file rename": ["file_rename", "file_rename_apply"],
-            },
-        )
+        self.assertEqual(doubled, {"audio tags": ["audio_tags", "audio_tags_edit"]})
 
     def test_left_out_names_are_real_properties_of_the_command(self) -> None:
         for name, entry in tools_mod().EXPOSED.items():
@@ -653,9 +689,6 @@ class SchemaShapeTests(unittest.TestCase):
                 props = spec.schema["properties"]
                 self.assertNotIn("help", props)
                 self.assertNotIn("h", props)
-        # the hidden --dry-run of `file rename` is not a property, while the visible ones are
-        self.assertNotIn("dry_run", tool("file_rename").schema["properties"])
-        self.assertNotIn("dry_run", tool("file_rename_apply").schema["properties"])
         self.assertIn("dry_run", tool("image_convert").schema["properties"])
 
     def test_required_lists_exactly_the_required_parameters_and_is_absent_when_empty(self) -> None:
@@ -771,18 +804,6 @@ class SchemaTypeTests(unittest.TestCase):
                         self.assertEqual(prop["default"], wanted)
                         self.assertNotIsInstance(prop["default"], bool)
 
-    def test_pairs_are_arrays_of_two_strings(self) -> None:
-        for name in ("replace", "regex"):
-            with self.subTest(prop=name):
-                prop = tool("file_rename").schema["properties"][name]
-                self.assertEqual(prop["type"], "array")
-                pair = prop["items"]
-                self.assertEqual(pair["type"], "array")
-                self.assertEqual(pair["items"]["type"], "string")
-                sized = pair.get("minItems") == 2 and pair.get("maxItems") == 2
-                prefixed = len(pair.get("prefixItems", [])) == 2
-                self.assertTrue(sized or prefixed, f"a pair must be exactly two strings: {pair}")
-
 
 class SchemaExampleTests(unittest.TestCase):
     """Concrete values, so a mistake in the general rule above cannot hide a wrong schema."""
@@ -830,39 +851,6 @@ class SchemaExampleTests(unittest.TestCase):
         self.assertEqual(ports["items"]["maximum"], 65535)
         self.assertEqual(self.props("port_kill")["restart_hns"]["type"], "boolean")
 
-    def test_file_rename_pairs_and_the_apply_split(self) -> None:
-        plan = self.props("file_rename")
-        apply = self.props("file_rename_apply")
-
-        self.assertEqual(plan["replace"]["items"]["type"], "array")
-        self.assertEqual(plan["replace"]["items"]["items"]["type"], "string")
-        self.assertEqual(plan["case"]["enum"], ["lower", "upper", "title", "slug", "snake"])
-        self.assertEqual(plan["start"]["default"], 1)
-        self.assertNotIn("apply", plan)
-        self.assertNotIn("apply", apply)
-        self.assertEqual(set(plan), set(apply))
-
-    def test_random_int_bounds_are_integers(self) -> None:
-        props = self.props("random_int")
-
-        self.assertEqual(props["bounds"]["type"], "array")
-        self.assertEqual(props["bounds"]["items"]["type"], "integer")
-        self.assertNotIn("minimum", props["bounds"]["items"])
-        self.assertEqual(props["count"]["type"], "integer")
-        self.assertEqual(props["count"]["default"], 1)
-        self.assertEqual(props["unique"]["type"], "boolean")
-
-    def test_hash_algorithm_defaults_to_sha256(self) -> None:
-        algorithm = self.props("hash")["algorithm"]
-
-        self.assertEqual(algorithm["default"], "sha256")
-        self.assertEqual(algorithm["type"], "string")
-        self.assertIn("sha256", algorithm["enum"])
-        self.assertIn("sha3-256", algorithm["enum"])
-        self.assertIn("blake2b", algorithm["enum"])
-        self.assertTrue(algorithm["description"].strip())
-        self.assertEqual(self.props("hash")["files"]["type"], "array")
-
     def test_host_procs_top_defaults_to_15_and_cannot_kill(self) -> None:
         props = self.props("host_procs")
 
@@ -880,14 +868,6 @@ class SchemaExampleTests(unittest.TestCase):
         self.assertEqual(schema["properties"]["json"]["type"], "boolean")
         self.assertNotIn("default", schema["properties"]["json"])
         self.assertEqual(set(schema["properties"]), {"files", "json", "no_gps"})
-
-    def test_text_diff_takes_two_required_texts_and_a_context_size(self) -> None:
-        schema = tool("text_diff").schema
-
-        self.assertEqual(set(schema["required"]), {"old", "new"})
-        self.assertEqual(schema["properties"]["unified"]["minimum"], 0)
-        self.assertEqual(schema["properties"]["unified"]["default"], 3)
-        self.assertNotIn("color", schema["properties"])
 
     def test_video_gif_numbers(self) -> None:
         props = self.props("video_gif")
@@ -917,17 +897,11 @@ class SchemaExampleTests(unittest.TestCase):
         self.assertEqual(set(read), {"files", "json"})
 
     def test_read_only_tools_do_not_offer_a_way_to_write_or_copy(self) -> None:
-        for name in ("text_base64", "env_example"):
+        for name in ("env_example",):
             for left in ("output", "overwrite", "copy"):
                 self.assertNotIn(left, self.props(name))
-        for name in ("text_slug", "text_url", "uuid", "password"):
-            self.assertNotIn("copy", self.props(name))
-        self.assertNotIn("write", self.props("data_json"))
         for left in ("live", "interval"):
             self.assertNotIn(left, self.props("host_status"))
-
-    def test_the_timestamp_unit_is_a_choice(self) -> None:
-        self.assertEqual(self.props("timestamp")["unit"]["enum"], ["s", "ms"])
 
 
 @unittest.skipUnless(jsonschema is not None, "jsonschema is not installed")
@@ -961,18 +935,6 @@ class SchemaValidatorTests(unittest.TestCase):
         self.assertFalse(self.valid("port_kill", {"ports": [0]}))
         self.assertFalse(self.valid("port_kill", {"ports": [65536]}))
         self.assertFalse(self.valid("port_kill", {"ports": ["80"]}))
-
-    def test_hash_algorithm_must_be_one_of_the_choices(self) -> None:
-        self.assertTrue(self.valid("hash", {"text": "x", "algorithm": "blake2b"}))
-        self.assertFalse(self.valid("hash", {"text": "x", "algorithm": "md4"}))
-
-    def test_file_rename_replace_must_be_pairs(self) -> None:
-        self.assertTrue(
-            self.valid("file_rename", {"dir": "/d", "replace": [["a", "b"], ["c", "d"]]})
-        )
-        self.assertFalse(self.valid("file_rename", {"dir": "/d", "replace": [["a"]]}))
-        self.assertFalse(self.valid("file_rename", {"dir": "/d", "replace": ["a", "b"]}))
-        self.assertFalse(self.valid("file_rename", {"dir": "/d", "replace": [["a", "b", "c"]]}))
 
     def test_image_info_needs_files(self) -> None:
         self.assertTrue(self.valid("image_info", {"files": ["/a.png"]}))
@@ -1039,10 +1001,6 @@ class DescriptionTests(unittest.TestCase):
             "image_info",
             "video_trim",
             "audio_tags_edit",
-            "file_rename",
-            "file_rename_apply",
-            "hash",
-            "text_base64",
             "jwt",
         ):
             with self.subTest(tool=name):
@@ -1051,11 +1009,8 @@ class DescriptionTests(unittest.TestCase):
                 )
                 self.assertIn("Use absolute paths.", tool(name).description)
         for name in (
-            "uuid",
             "port_kill",
             "host_status",
-            "random_int",
-            "text_slug",
             "image_formats",
         ):
             with self.subTest(tool=name):
@@ -1167,9 +1122,6 @@ class ArgvEveryParameterTests(unittest.TestCase):
 
     def test_arguments_come_in_the_commands_own_order_whatever_the_mapping_order(self) -> None:
         self.assertEqual(
-            argv("text_diff", {"new": "n", "old": "o"}), ["text", "diff", "--", "o", "n"]
-        )
-        self.assertEqual(
             argv("env_compare", {"b": "y", "a": "x"}), ["env", "compare", "--", "x", "y"]
         )
 
@@ -1177,7 +1129,6 @@ class ArgvEveryParameterTests(unittest.TestCase):
 class ArgvExampleTests(unittest.TestCase):
     def test_a_tool_without_input_is_just_its_path_words(self) -> None:
         self.assertEqual(argv("image_formats", {}), ["image", "formats"])
-        self.assertEqual(argv("uuid", {}), ["uuid"])
         self.assertEqual(argv("ffmpeg_status", {}), ["ffmpeg", "status"])
 
     def test_arguments_come_after_a_double_dash(self) -> None:
@@ -1207,7 +1158,7 @@ class ArgvExampleTests(unittest.TestCase):
             ),
             ["image", "compress", "--", "/a.png"],
         )
-        self.assertEqual(argv("uuid", {"count": None}), ["uuid"])
+        self.assertEqual(argv("jwt", {"token": None}), ["jwt"])
 
     def test_options_with_a_value_use_the_equals_form_with_the_longest_name(self) -> None:
         result = argv(
@@ -1240,32 +1191,6 @@ class ArgvExampleTests(unittest.TestCase):
             any_option_order(["image", "compress", "--dir=/pics", "--recursive"]),
         )
 
-    def test_fixed_flags_come_after_the_path_words_and_before_every_option(self) -> None:
-        result = argv("file_rename_apply", {"sources": ["/a"], "prefix": "p_", "suffix": "_s"})
-
-        head, tail = split_at_dashes(result)
-        self.assertEqual(head[:3], ["file", "rename", "--apply"])
-        self.assertEqual(sorted(head[3:]), ["--prefix=p_", "--suffix=_s"])
-        self.assertEqual(tail, ["/a"])
-        self.assertEqual(
-            argv("file_rename_apply", {"sources": ["/a"]}),
-            ["file", "rename", "--apply", "--", "/a"],
-        )
-
-    def test_the_plan_tool_never_passes_apply(self) -> None:
-        self.assertEqual(
-            argv("file_rename", {"sources": ["/a"], "prefix": "p_"}),
-            ["file", "rename", "--prefix=p_", "--", "/a"],
-        )
-
-    def test_pairs_are_two_separate_words_after_each_repeated_option(self) -> None:
-        self.assertEqual(
-            argv("file_rename", {"sources": ["/a"], "replace": [["a", "b"], ["c d", "e"]]}),
-            ["file", "rename", "--replace", "a", "b", "--replace", "c d", "e", "--", "/a"],
-        )
-        result = argv("file_rename", {"dir": "/d", "regex": [["^(\\d+)", "n\\1"]]})
-        self.assertTrue(has_run(result, ["--regex", "^(\\d+)", "n\\1"]), result)
-
     def test_an_option_that_repeats_gives_one_word_for_each_value_in_order(self) -> None:
         result = argv(
             "audio_tags_edit",
@@ -1286,36 +1211,29 @@ class ArgvExampleTests(unittest.TestCase):
 
     def test_a_negative_number_is_an_argument_after_the_double_dash(self) -> None:
         self.assertEqual(
-            argv("random_int", {"bounds": [-5, 10], "count": 3}),
-            ["random", "int", "--count=3", "--", "-5", "10"],
+            argv("port_show", {"ports": [-5, 10], "json": True}),
+            ["port", "show", "--json", "--", "-5", "10"],
         )
         self.assertEqual(
-            argv("random_int", {"bounds": [-10, -5]}), ["random", "int", "--", "-10", "-5"]
+            argv("port_show", {"ports": [-10, -5]}), ["port", "show", "--", "-10", "-5"]
         )
-        self.assertEqual(argv("timestamp", {"value": -1}), ["timestamp", "--", "-1"])
 
     def test_values_that_look_like_options_cannot_be_read_as_options(self) -> None:
+        self.assertEqual(argv("jwt", {"token": "--overwrite"}), ["jwt", "--", "--overwrite"])
+        self.assertEqual(argv("jwt", {"token": "-y"}), ["jwt", "--", "-y"])
+        self.assertEqual(argv("jwt", {"token": "-"}), ["jwt", "--", "-"])
         self.assertEqual(
-            argv("text_base64", {"text": "--overwrite"}), ["text", "base64", "--", "--overwrite"]
+            argv("image_info", {"files": ["-", "--json", "-y"]}),
+            ["image", "info", "--", "-", "--json", "-y"],
         )
-        self.assertEqual(argv("text_slug", {"text": "-y"}), ["text", "slug", "--", "-y"])
-        self.assertEqual(argv("text_slug", {"text": "-"}), ["text", "slug", "--", "-"])
         self.assertEqual(
-            argv("hash", {"files": ["-", "--json", "-y"]}), ["hash", "--", "-", "--json", "-y"]
-        )
-        self.assertEqual(argv("hash", {"text": "--overwrite"}), ["hash", "--text=--overwrite"])
-        self.assertEqual(argv("hash", {"text": "-y"}), ["hash", "--text=-y"])
-        self.assertEqual(argv("hash", {"text": "-"}), ["hash", "--text=-"])
-        self.assertEqual(
-            argv("random_pick", {"items": ["--count=9", "-n", "--"]}),
-            ["random", "pick", "--", "--count=9", "-n", "--"],
+            argv("port_show", {"ports": [5], "json": True}), ["port", "show", "--json", "--", "5"]
         )
 
     def test_empty_strings_are_kept(self) -> None:
-        self.assertEqual(argv("hash", {"text": ""}), ["hash", "--text="])
-        self.assertEqual(argv("text_slug", {"text": ""}), ["text", "slug", "--", ""])
+        self.assertEqual(argv("jwt", {"token": ""}), ["jwt", "--", ""])
         self.assertEqual(
-            argv("random_pick", {"items": ["", "a"]}), ["random", "pick", "--", "", "a"]
+            argv("image_info", {"files": ["", "/a.png"]}), ["image", "info", "--", "", "/a.png"]
         )
 
     def test_unicode_and_spaces_pass_through_untouched(self) -> None:
@@ -1325,8 +1243,8 @@ class ArgvExampleTests(unittest.TestCase):
             ["image", "compress", "--pattern=*é*", "--", path],
         )
         self.assertEqual(
-            argv("text_url", {"text": "Привет мир"}),
-            ["text", "url", "--", "Привет мир"],
+            argv("jwt", {"token": "Привет мир"}),
+            ["jwt", "--", "Привет мир"],
         )
 
     def test_values_outside_a_range_or_choice_are_left_to_click(self) -> None:
@@ -1381,13 +1299,10 @@ class ArgvLeniencyTests(unittest.TestCase):
                 ["image", "compress", "--quality=80", "--max-side=1024", "--", "/a.png"]
             ),
         )
-        self.assertEqual(argv("uuid", {"count": 3.0}), ["uuid", "--count=3"])
         self.assertEqual(
             argv("port_show", {"ports": [80.0, 443]}), ["port", "show", "--", "80", "443"]
         )
-        self.assertEqual(
-            argv("random_int", {"bounds": [-5.0, 10.0]}), ["random", "int", "--", "-5", "10"]
-        )
+        self.assertEqual(argv("host_procs", {"top": 5.0}), ["host", "procs", "--top=5"])
 
     def test_numbers_for_a_number_option(self) -> None:
         self.assertEqual(
@@ -1400,15 +1315,13 @@ class ArgvLeniencyTests(unittest.TestCase):
         )
 
     def test_a_number_is_accepted_where_a_string_is_wanted(self) -> None:
-        self.assertEqual(argv("timestamp", {"value": 5}), ["timestamp", "--", "5"])
+        self.assertEqual(argv("jwt", {"token": 5}), ["jwt", "--", "5"])
+        self.assertEqual(argv("jwt", {"token": 1700000000.5}), ["jwt", "--", "1700000000.5"])
         self.assertEqual(
-            argv("timestamp", {"value": 1700000000.5}), ["timestamp", "--", "1700000000.5"]
+            argv("image_compress", {"sources": ["/a.png"], "pattern": 5}),
+            ["image", "compress", "--pattern=5", "--", "/a.png"],
         )
-        self.assertEqual(
-            argv("timestamp", {"value": "0", "tz": 5}),
-            any_option_order(["timestamp", "--tz=5", "--", "0"]),
-        )
-        self.assertEqual(argv("text_slug", {"text": 2024}), ["text", "slug", "--", "2024"])
+        self.assertEqual(argv("jwt", {"token": 2024}), ["jwt", "--", "2024"])
 
     def test_one_string_is_a_list_of_one(self) -> None:
         self.assertEqual(argv("image_info", {"files": "/a.png"}), ["image", "info", "--", "/a.png"])
@@ -1465,16 +1378,13 @@ class ArgvErrorTests(unittest.TestCase):
             ("image_compress", {"sources": ["/a"], "overwrite": True}, "overwrite"),
             ("host_procs", {"kill": True}, "kill"),
             ("host_procs", {"force": True}, "force"),
-            ("file_rename", {"sources": ["/a"], "apply": True}, "apply"),
-            ("file_rename_apply", {"sources": ["/a"], "apply": True}, "apply"),
             ("audio_tags", {"files": ["/a.mp3"], "set": ["title=x"]}, "set"),
             ("audio_tags_edit", {"files": ["/a.mp3"], "json": True}, "json"),
-            ("text_base64", {"text": "x", "output": "/o.txt"}, "output"),
-            ("data_json", {"files": ["/a.json"], "write": True}, "write"),
+            ("env_example", {"file": "/a.env", "output": "/o.txt"}, "output"),
             ("pdf_text", {"file": "/a.pdf", "output": "/o.txt"}, "output"),
             ("pdf_text", {"file": "/a.pdf", "overwrite": True}, "overwrite"),
             ("host_status", {"live": True}, "live"),
-            ("uuid", {"copy": True}, "copy"),
+            ("env_example", {"file": "/a.env", "copy": True}, "copy"),
         )
         for name, arguments, left in cases:
             with self.subTest(tool=name, left_out=left):
@@ -1488,7 +1398,6 @@ class ArgvErrorTests(unittest.TestCase):
         self.assertEqual(self.message("image_info", {"json": True}), "files is required")
         self.assertEqual(self.message("image_info", {"files": None}), "files is required")
         self.assertEqual(self.message("port_kill", {}), "ports is required")
-        self.assertEqual(self.message("text_diff", {"old": "a"}), "new is required")
 
     def test_a_wrong_type_names_the_property_and_the_type(self) -> None:
         self.assertEqual(
@@ -1518,10 +1427,6 @@ class ArgvErrorTests(unittest.TestCase):
             ("image_compress", {"sources": ["/a"], "pattern": ["a", "b"]}, "pattern"),
             ("port_kill", {"ports": ["80"]}, "ports"),
             ("port_kill", {"ports": [80.5]}, "ports"),
-            ("file_rename", {"sources": ["/a"], "replace": [["a"]]}, "replace"),
-            ("file_rename", {"sources": ["/a"], "replace": [["a", "b", "c"]]}, "replace"),
-            ("file_rename", {"sources": ["/a"], "replace": ["a", "b"]}, "replace"),
-            ("file_rename", {"sources": ["/a"], "replace": "ab"}, "replace"),
         )
         for name, arguments, prop in cases:
             with self.subTest(tool=name, prop=prop, value=arguments):
@@ -1547,8 +1452,6 @@ class ArgvErrorTests(unittest.TestCase):
                 "video_gif",
                 "audio_convert",
                 "audio_trim",
-                "file_rename",
-                "file_rename_apply",
                 "pdf_compress",
             },
         )
@@ -1564,7 +1467,7 @@ class ArgvErrorTests(unittest.TestCase):
                     self.assertEqual(self.message(name, arguments), wanted)
 
     def test_a_batch_tool_with_sources_or_dir_is_accepted(self) -> None:
-        for name in ("image_compress", "video_trim", "audio_convert", "file_rename"):
+        for name in ("image_compress", "video_trim", "audio_convert", "pdf_compress"):
             with self.subTest(tool=name):
                 self.assertIn("--dir=/w", argv(name, {"dir": "/w"}))
                 self.assertEqual(split_at_dashes(argv(name, {"sources": ["/a"]}))[1], ["/a"])
@@ -1573,8 +1476,7 @@ class ArgvErrorTests(unittest.TestCase):
                 self.assertEqual(split_at_dashes(both)[1], ["/a"])
 
     def test_a_tool_that_does_not_take_both_has_no_such_rule(self) -> None:
-        self.assertEqual(argv("hash", {}), ["hash"])
-        self.assertEqual(argv("uuid", {}), ["uuid"])
+        self.assertEqual(argv("jwt", {}), ["jwt"])
         self.assertEqual(argv("host_procs", {}), ["host", "procs"])
 
 
@@ -1875,7 +1777,7 @@ class RunTests(QuietCase):
             got.append(kwargs["items"])
 
         with patched("random shuffle", callback):
-            out = self.run_words(*argv("random_shuffle", {"items": awkward}))
+            out = self.run_words("random", "shuffle", "--", *awkward)
 
         self.assertEqual(out.exit_code, 0, out)
         self.assertEqual(list(got[0]), awkward)
@@ -1890,94 +1792,37 @@ class ValuesEndToEndTests(FolderCase):
     def go(self, name: str, arguments: dict):
         return tools_mod().run(argv(name, arguments))
 
-    def test_text_that_looks_like_an_option_is_encoded_as_text(self) -> None:
+    def test_text_that_looks_like_an_option_is_read_as_the_argument(self) -> None:
         for text in ("--overwrite", "-y", "--json", "-5", "--"):
             with self.subTest(text=text):
-                out = self.go("text_base64", {"text": text})
+                out = self.go("jwt", {"token": text})
 
-                self.assertEqual(out.exit_code, 0, out)
-                self.assertEqual(out.stdout.strip(), base64.b64encode(text.encode()).decode())
+                # A decode failure (exit 1), not a usage error (exit 2) about an unknown option.
+                self.assertEqual(out.exit_code, 1, out)
+                self.assertIn("Cannot decode this JWT", out.stderr)
 
-    def test_unicode_text_with_spaces_is_encoded_as_utf_8(self) -> None:
-        text = "Привет мир 日本語 \U0001f389"
+    def test_unicode_text_with_spaces_is_passed_as_utf_8(self) -> None:
+        payload = {"name": "Привет мир 日本語 \U0001f389"}
+        part = base64.urlsafe_b64encode(json.dumps(payload).encode("utf-8")).decode().rstrip("=")
+        header = base64.urlsafe_b64encode(b'{"alg":"none"}').decode().rstrip("=")
 
-        out = self.go("text_base64", {"text": text})
+        out = self.go("jwt", {"token": f"{header}.{part}.", "json": True})
 
-        self.assertEqual(out.exit_code, 0, out)
-        self.assertEqual(base64.b64decode(out.stdout.strip()).decode("utf-8"), text)
-
-    def test_url_encoding_of_spaces_and_unicode(self) -> None:
-        out = self.go("text_url", {"text": "a b&c=é"})
-
-        self.assertEqual(out.stdout.strip(), "a%20b%26c%3D%C3%A9")
-
-    def test_hash_of_text_that_looks_like_an_option_or_is_empty(self) -> None:
-        for text in ("--overwrite", "-y", "-", "", "é日本 \U0001f389"):
-            with self.subTest(text=text):
-                out = self.go("hash", {"text": text})
-
-                self.assertEqual(out.exit_code, 0, out)
-                self.assertIn(hashlib.sha256(text.encode("utf-8")).hexdigest(), out.stdout)
-
-    def test_hash_with_another_algorithm(self) -> None:
-        out = self.go("hash", {"text": "abc", "algorithm": "md5"})
-
-        self.assertIn(hashlib.md5(b"abc").hexdigest(), out.stdout)
-
-    def test_items_that_look_like_options_are_picked_and_shuffled_as_items(self) -> None:
-        items = ["--overwrite", "-y", "-"]
-
-        picked = self.go("random_pick", {"items": items, "count": 3})
-        shuffled = self.go("random_shuffle", {"items": items})
-
-        self.assertEqual(picked.exit_code, 0, picked)
-        self.assertEqual(sorted(picked.stdout.split()), sorted(items))
-        self.assertEqual(shuffled.exit_code, 0, shuffled)
-        self.assertEqual(sorted(shuffled.stdout.split()), sorted(items))
-
-    def test_negative_bounds(self) -> None:
-        exact = self.go("random_int", {"bounds": [-5, -5]})
-        spread = self.go("random_int", {"bounds": [-10, -5], "count": 30})
-
-        self.assertEqual(exact.stdout.strip(), "-5")
-        numbers = [int(n) for n in spread.stdout.split()]
-        self.assertEqual(len(numbers), 30)
-        self.assertTrue(all(-10 <= n <= -5 for n in numbers), numbers)
-
-    def test_a_negative_timestamp(self) -> None:
-        out = self.go("timestamp", {"value": -1, "utc": True})
-
-        self.assertEqual(out.exit_code, 0, out)
-        self.assertIn("1969-12-31T23:59:59Z", out.stdout)
-
-    def test_a_timestamp_given_as_a_number(self) -> None:
-        out = self.go("timestamp", {"value": 0, "utc": True, "json": True})
-
-        self.assertEqual(json.loads(out.stdout)["utc"], "1970-01-01T00:00:00Z")
-
-    def test_a_whole_float_count_gives_that_many(self) -> None:
-        out = self.go("uuid", {"count": 4.0})
-
-        self.assertEqual(len(out.stdout.split()), 4)
+        self.assertEqual(json.loads(out.stdout)["payload"], payload, out)
 
     def test_file_names_with_spaces_and_unicode_are_found(self) -> None:
-        path = self.write("naïve file 日本.txt", "hello")
+        path = self.png("naïve file 日本.png")
 
-        out = self.go("hash", {"files": [str(path)]})
-
-        self.assertEqual(out.exit_code, 0, out)
-        self.assertIn(hashlib.sha256(b"hello").hexdigest(), out.stdout)
-
-    def test_a_pair_with_spaces_and_unicode_renames_as_given(self) -> None:
-        path = self.write("naïve file.txt", "x")
-
-        out = self.go(
-            "file_rename_apply", {"sources": [str(path)], "replace": [["ï", "i"], [" ", "_"]]}
-        )
+        out = self.go("image_info", {"files": [str(path)], "json": True})
 
         self.assertEqual(out.exit_code, 0, out)
-        self.assertFalse(path.exists())
-        self.assertTrue((self.folder / "naive_file.txt").exists())
+        self.assertEqual(json.loads(out.stdout)[0]["format"], "PNG")
+
+    def test_a_whole_float_count_gives_that_many(self) -> None:
+        out = self.go("host_procs", {"top": 1.0, "json": True})
+
+        self.assertEqual(out.exit_code, 0, out)
+        self.assertLessEqual(len(json.loads(out.stdout)["rows"]), 1)
 
     def test_an_invalid_value_is_refused_by_click_not_by_the_tool_layer(self) -> None:
         out = self.go("port_show", {"ports": [70000]})
@@ -1996,74 +1841,74 @@ class CallTextTests(QuietCase):
         return tools_mod().call(name, arguments)
 
     def test_a_successful_command_returns_its_stdout_as_the_text(self) -> None:
-        with patched("uuid", says(out="alpha\nbeta\n")):
-            result = self.call("uuid", {})
+        with patched("image formats", says(out="alpha\nbeta\n")):
+            result = self.call("image_formats", {})
 
         self.assertEqual(result.text.splitlines(), ["alpha", "beta"])
         self.assertFalse(result.is_error)
         self.assertIsNone(result.data)
 
     def test_none_means_no_arguments(self) -> None:
-        result = self.call("uuid", None)
+        result = self.call("image_formats", None)
 
         self.assertFalse(result.is_error)
-        self.assertRegex(result.text.strip(), r"^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$")
+        self.assertIn("extensions:", result.text)
 
     def test_stderr_follows_the_stdout_under_its_own_line(self) -> None:
-        with patched("uuid", says(out="out line\n", err="err line\n")):
-            result = self.call("uuid", {})
+        with patched("image formats", says(out="out line\n", err="err line\n")):
+            result = self.call("image_formats", {})
 
         self.assertEqual(nonblank_lines(result.text), ["out line", "[stderr]", "err line"])
         self.assertFalse(result.is_error)
 
     def test_stderr_alone(self) -> None:
-        with patched("uuid", says(err="only err\n")):
-            result = self.call("uuid", {})
+        with patched("image formats", says(err="only err\n")):
+            result = self.call("image_formats", {})
 
         self.assertEqual(nonblank_lines(result.text), ["[stderr]", "only err"])
         self.assertFalse(result.is_error)
 
     def test_exit_code_1_adds_its_line_and_is_not_an_error(self) -> None:
-        with patched("uuid", says(out="2 ok, 1 failed\n", code=1)):
-            result = self.call("uuid", {})
+        with patched("image formats", says(out="2 ok, 1 failed\n", code=1)):
+            result = self.call("image_formats", {})
 
         self.assertEqual(nonblank_lines(result.text), ["2 ok, 1 failed", "[exit code 1]"])
         self.assertFalse(result.is_error)
 
     def test_all_three_parts_come_in_this_order(self) -> None:
-        with patched("uuid", says(out="out\n", err="err\n", code=1)):
-            result = self.call("uuid", {})
+        with patched("image formats", says(out="out\n", err="err\n", code=1)):
+            result = self.call("image_formats", {})
 
         self.assertEqual(nonblank_lines(result.text), ["out", "[stderr]", "err", "[exit code 1]"])
 
     def test_nothing_at_all_is_said_so(self) -> None:
-        with patched("uuid", says()):
-            result = self.call("uuid", {})
+        with patched("image formats", says()):
+            result = self.call("image_formats", {})
 
         self.assertEqual(result.text, "(no output)")
         self.assertFalse(result.is_error)
         self.assertIsNone(result.data)
 
     def test_exit_code_1_without_output_still_shows_the_code(self) -> None:
-        with patched("uuid", says(code=1)):
-            result = self.call("uuid", {})
+        with patched("image formats", says(code=1)):
+            result = self.call("image_formats", {})
 
         self.assertIn("[exit code 1]", result.text)
         self.assertFalse(result.is_error)
 
     def test_exit_code_2_or_more_is_an_error_with_the_usage_message(self) -> None:
-        with patched("uuid", raises(click.UsageError("nope, not like this"))):
-            result = self.call("uuid", {})
+        with patched("image formats", raises(click.UsageError("nope, not like this"))):
+            result = self.call("image_formats", {})
 
         self.assertTrue(result.is_error)
         self.assertIn("[stderr]", result.text)
-        self.assertIn("Usage: jzr uuid", result.text)
+        self.assertIn("Usage: jzr image formats", result.text)
         self.assertIn("nope, not like this", result.text)
         self.assertEqual(nonblank_lines(result.text)[-1], "[exit code 2]")
 
     def test_exit_code_3_is_an_error_too(self) -> None:
-        with patched("uuid", says(out="x\n", code=3)):
-            result = self.call("uuid", {})
+        with patched("image formats", says(out="x\n", code=3)):
+            result = self.call("image_formats", {})
 
         self.assertTrue(result.is_error)
         self.assertEqual(nonblank_lines(result.text)[-1], "[exit code 3]")
@@ -2076,8 +1921,8 @@ class CallTextTests(QuietCase):
         self.assertIn("[exit code 2]", result.text)
 
     def test_a_crash_is_an_error_with_one_line_and_no_traceback(self) -> None:
-        with patched("uuid", raises(ValueError("kaput"))):
-            result = self.call("uuid", {})
+        with patched("image formats", raises(ValueError("kaput"))):
+            result = self.call("image_formats", {})
 
         self.assertTrue(result.is_error)
         self.assertIn("jzr failed: ValueError: kaput", result.text)
@@ -2085,13 +1930,13 @@ class CallTextTests(QuietCase):
         self.assertIsNone(result.data)
 
     def test_the_next_call_works_after_a_crash(self) -> None:
-        with patched("uuid", raises(ValueError("kaput"))):
-            self.assertTrue(self.call("uuid", {}).is_error)
+        with patched("image formats", raises(ValueError("kaput"))):
+            self.assertTrue(self.call("image_formats", {}).is_error)
 
-        result = self.call("uuid", {})
+        result = self.call("image_formats", {})
 
         self.assertFalse(result.is_error)
-        self.assertEqual(len(result.text.split()), 1)
+        self.assertIn("extensions:", result.text)
 
     def test_an_unknown_tool_is_an_error_that_names_it(self) -> None:
         result = self.call("no_such_tool", {})
@@ -2122,42 +1967,70 @@ class CallTextTests(QuietCase):
         self.assertIn("files is required", result.text)
 
     def test_a_wrong_type_is_an_error(self) -> None:
-        result = self.call("uuid", {"count": "many"})
+        result = self.call("host_procs", {"top": "many"})
 
         self.assertTrue(result.is_error)
-        self.assertIn("count must be an integer", result.text)
+        self.assertIn("top must be an integer", result.text)
 
     def test_commands_that_are_not_exposed_cannot_be_called_and_never_run(self) -> None:
         ran: list[str] = []
         stack = contextlib.ExitStack()
-        for path in EXPECTED_NOT_EXPOSED:
+        # The commands of the removed tools are not tools any more, so they cannot be called either.
+        every_path = EXPECTED_NOT_EXPOSED | REMOVED_PATHS
+        for path in every_path:
             stack.enter_context(patched(path, lambda _p=path, **kw: ran.append(_p)))
         with stack:
-            for path in sorted(EXPECTED_NOT_EXPOSED):
+            for path in sorted(every_path):
                 for name in (path.replace(" ", "_"), path.replace(" ", "_") + "_", path):
                     with self.subTest(name=name):
                         result = self.call(name, {})
                         self.assertTrue(result.is_error)
         self.assertEqual(ran, [])
 
+    def test_a_removed_tool_answers_like_any_other_unknown_name(self) -> None:
+        ran: list[str] = []
+        unknown = self.call("no_such_tool", {})
+
+        def fake_run(words):
+            ran.append(list(words))
+            return tools_mod().Output(stdout="ran\n", stderr="", exit_code=0)
+
+        with mock.patch.object(tools_mod(), "run", fake_run):
+            for name in REMOVED_TOOLS:
+                with self.subTest(tool=name):
+                    result = self.call(name, {})
+
+                    self.assertTrue(result.is_error)
+                    self.assertEqual(
+                        result.text, unknown.text.replace("no_such_tool", name), result.text
+                    )
+                    self.assertIsNone(result.data)
+        self.assertEqual(ran, [], "a removed tool still ran its command")
+
 
 class CallDataTests(QuietCase):
+    TOKEN = (
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9."
+        "eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U"
+    )
+
     def json_hash(
         self, out: str, code: int | None = None, *, json_flag: bool = True, err: str = ""
     ):
-        with patched("hash", says(out=out, err=err, code=code)):
-            args = {"text": "x"}
+        with patched("jwt", says(out=out, err=err, code=code)):
+            args = {"token": "x"}
             if json_flag:
                 args["json"] = True
-            return tools_mod().call("hash", args)
+            return tools_mod().call("jwt", args)
 
     def test_json_output_is_parsed_into_data_and_the_text_holds_the_same_json(self) -> None:
-        result = tools_mod().call("hash", {"text": "abc", "json": True})
+        result = tools_mod().call("jwt", {"token": self.TOKEN, "json": True})
 
-        self.assertFalse(result.is_error)
-        self.assertIsInstance(result.data, list)
-        self.assertEqual(json.loads(result.text), result.data)
-        self.assertIn(hashlib.sha256(b"abc").hexdigest(), json.dumps(result.data))
+        self.assertFalse(result.is_error, result.text)
+        self.assertIsInstance(result.data, dict)
+        self.assertIn('"alg": "HS256"', result.text)
+        self.assertEqual(result.data["header"]["alg"], "HS256")
+        self.assertEqual(result.data["payload"]["sub"], "1234567890")
 
     def test_without_json_there_is_no_data_even_if_the_output_happens_to_be_json(self) -> None:
         result = self.json_hash('{"a": 1}\n', json_flag=False)
@@ -2166,8 +2039,8 @@ class CallDataTests(QuietCase):
         self.assertIn('{"a": 1}', result.text)
 
     def test_json_false_gives_no_data(self) -> None:
-        with patched("hash", says(out="[1]\n")):
-            result = tools_mod().call("hash", {"text": "x", "json": False})
+        with patched("jwt", says(out="[1]\n")):
+            result = tools_mod().call("jwt", {"token": "x", "json": False})
 
         self.assertIsNone(result.data)
 
@@ -2184,8 +2057,8 @@ class CallDataTests(QuietCase):
         self.assertTrue(result.is_error)
 
     def test_a_crash_gives_no_data(self) -> None:
-        with patched("hash", raises(ValueError("x"))):
-            result = tools_mod().call("hash", {"text": "x", "json": True})
+        with patched("jwt", raises(ValueError("x"))):
+            result = tools_mod().call("jwt", {"token": "x", "json": True})
 
         self.assertIsNone(result.data)
         self.assertTrue(result.is_error)
@@ -2237,8 +2110,11 @@ class CallCutTests(QuietCase):
         self.assertEqual(tools_mod().MAX_TEXT, 20_000)
 
     def test_a_long_text_is_cut_at_a_line_end_with_a_closing_line(self) -> None:
-        with mock.patch.object(tools_mod(), "MAX_TEXT", 1000), patched("uuid", self.rows(500)):
-            result = tools_mod().call("uuid", {})
+        with (
+            mock.patch.object(tools_mod(), "MAX_TEXT", 1000),
+            patched("image formats", self.rows(500)),
+        ):
+            result = tools_mod().call("image_formats", {})
 
         lines = result.text.rstrip("\n").split("\n")
         closing = lines[-1]
@@ -2257,15 +2133,18 @@ class CallCutTests(QuietCase):
         self.assertFalse(result.is_error)
 
     def test_a_text_within_the_limit_is_not_touched(self) -> None:
-        with mock.patch.object(tools_mod(), "MAX_TEXT", 1000), patched("uuid", self.rows(50)):
-            result = tools_mod().call("uuid", {})
+        with (
+            mock.patch.object(tools_mod(), "MAX_TEXT", 1000),
+            patched("image formats", self.rows(50)),
+        ):
+            result = tools_mod().call("image_formats", {})
 
         self.assertEqual(result.text.splitlines(), [f"row {i:03d}" for i in range(50)])
         self.assertNotIn("more lines", result.text)
 
     def test_the_real_limit_cuts_a_real_flood(self) -> None:
-        with patched("uuid", self.rows(5000)):
-            result = tools_mod().call("uuid", {})
+        with patched("image formats", self.rows(5000)):
+            result = tools_mod().call("image_formats", {})
 
         self.assertLess(len(result.text), 20_000 + 200)
         match = re.search(
@@ -2423,66 +2302,6 @@ class ReadOnlyToolTests(FolderCase):
     def call(self, name: str, arguments: dict):
         return tools_mod().call(name, arguments)
 
-    def test_hash_of_a_file_and_of_text(self) -> None:
-        path = self.write("n.txt", "hello")
-
-        of_file = self.call("hash", {"files": [str(path)], "json": True})
-        of_text = self.call("hash", {"text": "abc"})
-
-        self.assertFalse(of_file.is_error, of_file.text)
-        self.assertEqual(of_file.data[0]["hash"], hashlib.sha256(b"hello").hexdigest())
-        self.assertEqual(of_file.data[0]["algorithm"], "sha256")
-        self.assertEqual(of_text.text.strip(), hashlib.sha256(b"abc").hexdigest())
-
-    def test_file_rename_only_plans_and_file_rename_apply_renames(self) -> None:
-        source = self.write("f1.txt", "1")
-
-        plan = self.call("file_rename", {"sources": [str(source)], "prefix": "x_"})
-
-        self.assertFalse(plan.is_error, plan.text)
-        self.assertIn("would be renamed", plan.text)
-        self.assertTrue(source.exists())
-        self.assertFalse((self.folder / "x_f1.txt").exists())
-
-        done = self.call("file_rename_apply", {"sources": [str(source)], "prefix": "x_"})
-
-        self.assertFalse(done.is_error, done.text)
-        self.assertFalse(source.exists())
-        self.assertEqual((self.folder / "x_f1.txt").read_text(encoding="utf-8"), "1")
-
-    def test_file_rename_cannot_be_told_to_apply(self) -> None:
-        source = self.write("f1.txt", "1")
-
-        result = self.call("file_rename", {"sources": [str(source)], "prefix": "x_", "apply": True})
-
-        self.assertTrue(result.is_error)
-        self.assertIn("unknown argument 'apply'", result.text)
-        self.assertTrue(source.exists())
-        self.assertEqual(sorted(p.name for p in self.folder.iterdir()), ["f1.txt"])
-
-    def test_file_rename_plan_as_json_is_data(self) -> None:
-        source = self.write("f1.txt", "1")
-
-        result = self.call("file_rename", {"sources": [str(source)], "prefix": "x_", "json": True})
-
-        self.assertFalse(result.is_error, result.text)
-        self.assertIsNotNone(result.data)
-        self.assertEqual(json.loads(result.text), result.data)
-        self.assertTrue(source.exists())
-
-    def test_data_json_formats_and_never_writes(self) -> None:
-        source = self.write("d.json", '{"b":1,"a":[1,2]}')
-        before = source.read_bytes()
-
-        shown = self.call("data_json", {"files": [str(source)], "indent": 2})
-        refused = self.call("data_json", {"files": [str(source)], "indent": 2, "write": True})
-
-        self.assertFalse(shown.is_error, shown.text)
-        self.assertIn('"b": 1', shown.text)
-        self.assertTrue(refused.is_error)
-        self.assertIn("unknown argument 'write'", refused.text)
-        self.assertEqual(source.read_bytes(), before)
-
     def test_pdf_text_returns_the_text_and_never_writes_a_file(self) -> None:
         from tests import text_pdf_fixtures as tx
 
@@ -2520,24 +2339,9 @@ class ReadOnlyToolTests(FolderCase):
         self.assertIn("no selectable text; the PDF may be scanned (there is no OCR)", result.text)
         self.assertIn("[exit code 1]", result.text)
 
-    def test_text_base64_cannot_write_a_file_or_use_the_clipboard(self) -> None:
-        target = self.folder / "out.txt"
-        for left in ({"output": str(target)}, {"overwrite": True}, {"copy": True}):
-            with self.subTest(left_out=sorted(left)):
-                result = self.call("text_base64", {"text": "hi", **left})
-                self.assertTrue(result.is_error)
-                self.assertIn(f"unknown argument '{next(iter(left))}'", result.text)
-        self.assertFalse(target.exists())
-
     def test_the_clipboard_option_is_refused_before_anything_runs(self) -> None:
         ran: list[str] = []
-        for name, path in (
-            ("text_slug", "text slug"),
-            ("text_url", "text url"),
-            ("uuid", "uuid"),
-            ("password", "password"),
-            ("env_example", "env example"),
-        ):
+        for name, path in (("env_example", "env example"),):
             with self.subTest(tool=name), patched(path, lambda _n=name, **kw: ran.append(_n)):
                 result = self.call(name, {"copy": True})
                 self.assertTrue(result.is_error)
@@ -2568,32 +2372,6 @@ class ReadOnlyToolTests(FolderCase):
         self.assertFalse(result.is_error, result.text)
         self.assertIn("B", result.text)
         self.assertIn("C", result.text)
-
-    def test_text_diff_of_two_files_differing_is_not_an_error(self) -> None:
-        old = self.write("old.txt", "one\ntwo\n")
-        new = self.write("new.txt", "one\nzwei é\n")
-
-        result = self.call("text_diff", {"old": str(old), "new": str(new)})
-
-        self.assertFalse(result.is_error, result.text)
-        self.assertIn("-two", result.text)
-        self.assertIn("+zwei é", result.text)
-        self.assertTrue(result.text.rstrip().endswith("[exit code 1]"))
-
-    def test_text_diff_of_equal_files_has_no_output(self) -> None:
-        old = self.write("old.txt", "same\n")
-        new = self.write("new.txt", "same\n")
-
-        result = self.call("text_diff", {"old": str(old), "new": str(new)})
-
-        self.assertEqual(result.text, "(no output)")
-        self.assertFalse(result.is_error)
-
-    def test_text_diff_cannot_ask_for_colour(self) -> None:
-        result = self.call("text_diff", {"old": "a", "new": "b", "color": "always"})
-
-        self.assertTrue(result.is_error)
-        self.assertIn("unknown argument 'color'", result.text)
 
     def test_port_show_as_json_is_a_list(self) -> None:
         from jzr_tools.core.network import PortOwner
@@ -2651,11 +2429,6 @@ class ReadOnlyToolTests(FolderCase):
         self.assertFalse(result.is_error, result.text)
         self.assertEqual(result.data["header"]["alg"], "HS256")
         self.assertEqual(result.data["payload"]["sub"], "1234567890")
-
-    def test_random_int_in_a_range(self) -> None:
-        result = self.call("random_int", {"bounds": [7, 7]})
-
-        self.assertEqual(result.text.strip(), "7")
 
     def test_ffmpeg_status_reports_without_changing_anything(self) -> None:
         result = self.call("ffmpeg_status", {})

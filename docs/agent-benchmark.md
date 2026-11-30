@@ -114,8 +114,10 @@ never. Its tool list sits in every session, used or not.
   1.05x, are within the noise.
 - The jobs were picked for jzr. On work that needs no media, PDF or data tool,
   jzr adds its session cost and nothing else.
-- In `rename` no setup used jzr; the agent used `mv`. The skills do not yet
-  make it reach for `jzr file rename`.
+- In `rename` no setup used jzr; the agent used `mv`. Since 0.5.0 the skills
+  and the MCP server leave `jzr file rename` and other small jobs agents do
+  with standard tools out (see [AI agents](ai-agents.md)), so these runs
+  predate that change.
 - Costs are at API prices. On a subscription the turns and seconds matter more
   than the dollars.
 

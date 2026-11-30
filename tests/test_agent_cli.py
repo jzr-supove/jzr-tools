@@ -400,7 +400,15 @@ class PackagedSkillTests(AgentCase):
         self.assertEqual([line.split(":", 1)[0] for line in lines[:-1]], list(NAMES))
         self.assertEqual(lines[-1], HINT)
         for name, line in zip(NAMES, lines, strict=False):
-            self.assertEqual(line, f"{name}: {DESCRIPTIONS[name]}")
+            if name == "jzr-data":
+                # Its description is trimmed (docs/features/agent-trim/spec.md): it is the one
+                # in the packaged SKILL.md, whatever the wording.
+                front = (PACKAGED_SKILLS / name / "SKILL.md").read_text(encoding="utf-8")
+                packaged = re.search(r"(?m)^description: (.+)$", front)
+                self.assertIsNotNone(packaged)
+                self.assertEqual(line, f"{name}: {packaged.group(1)}")
+            else:
+                self.assertEqual(line, f"{name}: {DESCRIPTIONS[name]}")
 
     def test_a_name_prints_the_skill_file_of_that_skill(self) -> None:
         for name in NAMES:

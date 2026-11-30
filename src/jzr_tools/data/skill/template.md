@@ -22,16 +22,14 @@ Each line is a command with its own arguments and options, then what it does. Ru
 [pdf] - `jzr pdf merge`, `organize` and `from-images` make one file, so they exit 1 when they skip it: nothing was written.
 [media pdf] - `-o FILE` names the output of one source. `--outdir DIR` collects the outputs of many.
 [pdf] - PAGES are page numbers from 1 and ranges: `1-3,5`, `7-` (to the end), `2-last`; `last` is the last page, so there is no need to count pages first. `jzr pdf split --pages` separates its groups with `;`.
-[media pdf data] - With no SOURCES, a command takes every matching file in `--dir` (default: the current folder); `-r` adds subfolders and `-p REGEX` filters.
+[media pdf] - With no SOURCES, a command takes every matching file in `--dir` (default: the current folder); `-r` adds subfolders and `-p REGEX` filters.
 [media pdf] - Files named as SOURCES need no dry run. Preview a scan with `--dry-run` only when the folder may hold files the user did not mean.
 [data] - `jzr data convert` reads CSV cells as text; `--types` makes numbers, true/false and empty cells real values, which Excel and JSON output need for real numbers.
 [data] - `jzr data convert` prints text formats to stdout; `-o FILE` writes a file instead. Excel output is always a file, `-o FILE` or `<name>.xlsx` beside the source: never redirect it with `>`. Its `wrote ...` line counts the rows and the number and text cells, so there is no need to convert back to check.
-[data] - `jzr file rename` only shows its plan; `-y` applies it and renames in place. `jzr data json -w` rewrites its files in place.
 [media] - `jzr audio tags` with an editing option changes the file in place.
 - Use `--json` where a command has it, to read results by program.
 - Exit codes: 0 all went well, 1 something failed, 2 wrong usage. One bad file does not stop the others.
-[data] - `jzr text diff` and `jzr env compare` exit 1 when they find a difference, 2 when a file cannot be read.
-[data] - Quote regexes and rename templates.
+[data] - `jzr env compare` exits 1 when it finds a difference, 2 when a file cannot be read.
 [data] - Never put a secret on the command line: `jzr jwt` takes it with `--secret-env` or `--secret-file`.
 [media] - `jzr download` needs yt-dlp and ffmpeg; `jzr ytdlp status` says what it would use. `jzr ytdlp install` downloads yt-dlp and `jzr ytdlp remove` deletes it: suggest those to the user instead of running them. A download of a single video inside a playlist URL gets only that video unless `--playlist`.
 [media] - Video commands and most audio commands need ffmpeg; `jzr ffmpeg status` says whether there is one. `jzr ffmpeg install` downloads it and `jzr ffmpeg remove` deletes it: suggest those to the user instead of running them.
