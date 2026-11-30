@@ -176,7 +176,7 @@ class InstallCommandTests(CliTestCase):
 
     def test_a_machine_without_a_build_points_to_the_manual_route(self) -> None:
         cases = [
-            ("FreeBSD", "amd64", "sudo apt install ffmpeg"),
+            ("FreeBSD", "amd64", "sudo pkg install ffmpeg"),
             ("Windows", "x86", "winget install Gyan.FFmpeg"),
             ("Darwin", "i386", "brew install ffmpeg"),
         ]
@@ -193,6 +193,47 @@ class InstallCommandTests(CliTestCase):
                 self.assertNotIn("Traceback", describe(result))
                 resolve_mock.assert_not_called()
                 install_mock.assert_not_called()
+
+    def os_release(self, text: str):  # noqa: ANN201
+        """Point the Linux hint at a made-up /etc/os-release, so the machine running the tests does not matter."""
+        path = self.root / "os-release"
+        path.write_text(text, encoding="utf-8")
+        return mock.patch(f"{INSTALL_MODULE}.OS_RELEASE", path)
+
+    def test_the_linux_hint_names_the_package_manager_of_the_distribution(self) -> None:
+        cases = [
+            ("fedora", 'NAME="Fedora Linux"\nID=fedora\nVERSION_ID=44\n', "sudo dnf install ffmpeg-free"),
+            ("rocky", 'ID="rocky"\nID_LIKE="rhel centos fedora"\n', "sudo dnf install ffmpeg-free"),
+            ("ubuntu", "ID=ubuntu\nID_LIKE=debian\n", "sudo apt install ffmpeg"),
+            ("arch", "ID=arch\n", "sudo pacman -S ffmpeg"),
+        ]
+        for name, content, route in cases:
+            for machine, why in (("i686", "no build for this machine"), ("x86_64", "download fails")):
+                with self.subTest(distro=name, case=why):
+                    patches = [
+                        mock.patch("platform.system", return_value="Linux"),
+                        mock.patch("platform.machine", return_value=machine),
+                        self.os_release(content),
+                        mock.patch(f"{INSTALL_MODULE}.urlopen_fetch", side_effect=OSError("refused")),
+                        mock.patch(f"{INSTALL_MODULE}.install"),
+                    ]
+                    with patches[0], patches[1], patches[2], patches[3], patches[4] as install_mock:
+                        result = self.invoke(["ffmpeg", "install", "--yes"])
+                    self.assertEqual(result.exit_code, 1, describe(result))
+                    self.assertIn(f"Install it yourself: {route}", err(result))
+                    self.assertNotIn("Traceback", describe(result))
+                    install_mock.assert_not_called()
+
+    def test_the_fedora_message_does_not_send_the_user_to_apt(self) -> None:
+        with mock.patch("platform.system", return_value="Linux"), mock.patch(
+            "platform.machine", return_value="x86_64"
+        ), self.os_release("ID=fedora\n"), mock.patch(
+            f"{INSTALL_MODULE}.urlopen_fetch", side_effect=OSError("refused")
+        ):
+            result = self.invoke(["ffmpeg", "install", "--yes"])
+        self.assertEqual(result.exit_code, 1, describe(result))
+        self.assertIn("dnf", err(result))
+        self.assertNotIn("apt", err(result))
 
     def test_a_failure_while_looking_up_the_release_is_one_line_on_stderr(self) -> None:
         text = f"could not download ffmpeg from {HOST}: connection refused. Install it yourself: winget install Gyan.FFmpeg"

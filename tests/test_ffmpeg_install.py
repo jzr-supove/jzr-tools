@@ -18,6 +18,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import ssl
 import stat
 import sys
 import tarfile
@@ -208,11 +209,211 @@ class PickSourceTests(unittest.TestCase):
             with self.subTest(system=system, machine=machine):
                 self.assertIsNone(pick_source(system, machine))
 
-    def test_manual_route_per_system(self) -> None:
+    def test_manual_route_for_windows_macos_and_freebsd(self) -> None:
         self.assertEqual(manual_route("Windows"), "winget install Gyan.FFmpeg")
         self.assertEqual(manual_route("Darwin"), "brew install ffmpeg")
-        self.assertEqual(manual_route("Linux"), "sudo apt install ffmpeg")
-        self.assertEqual(manual_route("FreeBSD"), "sudo apt install ffmpeg")
+        self.assertEqual(manual_route("FreeBSD"), "sudo pkg install ffmpeg")
+
+    def test_freebsd_and_the_other_systems_ignore_the_os_release_file(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            fedora = Path(folder) / "os-release"
+            fedora.write_text("ID=fedora\n", encoding="utf-8")
+            self.assertEqual(manual_route("FreeBSD", os_release=fedora), "sudo pkg install ffmpeg")
+            self.assertEqual(manual_route("Darwin", os_release=fedora), "brew install ffmpeg")
+            self.assertEqual(
+                manual_route("Windows", os_release=fedora), "winget install Gyan.FFmpeg"
+            )
+
+
+# --- the Linux hint follows the distribution -----------------------------------
+
+APT = "sudo apt install ffmpeg"
+DNF = "sudo dnf install ffmpeg-free"
+PACMAN = "sudo pacman -S ffmpeg"
+ZYPPER = "sudo zypper install ffmpeg"
+APK = "sudo apk add ffmpeg"
+GENERIC = "your package manager's ffmpeg package"
+
+# Trimmed copies of what each distribution ships in /etc/os-release.
+OS_RELEASES = {
+    "ubuntu": (
+        'PRETTY_NAME="Ubuntu 24.04.1 LTS"\nNAME="Ubuntu"\nVERSION_ID="24.04"\nID=ubuntu\n'
+        "ID_LIKE=debian\nHOME_URL=\"https://www.ubuntu.com/\"\n",
+        APT,
+    ),
+    "debian": (
+        'PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"\nNAME="Debian GNU/Linux"\nVERSION_ID="12"\n'
+        "ID=debian\nHOME_URL=\"https://www.debian.org/\"\n",
+        APT,
+    ),
+    "linux mint": (
+        'NAME="Linux Mint"\nVERSION="22 (Wilma)"\nID=linuxmint\nID_LIKE=ubuntu\n'
+        "VERSION_CODENAME=wilma\nUBUNTU_CODENAME=noble\n",
+        APT,
+    ),
+    "fedora": (
+        'NAME="Fedora Linux"\nVERSION="44 (Workstation Edition)"\nID=fedora\nVERSION_ID=44\n'
+        'PRETTY_NAME="Fedora Linux 44 (Workstation Edition)"\n',
+        DNF,
+    ),
+    "rocky": (
+        'NAME="Rocky Linux"\nVERSION="9.4 (Blue Onyx)"\nID="rocky"\nID_LIKE="rhel centos fedora"\n'
+        'VERSION_ID="9.4"\nPLATFORM_ID="platform:el9"\n',
+        DNF,
+    ),
+    "centos": ('NAME="CentOS Stream"\nVERSION="9"\nID="centos"\nID_LIKE="rhel fedora"\n', DNF),
+    "rhel": ('NAME="Red Hat Enterprise Linux"\nVERSION="9.4 (Plow)"\nID="rhel"\nID_LIKE="fedora"\n', DNF),
+    "arch": (
+        'NAME="Arch Linux"\nPRETTY_NAME="Arch Linux"\nID=arch\nBUILD_ID=rolling\n'
+        'HOME_URL="https://archlinux.org/"\n',
+        PACMAN,
+    ),
+    "manjaro": ('NAME="Manjaro Linux"\nID=manjaro\nID_LIKE=arch\n', PACMAN),
+    "opensuse tumbleweed": (
+        'NAME="openSUSE Tumbleweed"\n# comment line\nID="opensuse-tumbleweed"\n'
+        'ID_LIKE="opensuse suse"\nVERSION_ID="20241101"\n',
+        ZYPPER,
+    ),
+    "opensuse leap": ('NAME="openSUSE Leap"\nID="opensuse-leap"\nID_LIKE="suse opensuse"\n', ZYPPER),
+    "suse": ('NAME="SLES"\nID="sles"\nID_LIKE="suse"\n', ZYPPER),
+    "alpine": (
+        "NAME=\"Alpine Linux\"\nID=alpine\nVERSION_ID=3.20.3\n"
+        'PRETTY_NAME="Alpine Linux v3.20"\n',
+        APK,
+    ),
+    "unknown distro": ('NAME="Plan Nine"\nID=plan9\nVERSION_ID=4\n', GENERIC),
+    "empty file": ("", GENERIC),
+    "no id at all": ('NAME="Mystery"\nVERSION_ID=1\n', GENERIC),
+    "id wins over id_like": ("ID=fedora\nID_LIKE=debian\n", DNF),
+    "unknown id, known id_like": ('ID=somedistro\nID_LIKE="gentoo arch"\n', PACMAN),
+}
+
+
+class ManualRouteLinuxTests(unittest.TestCase):
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+
+    def release_file(self, text: str) -> Path:
+        path = self.folder / "os-release"
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def test_each_distribution_gets_its_own_package_manager(self) -> None:
+        for name, (text, want) in OS_RELEASES.items():
+            with self.subTest(distro=name):
+                self.assertEqual(manual_route("Linux", os_release=self.release_file(text)), want)
+
+    def test_a_missing_file_gives_the_generic_hint(self) -> None:
+        self.assertEqual(
+            manual_route("Linux", os_release=self.folder / "no-such-os-release"), GENERIC
+        )
+
+    def test_an_unreadable_file_gives_the_generic_hint(self) -> None:
+        # A folder cannot be read as a file on any platform.
+        self.assertEqual(manual_route("Linux", os_release=self.folder), GENERIC)
+
+    def test_a_file_that_is_not_text_gives_the_generic_hint(self) -> None:
+        path = self.folder / "os-release"
+        path.write_bytes(b"\xff\xfe\x00ID=fedora\n\xff")
+        self.assertEqual(manual_route("Linux", os_release=path), GENERIC)
+
+    def test_the_module_constant_is_where_the_default_file_is_read_from(self) -> None:
+        # The installer's messages call manual_route(system) without a path; tests of those
+        # point this constant elsewhere.
+        fedora = self.release_file(OS_RELEASES["fedora"][0])
+        with mock.patch.object(ffmpeg_install, "OS_RELEASE", fedora):
+            self.assertEqual(manual_route("Linux"), DNF)
+        arch = self.release_file(OS_RELEASES["arch"][0])
+        with mock.patch.object(ffmpeg_install, "OS_RELEASE", arch):
+            self.assertEqual(manual_route("Linux"), PACMAN)
+
+    def test_a_missing_default_file_gives_the_generic_hint(self) -> None:
+        with mock.patch.object(ffmpeg_install, "OS_RELEASE", self.folder / "nothing"):
+            self.assertEqual(manual_route("Linux"), GENERIC)
+
+    def test_the_install_error_on_linux_names_the_distributions_package_manager(self) -> None:
+        for name in ("fedora", "debian", "arch"):
+            text, want = OS_RELEASES[name]
+            with self.subTest(distro=name), mock.patch.object(
+                ffmpeg_install, "OS_RELEASE", self.release_file(text)
+            ):
+                fetch = FakeFetch({CHECKSUMS_URL: (b"", None, None)})
+                with self.assertRaises(InstallError) as caught:
+                    resolve(pick_source("Linux", "x86_64"), fetch=fetch)
+                self.assertIn(f"Install it yourself: {want}", str(caught.exception))
+
+
+# --- the one place jzr goes to the network ---------------------------------------
+
+
+class UrlopenFetchTests(unittest.TestCase):
+    def fetch(self, url: str = "https://example.com/file") -> mock.MagicMock:
+        """Call ``urlopen_fetch`` against a fake ``urlopen``; return that fake."""
+        answer = mock.MagicMock()
+        answer.geturl.return_value = url
+        answer.headers.get.return_value = "5"
+        with mock.patch("urllib.request.urlopen", return_value=answer) as urlopen:
+            response = ffmpeg_install.urlopen_fetch(url)
+        self.assertEqual((response.url, response.size), (url, 5))
+        return urlopen
+
+    def context(self) -> ssl.SSLContext:
+        urlopen = self.fetch()
+        urlopen.assert_called_once()
+        self.assertIn("context", urlopen.call_args.kwargs, "urlopen got no SSL context")
+        context = urlopen.call_args.kwargs["context"]
+        self.assertIsInstance(context, ssl.SSLContext)
+        return context
+
+    def test_the_context_checks_certificates_and_host_names(self) -> None:
+        context = self.context()
+        self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
+        self.assertTrue(context.check_hostname)
+
+    @unittest.skipUnless(hasattr(ssl, "VERIFY_X509_STRICT"), "this Python has no strict flag")
+    def test_the_strict_x509_flag_is_not_set(self) -> None:
+        context = self.context()
+        self.assertFalse(context.verify_flags & ssl.VERIFY_X509_STRICT)
+
+    @unittest.skipUnless(hasattr(ssl, "VERIFY_X509_STRICT"), "this Python has no strict flag")
+    def test_the_flag_is_cleared_even_when_the_default_context_sets_it(self) -> None:
+        # Python 3.13 sets it in the default context, 3.12 does not: force it on, so this
+        # test means the same on every version.
+        default = ssl.create_default_context()
+        default.verify_flags |= ssl.VERIFY_X509_STRICT
+        with mock.patch("ssl.create_default_context", return_value=default) as make:
+            context = self.context()
+        make.assert_called()
+        self.assertFalse(context.verify_flags & ssl.VERIFY_X509_STRICT)
+        self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
+        self.assertTrue(context.check_hostname)
+
+    @unittest.skipUnless(hasattr(ssl, "VERIFY_X509_STRICT"), "this Python has no strict flag")
+    def test_nothing_else_of_the_default_context_is_relaxed(self) -> None:
+        default = ssl.create_default_context()
+        default.verify_flags |= ssl.VERIFY_X509_STRICT
+        with mock.patch("ssl.create_default_context", return_value=default):
+            context = self.context()
+        # Only the strict bit may differ from what Python's own default context asks for.
+        reference = ssl.create_default_context()
+        self.assertEqual(
+            context.verify_flags | ssl.VERIFY_X509_STRICT,
+            reference.verify_flags | ssl.VERIFY_X509_STRICT,
+        )
+        self.assertEqual(context.minimum_version, reference.minimum_version)
+
+    def test_the_request_still_names_the_url_and_the_client(self) -> None:
+        urlopen = self.fetch("https://example.com/a")
+        request = urlopen.call_args.args[0]
+        self.assertEqual(request.full_url, "https://example.com/a")
+        self.assertEqual(request.get_header("User-agent"), "jzr")
+
+    def test_the_yt_dlp_installer_goes_through_the_same_function(self) -> None:
+        from jzr_tools.core import ytdlp_install
+
+        self.assertIs(ytdlp_install.urlopen_fetch, ffmpeg_install.urlopen_fetch)
 
 
 # --- fake downloads ------------------------------------------------------------
@@ -336,11 +537,20 @@ class ResolveBtbnTests(unittest.TestCase):
             "ffmpeg-n10.0-latest-winarm64-gpl-shared-10.0.zip",
             "ffmpeg-n10.0-latest-linuxarm64-gpl-shared-10.0.tar.xz",
         ]
+        with tempfile.TemporaryDirectory() as folder:
+            debian = Path(folder) / "os-release"
+            debian.write_text(OS_RELEASES["debian"][0], encoding="utf-8")
+            self.check_layout_error(names, debian)
+
+    def check_layout_error(self, names: list[str], os_release: Path) -> None:
+        # The Linux hint depends on the machine's distribution; pin it to Debian here.
         for system, machine, route in [
             ("Windows", "AMD64", "winget install Gyan.FFmpeg"),
             ("Linux", "x86_64", "sudo apt install ffmpeg"),
         ]:
-            with self.subTest(system=system):
+            with self.subTest(system=system), mock.patch.object(
+                ffmpeg_install, "OS_RELEASE", os_release
+            ):
                 with self.assertRaises(InstallError) as caught:
                     resolve(pick_source(system, machine), fetch=btbn_fetch(names))
                 message = str(caught.exception)

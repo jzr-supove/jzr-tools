@@ -25,13 +25,17 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from jzr_tools.core.paths import data_dir
+
+if TYPE_CHECKING:
+    import ssl
 
 __all__ = [
     "SOURCES",
     "Archive",
+    "OS_RELEASE",
     "InstallError",
     "Installed",
     "Release",
@@ -126,14 +130,55 @@ def pick_source(system: str, machine: str) -> Source | None:
     return SOURCES.get((system_key, machine_key))
 
 
-def manual_route(system: str) -> str:
-    """Return the usual way to install ffmpeg by hand on ``system``."""
+OS_RELEASE = Path("/etc/os-release")
+
+# Distribution IDs (from os-release ID, then ID_LIKE) and how each installs
+# ffmpeg. Fedora's own repositories ship it as ffmpeg-free.
+_LINUX_ROUTES = {
+    "debian": "sudo apt install ffmpeg",
+    "ubuntu": "sudo apt install ffmpeg",
+    "fedora": "sudo dnf install ffmpeg-free",
+    "rhel": "sudo dnf install ffmpeg-free",
+    "centos": "sudo dnf install ffmpeg-free",
+    "arch": "sudo pacman -S ffmpeg",
+    "opensuse": "sudo zypper install ffmpeg",
+    "suse": "sudo zypper install ffmpeg",
+    "alpine": "sudo apk add ffmpeg",
+}
+_LINUX_FALLBACK = "your package manager's ffmpeg package"
+
+
+def _distribution_ids(os_release: Path) -> list[str]:
+    """ID, then each ID_LIKE entry, from an os-release file; empty if unreadable."""
+    try:
+        text = os_release.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return []
+    fields = {}
+    for line in text.splitlines():
+        key, sep, value = line.strip().partition("=")
+        if sep and not key.startswith("#"):
+            fields[key] = value.strip().strip("\"'")
+    return [fields.get("ID", ""), *fields.get("ID_LIKE", "").split()]
+
+
+def manual_route(system: str, *, os_release: Path | None = None) -> str:
+    """Return the usual way to install ffmpeg by hand on ``system``.
+
+    On Linux the package manager is taken from ``os_release`` (default
+    :data:`OS_RELEASE`).
+    """
     lowered = system.lower()
     if lowered == "windows":
         return "winget install Gyan.FFmpeg"
     if lowered == "darwin":
         return "brew install ffmpeg"
-    return "sudo apt install ffmpeg"
+    if lowered == "freebsd":
+        return "sudo pkg install ffmpeg"
+    for distribution in _distribution_ids(OS_RELEASE if os_release is None else os_release):
+        if distribution in _LINUX_ROUTES:
+            return _LINUX_ROUTES[distribution]
+    return _LINUX_FALLBACK
 
 
 _SYSTEM_NAMES = {"windows": "Windows", "linux": "Linux", "macos": "Darwin"}
@@ -184,7 +229,22 @@ def urlopen_fetch(url: str) -> _UrllibResponse:
     import urllib.request
 
     request = urllib.request.Request(url, headers={"User-Agent": "jzr"})
-    return _UrllibResponse(urllib.request.urlopen(request, timeout=30))
+    return _UrllibResponse(urllib.request.urlopen(request, timeout=30, context=_tls_context()))
+
+
+def _tls_context() -> ssl.SSLContext:
+    """The default checks without Python 3.13's strict X.509 mode.
+
+    Certificates and host names are still verified. Strict mode also rejects
+    roots that lack an Authority Key Identifier, which TLS-inspecting proxies
+    on company networks often use; curl, browsers and Python 3.12 accept them.
+    """
+    import ssl
+
+    context = ssl.create_default_context()
+    strict = getattr(ssl, "VERIFY_X509_STRICT", 0)
+    context.verify_flags &= ~strict
+    return context
 
 
 @dataclass(frozen=True)

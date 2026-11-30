@@ -50,6 +50,8 @@ it is found on `PATH`:
 winget install Gyan.FFmpeg     # Windows
 brew install ffmpeg            # macOS
 sudo apt install ffmpeg        # Debian, Ubuntu
+sudo dnf install ffmpeg-free   # Fedora
+sudo pacman -S ffmpeg          # Arch
 ```
 
 ## Info and formats
