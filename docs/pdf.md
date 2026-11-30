@@ -34,6 +34,10 @@ report.pdf
   (`-o` names the merge or organize result, `--outdir` the split files) and
   an existing file is only replaced with `--overwrite`. `--dry-run` shows what
   would be written.
+- `merge`, `organize` and `from-images` make one file, so when they skip it
+  (it exists, or it is one of the sources) they exit 1, dry runs included:
+  `jzr pdf organize ... && jzr pdf merge ...` stops instead of going on with
+  an old file. Commands that write many files exit 0 on a skip.
 - Page lists are numbers and ranges such as `1-3,5`. `7-` runs to the last
   page, and `last` is the last page's number (`--delete last`, `2-last`); in
   `--order`, `12-1` or `last-1` runs backwards. `--pages` takes groups split by

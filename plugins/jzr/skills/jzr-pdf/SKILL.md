@@ -26,6 +26,7 @@ Each line is a command with its own arguments and options, then what it does. Ru
 - Sources stay as they are.
 - Every result is printed as `source -> target (...)` with what was written, such as its size, dimensions or page count: read that line instead of checking the file again.
 - An output that already exists is skipped. Pass `--overwrite` only when the user wants it replaced.
+- `jzr pdf merge`, `organize` and `from-images` make one file, so they exit 1 when they skip it: nothing was written.
 - `-o FILE` names the output of one source. `--outdir DIR` collects the outputs of many.
 - PAGES are page numbers from 1 and ranges: `1-3,5`, `7-` (to the end), `2-last`; `last` is the last page, so there is no need to count pages first. `jzr pdf split --pages` separates its groups with `;`.
 - With no SOURCES, a command takes every matching file in `--dir` (default: the current folder); `-r` adds subfolders and `-p REGEX` filters.

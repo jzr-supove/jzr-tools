@@ -267,6 +267,7 @@ class PdfBatchTests(Styled):
             self.styled(args),
             T.summary({"skipped": 1}) + "\n",
             T.result("skip", "all.pdf", detail="target exists (use --overwrite)") + "\n",
+            1,
         )
 
     def test_merge_dry_run_shows_the_detail_after_the_plan_line(self) -> None:

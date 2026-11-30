@@ -277,7 +277,7 @@ class TargetTests(CliCase):
         self.put("a.jpg", ipf.solid_jpeg())
         self.put("a_combined.pdf", b"old")
         result = build("a.jpg")
-        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertEqual(result.exit_code, 1, result.output)
         self.assertEqual(
             result.stderr.splitlines(), ["skip a_combined.pdf: target exists (use --overwrite)"]
         )
@@ -300,7 +300,7 @@ class TargetTests(CliCase):
         for extra in ([], ["--overwrite"]):
             with self.subTest(extra=extra):
                 result = build("pic.pdf", "b.png", "-o", "pic.pdf", *extra)
-                self.assertEqual(result.exit_code, 0, result.output)
+                self.assertEqual(result.exit_code, 1, result.output)
                 self.assertEqual(
                     result.stderr.splitlines(), ["skip pic.pdf: source is the target"]
                 )

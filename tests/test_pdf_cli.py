@@ -519,7 +519,7 @@ class MergeTests(PdfCase):
         self.put("b.pdf", fx.marked(1))
         old = self.put("a_merged.pdf", b"old content")
         result = pdf("merge", "a.pdf", "b.pdf")
-        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertEqual(result.exit_code, 1, result.output)
         self.assertIn("skip a_merged.pdf: target exists (use --overwrite)", stderr_lines(result))
         self.assertEqual(old.read_bytes(), b"old content")
         self.assertNotIn("->", result.stdout)
@@ -1178,7 +1178,7 @@ class OrganizeTests(PdfCase):
         self.put("a.pdf", fx.marked(3))
         old = self.put("a_organized.pdf", b"old content")
         result = pdf("organize", "a.pdf", "--delete", "1")
-        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertEqual(result.exit_code, 1, result.output)
         self.assertIn("skip a_organized.pdf: target exists (use --overwrite)", stderr_lines(result))
         self.assertEqual(old.read_bytes(), b"old content")
 

@@ -18,7 +18,7 @@ from __future__ import annotations
 from collections import Counter
 import os
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NoReturn
 
 import click
 
@@ -115,6 +115,17 @@ def _same_file(target: Path, sources: list[Path]) -> bool:
     return any(source.exists() and os.path.samefile(target, source) for source in sources)
 
 
+def _skip_only_output(target: Path, reason: str) -> NoReturn:
+    """Skip the one file a command makes, and exit 1: nothing was written.
+
+    Batch commands exit 0 on a skip so a rerun stays harmless; a command whose
+    whole result is this file has done nothing, and `&&` must not go on.
+    """
+    echo_skip(target, reason)
+    summarize(Counter({"skipped": 1}))
+    raise click.exceptions.Exit(1)
+
+
 def _count(pages: int) -> str:
     return f"{pages} page" if pages == 1 else f"{pages} pages"
 
@@ -198,13 +209,9 @@ def merge(files: tuple[Path, ...], output: Path | None, overwrite: bool, dry_run
     total = sum(len(source.pages) for source in sources)
 
     if _same_file(target, paths):
-        echo_skip(target, "source is the target")
-        summarize(Counter({"skipped": 1}))
-        return
+        _skip_only_output(target, "source is the target")
     if target.exists() and not overwrite:
-        echo_skip(target, "target exists (use --overwrite)")
-        summarize(Counter({"skipped": 1}))
-        return
+        _skip_only_output(target, "target exists (use --overwrite)")
     if dry_run:
         echo_planned(head, target, _count(total))
         summarize(Counter({"planned": 1}))
@@ -400,13 +407,9 @@ def organize(
     details = _count(len(pages)) + (f"; {', '.join(parts)}" if parts else "")
 
     if _same_file(target, [file]):
-        echo_skip(target, "source is the target")
-        summarize(Counter({"skipped": 1}))
-        return
+        _skip_only_output(target, "source is the target")
     if target.exists() and not overwrite:
-        echo_skip(target, "target exists (use --overwrite)")
-        summarize(Counter({"skipped": 1}))
-        return
+        _skip_only_output(target, "target exists (use --overwrite)")
     if not dry_run:
         try:
             planned = pdf_pages.organize(source, pages, turns)
@@ -668,13 +671,9 @@ def from_images(
         os.path.normcase(os.path.abspath(target)) == os.path.normcase(os.path.abspath(path))
         for path in paths
     ):
-        echo_skip(target, "source is the target")
-        summarize(Counter({"skipped": 1}))
-        return
+        _skip_only_output(target, "source is the target")
     if target.exists() and not overwrite:
-        echo_skip(target, "target exists (use --overwrite)")
-        summarize(Counter({"skipped": 1}))
-        return
+        _skip_only_output(target, "target exists (use --overwrite)")
 
     from jzr_tools.core import pdf_build
     from jzr_tools.core.media import format_size

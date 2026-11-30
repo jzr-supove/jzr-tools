@@ -469,6 +469,12 @@ def _text(stream: io.TextIOWrapper) -> str:
     return data.decode("utf-8", errors="replace").replace("\r\n", "\n")
 
 
+# Tools whose whole result is one file: exit 1 means nothing was written,
+# a skip included, so the call is an error. Elsewhere exit 1 can be an answer
+# (a difference found, a scan with no text) and is not.
+_ONE_OUTPUT = frozenset({"pdf_merge", "pdf_organize", "pdf_from_images"})
+
+
 def call(name: str, arguments: Mapping[str, object] | None) -> CallResult:
     """Answer one tool call."""
     spec = _specs().get(name)
@@ -490,7 +496,8 @@ def call(name: str, arguments: Mapping[str, object] | None) -> CallResult:
             data = json.loads(output.stdout)
         except ValueError:
             pass
-    return CallResult(text, output.exit_code >= 2, data)
+    failed = output.exit_code >= 2 or (output.exit_code == 1 and name in _ONE_OUTPUT)
+    return CallResult(text, failed, data)
 
 
 def _result_text(output: Output) -> tuple[str, bool]:

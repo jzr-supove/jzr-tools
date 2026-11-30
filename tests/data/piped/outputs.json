@@ -684,7 +684,7 @@
   "stdout": "pic.png + 1 more -> book.pdf (2 pages, 5.5 kB)\n1 combined\n"
  },
  "pdf from-images skip": {
-  "code": 0,
+  "code": 1,
   "stderr": "skip book.pdf: target exists (use --overwrite)\n",
   "stdout": "1 skipped\n"
  },
@@ -739,7 +739,7 @@
   "stdout": "three.pdf + 1 more -> all.pdf (5 pages, 970 B)\n1 merged\n"
  },
  "pdf merge skip": {
-  "code": 0,
+  "code": 1,
   "stderr": "skip all.pdf: target exists (use --overwrite)\n",
   "stdout": "1 skipped\n"
  },
@@ -764,7 +764,7 @@
   "stdout": "three.pdf -> re.pdf (3 pages; reordered, 728 B)\n1 organized\n"
  },
  "pdf organize skip": {
-  "code": 0,
+  "code": 1,
   "stderr": "skip re.pdf: target exists (use --overwrite)\n",
   "stdout": "1 skipped\n"
  },

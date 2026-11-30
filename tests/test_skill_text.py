@@ -1081,6 +1081,25 @@ class RulesTests(BuiltCase):
                 for code in ("0", "1", "2"):
                     self.assertRegex(" ".join(exit_lines), rf"(?<!\d){code}(?!\d)")
 
+    def test_the_pdf_skill_says_a_one_file_pdf_command_exits_1_when_it_skips(self) -> None:
+        # The wording is the writer's; the rule has to name the three commands, the skip and exit 1.
+        rules = _rules(self.skill_md("jzr-pdf"))
+        found = [
+            line
+            for line in rules.splitlines()
+            if line.startswith("- ")
+            and re.search(r"(?i)\bexits? 1\b", line)
+            and re.search(r"(?i)\bskip", line)
+            and all(word in line for word in ("merge", "organize", "from-images"))
+        ]
+        self.assertEqual(len(found), 1, rules)
+
+    def test_the_media_skill_has_nothing_about_the_one_file_pdf_commands(self) -> None:
+        text = self.skill_md("jzr-media")
+        for word in ("from-images", "organize", "merge"):
+            with self.subTest(word=word):
+                self.assertNotIn(word, text)
+
     def test_every_rule_is_one_bullet_and_there_are_no_blank_lines_or_other_text_in_the_section(self) -> None:
         for name in SKILL_NAMES:
             with self.subTest(skill=name):
