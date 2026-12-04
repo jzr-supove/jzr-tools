@@ -104,13 +104,27 @@ def recorded_calls(tool_path: str) -> list[list[str]]:
 
 
 def ffmpeg_run(*args: str) -> None:
-    """Run the real ffmpeg quietly; raises CalledProcessError on failure."""
-    subprocess.run(
-        [shutil.which("ffmpeg") or "ffmpeg", "-nostdin", "-v", "error", "-y", *args],
-        check=True,
-        capture_output=True,
-        timeout=120,
-    )
+    """Run the real ffmpeg quietly; raises CalledProcessError on failure.
+
+    Its messages go to a file, not a pipe. When ``ffmpeg`` is a launcher that
+    starts the real program (chocolatey's shim on Windows), the timeout kills
+    only the launcher; the real ffmpeg would keep a pipe open and the test run
+    would wait on it for ever.
+    """
+    with tempfile.TemporaryFile() as messages:
+        try:
+            subprocess.run(
+                [shutil.which("ffmpeg") or "ffmpeg", "-nostdin", "-v", "error", "-y", *args],
+                check=True,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=messages,
+                timeout=120,
+            )
+        except subprocess.CalledProcessError as error:
+            messages.seek(0)
+            error.stderr = messages.read()
+            raise
 
 
 class Clips:

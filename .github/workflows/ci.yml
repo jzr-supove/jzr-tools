@@ -72,11 +72,21 @@ jobs:
           HOMEBREW_NO_INSTALL_CLEANUP: "1"
           HOMEBREW_NO_ENV_HINTS: "1"
         run: brew install ffmpeg
+      # Chocolatey puts a shim on PATH that starts the real ffmpeg as a child;
+      # a test timeout then kills only the shim and the run hangs on the real
+      # one. Put the real programs first.
       - name: Install ffmpeg (Windows)
         if: runner.os == 'Windows'
-        run: choco install ffmpeg -y --no-progress
-      - name: Show ffmpeg
+        shell: bash
         run: |
+          choco install ffmpeg -y --no-progress
+          bin='C:\ProgramData\chocolatey\lib\ffmpeg\tools\ffmpeg\bin'
+          test -f "$(cygpath -u "$bin")/ffmpeg.exe"
+          echo "$bin" >> "$GITHUB_PATH"
+      - name: Show ffmpeg
+        shell: bash
+        run: |
+          command -v ffmpeg ffprobe
           ffmpeg -hide_banner -version | head -n 1
           ffprobe -hide_banner -version | head -n 1
 
