@@ -8,9 +8,11 @@ modules are loaded only when a command is actually invoked.
 from __future__ import annotations
 
 from collections.abc import Sequence
+import errno
 import importlib
 import os
 import sys
+from typing import TextIO
 
 import click
 
@@ -206,6 +208,53 @@ def _utf8_output() -> None:
             reconfigure(encoding="utf-8", errors="backslashreplace")
 
 
+# What Windows answers a write to a pipe that nobody reads any more.
+_ERROR_BROKEN_PIPE = 109
+_ERROR_NO_DATA = 232
+
+
+def _reader_has_gone(stream: TextIO) -> bool:
+    """True when ``stream`` is a Windows pipe whose other end is closed.
+
+    A write of no bytes changes nothing, yet Windows refuses it once the
+    reader has left. Files, the console and a pipe that is still read accept it.
+    """
+    try:
+        import ctypes
+        import msvcrt
+
+        handle = msvcrt.get_osfhandle(stream.fileno())
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    except (AttributeError, ImportError, OSError, ValueError):
+        return False
+    written = ctypes.c_ulong(0)
+    if kernel32.WriteFile(ctypes.c_void_p(handle), b"", 0, ctypes.byref(written), None):
+        return False
+    return ctypes.get_last_error() in (_ERROR_BROKEN_PIPE, _ERROR_NO_DATA)
+
+
+def _closed_pipes(error: OSError) -> list[TextIO]:
+    """The output streams whose reader left, when that is what ``error`` reports.
+
+    `jzr ... | head -1` ends the reader early. A write that is waiting at that
+    moment fails with EPIPE, which Click ends quietly. On Windows a write that
+    starts afterwards fails with EINVAL instead, the same number an invalid
+    file name gets, so the streams themselves are asked.
+    """
+    if os.name != "nt" or error.errno != errno.EINVAL:
+        return []
+    return [stream for stream in (sys.stdout, sys.stderr) if _reader_has_gone(stream)]
+
+
+def _discard(stream: TextIO) -> None:
+    """Send what is still buffered for ``stream`` nowhere, so exiting does not fail on it."""
+    devnull = os.open(os.devnull, os.O_WRONLY)
+    try:
+        os.dup2(devnull, stream.fileno())
+    finally:
+        os.close(devnull)
+
+
 # Shell completion calls jzr with this variable set; see `jzr completion`.
 COMPLETE_VAR = "_JZR_COMPLETE"
 
@@ -222,9 +271,18 @@ def main() -> None:
     if completing.startswith("powershell"):
         # Click has no PowerShell support of its own; importing this adds it.
         import jzr_tools.commands.completion  # noqa: F401
-    app(
-        # Fixed, so a `jzr.exe` launcher does not change the name or variable.
-        prog_name="jzr",
-        complete_var=COMPLETE_VAR,
-        windows_expand_args=should_expand_windows_args(sys.argv[1:]),
-    )
+    try:
+        app(
+            # Fixed, so a `jzr.exe` launcher does not change the name or variable.
+            prog_name="jzr",
+            complete_var=COMPLETE_VAR,
+            windows_expand_args=should_expand_windows_args(sys.argv[1:]),
+        )
+    except OSError as error:
+        closed = _closed_pipes(error)
+        if not closed:
+            raise
+        # Nobody is reading: stop as Click does for a broken pipe, without a traceback.
+        for stream in closed:
+            _discard(stream)
+        sys.exit(1)
