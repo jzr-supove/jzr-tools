@@ -2,6 +2,11 @@
 
 [← jzr-tools](../README.md) · [Install](install.md) · [Images](images.md) · [Video and audio](video-audio.md) · [PDF](pdf.md) · [Text and data](text-and-data.md) · [Files](files.md) · [Ports and host](system.md) · [Shortcuts](shortcuts.md) · [Completion](completion.md) · [AI agents](ai-agents.md)
 
+The output samples on this page are the plain lines a pipe, a script or an AI
+agent gets. On a terminal, `timestamp`, `jwt`, `env compare`, `hash --check`
+and `data convert -o` show the same facts with frames, marks and colour (see
+[Colours and plain output](install.md#colours-and-plain-output)).
+
 ## Text
 
 Turn text into a lowercase kebab-case slug:

@@ -13,8 +13,9 @@ jzr completion install
 It finds the shell from the process that started jzr (name one to choose:
 `jzr completion install zsh`), writes the completion script to jzr's data
 folder, and adds one marked block to the shell's start-up file that loads
-it: `~/.bashrc`, `~/.zshrc`, or PowerShell's `profile.ps1`. fish gets
-`~/.config/fish/completions/jzr.fish` and no start-up change. Running it
+it: `~/.bashrc`, `~/.zshrc` (`$ZDOTDIR/.zshrc` when that is set), or
+PowerShell's `profile.ps1`. fish gets `~/.config/fish/completions/jzr.fish`
+and no start-up change. Running it
 again changes nothing; `--dry-run` shows what it would do, and
 `jzr completion remove` takes it out again. It warns, without changing
 anything, when PowerShell's execution policy keeps the profile from

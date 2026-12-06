@@ -37,7 +37,9 @@ report.pdf
 - `merge`, `organize` and `from-images` make one file, so when they skip it
   (it exists, or it is one of the sources) they exit 1, dry runs included:
   `jzr pdf organize ... && jzr pdf merge ...` stops instead of going on with
-  an old file. Commands that write many files exit 0 on a skip.
+  an old file. `split` writes nothing and exits 1 when one of its files
+  exists. `compress` and `images` skip a file that exists and exit 0, so
+  running them again over a folder is harmless.
 - Page lists are numbers and ranges such as `1-3,5`. `7-` runs to the last
   page, and `last` is the last page's number (`--delete last`, `2-last`); in
   `--order`, `12-1` or `last-1` runs backwards. `--pages` takes groups split by
@@ -79,6 +81,10 @@ report.pdf
   between pages, or writes it with `-o`. `--markdown` guesses headings,
   lists, tables, form fields and links from the layout, so check the
   result; `--page-breaks` puts `---` between pages. Scanned pages have no
-  text to read (there is no OCR) and are named in a note.
-- `info --json` prints the same facts as one array. An encrypted file shows
+  text to read (there is no OCR) and are named in a note; when no page has
+  any text, nothing is printed and the exit code is 1.
+- `info` prints the plain lines above when piped or run by an AI agent, and
+  draws them in a frame on a terminal (see
+  [Colours and plain output](install.md#colours-and-plain-output)).
+  `info --json` prints the same facts as one array. An encrypted file shows
   only that it is encrypted and its size.

@@ -15,8 +15,9 @@ jzr port kill 3000
 jzr killport 3000 8080     # shortcut for `jzr port kill`, several ports at once
 ```
 
-Without a port, `jzr port show` prints a table sorted by port. A process that
-listens on the same port over IPv4 and IPv6 gets one row:
+Without a port, `jzr port show` prints a table sorted by port (in a frame on
+a terminal; the plain form below when piped). A process that listens on the
+same port over IPv4 and IPv6 gets one row:
 
 ```text
 PORT  PROTO  PID    NAME         ADDRESS
@@ -134,10 +135,13 @@ Behavior worth knowing:
 - `--live` redraws in place on a terminal and leaves the last reading on
   screen when you stop it. Piped to a file, readings are appended one after
   another.
-- The frame is drawn only on a terminal. Piped to a file, a script or an AI
-  agent, the report is plain lines: each section title on its own line, its
-  readings indented below it, a percentage where the frame has a bar.
-- Colour is used only on a terminal, and never when `NO_COLOR` is set.
+- The frame is drawn only on a terminal (or with `FORCE_COLOR` set). Piped to
+  a file, a script or an AI agent, or with `JZR_PLAIN=1`, the report is plain
+  lines: each section title on its own line, its readings indented below it,
+  a percentage where the frame has a bar.
+- Colour is used only where the frame is drawn, and never when `NO_COLOR` is
+  set. The variables are described under
+  [Colours and plain output](install.md#colours-and-plain-output).
 - Where the terminal cannot show box characters (an ASCII locale) the frame
   falls back to `+`, `-`, `|` and `[####....]` bars.
 - On a terminal the report never exceeds the window: lines that do not fit

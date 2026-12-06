@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/jzr-supove/jzr-tools/main/docs/assets/banner.jpg" alt="jzr-tools: everyday file and machine jobs from one command" width="100%">
+  <img src="https://raw.githubusercontent.com/jzr-supove/jzr-tools/main/docs/assets/banner.svg" alt="jzr-tools. Runs on your machine. No uploads. One command, jzr &lt;thing&gt; &lt;action&gt;, surrounded by its tools: downloads, audio, GIFs, photo metadata, PDFs, bulk renames, .env files, disk clean-up, ports and AI agents" width="100%">
 </p>
 
 <p align="center">
@@ -16,7 +16,8 @@
 <p align="center">
   <b>Fast everyday jobs behind one command, <code>jzr</code>.</b><br>
   Convert images, video and audio, trim and compress media, make GIFs, edit audio tags,<br>
-  work with PDFs and data files, free busy ports and clean up your machine.
+  download from YouTube and other sites, work with PDFs and data files,<br>
+  free busy ports and clean up your machine. It all runs on your machine.
 </p>
 
 <p align="center">
@@ -28,7 +29,7 @@
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/jzr-supove/jzr-tools/main/docs/assets/terminal.svg" alt="A terminal running jzr: converting photos to WebP, compressing a photo to 500 kB, compressing a video for Discord, making a GIF, building a PDF and generating a passphrase" width="100%">
+  <img src="https://raw.githubusercontent.com/jzr-supove/jzr-tools/main/docs/assets/terminal.svg" alt="A terminal running jzr: converting photos to WebP, compressing a photo to 300 kB, compressing a video for Discord, making a GIF, building a PDF and generating a passphrase" width="100%">
 </p>
 
 > **Prefer a browser?** [jzr.tools](https://jzr.tools) has web versions of many
@@ -41,10 +42,14 @@
   on Windows, macOS and Linux.
 - **Nothing else to install for most jobs.** Images (HEIC and AVIF included),
   PDFs, audio tags and data files work out of the box. Video and audio need
-  ffmpeg, and `jzr ffmpeg install` fetches it into jzr's own folder.
+  ffmpeg, and `jzr ffmpeg install` fetches it into jzr's own folder;
+  `jzr ytdlp install` does the same for the yt-dlp behind `jzr download`.
 - **Safe with your files.** Batch commands preview with `--dry-run`, write
   through a temporary file and never replace a file unless you pass
   `--overwrite`.
+- **Easy to read, easy to script.** On a terminal each file gets one line with
+  a ✓ and colour; piped to a script or an agent, the same results are plain
+  lines with full paths.
 - **Quick to start.** Each call loads only the command it runs.
 - **Ready for AI agents.** Agent skills and an MCP server let Claude Code, Codex,
   Cursor and others run `jzr` instead of writing their own scripts.
@@ -88,6 +93,7 @@ jzr image strip photo.jpg                         # drop EXIF and GPS, pixels un
 jzr video compress clip.mov --for discord         # under Discord's 20 MB limit
 jzr video gif clip.mp4 --start 1:05 --duration 4  # four seconds as a looping GIF
 jzr audio tags song.mp3 -s artist=Band -s year=2020
+jzr download URL --to mp3                         # a video's sound as MP3 (yt-dlp)
 jzr pdf merge a.pdf b.pdf c.pdf                   # a_merged.pdf, in the order given
 jzr data convert config.yaml --to json
 jzr file rename -d photos --template "{date}-{n:03}"   # a preview; add -y to rename
@@ -99,7 +105,7 @@ jzr bind add tunnel ngrok http 5173               # then run it as: jzr tunnel
 ## What's inside
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/jzr-supove/jzr-tools/main/docs/assets/commands.svg" alt="Map of jzr command groups: images, video, audio, PDF, data, text, dev checks, generators, files and shortcuts, ports, your machine and AI agents" width="100%">
+  <img src="https://raw.githubusercontent.com/jzr-supove/jzr-tools/main/docs/assets/commands.svg" alt="Map of jzr command groups: images, video, audio, downloads, PDF, data and text, dev checks, generators, files and shortcuts, ports, your machine and AI agents" width="100%">
 </p>
 
 <details>
@@ -165,9 +171,16 @@ jzr bind add tunnel ngrok http 5173               # then run it as: jzr tunnel
 | `jzr host procs` | Show what uses the most memory; optionally end what you pick |
 | `jzr bind add` | Save a long command under a short name, run as `jzr <name>` |
 | `jzr bind list` | List your shortcuts |
+| `jzr bind run` | Run a shortcut with extra arguments added to its command |
 | `jzr bind remove` | Remove shortcuts |
-| `jzr completion` | Set up tab completion for bash, zsh, fish or PowerShell, or print its script |
-| `jzr agent` | Let AI agents use jzr: skills for Claude Code, Codex and Cursor, or an MCP server |
+| `jzr bind path` | Print where the shortcuts are stored |
+| `jzr completion install` | Set up tab completion for bash, zsh, fish or PowerShell |
+| `jzr completion remove` | Undo `jzr completion install` |
+| `jzr completion <shell>` | Print the completion script for `bash`, `zsh`, `fish` or `powershell` |
+| `jzr agent install` | Install the skills for every AI agent found (Claude Code, Codex, Cursor); `--mcp` adds the MCP server |
+| `jzr agent skill` | List the skills `jzr agent install` installs, or print one |
+| `jzr agent mcp` | Run the MCP server over stdin and stdout |
+| `jzr agent remove` | Remove what `jzr agent install` installed |
 | `jzr version` | Print the installed toolkit version |
 
 </details>
@@ -210,7 +223,7 @@ numbers and their limits are in
 
 | Topic | Covers |
 |---|---|
-| [Install](https://github.com/jzr-supove/jzr-tools/blob/main/docs/install.md) | Installers, uv, pipx, upgrading, installing from source |
+| [Install](https://github.com/jzr-supove/jzr-tools/blob/main/docs/install.md) | Installers, uv, pipx, upgrading, colours and plain output, installing from source |
 | [Images](https://github.com/jzr-supove/jzr-tools/blob/main/docs/images.md) | `convert`, `resize`, `compress`, `strip`, `info` |
 | [Video and audio](https://github.com/jzr-supove/jzr-tools/blob/main/docs/video-audio.md) | Getting ffmpeg, `convert`, `compress`, `trim`, `gif`, audio tags, downloads |
 | [PDF](https://github.com/jzr-supove/jzr-tools/blob/main/docs/pdf.md) | `merge`, `split`, `organize`, `compress`, `images`, `from-images`, `text` |

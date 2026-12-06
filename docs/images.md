@@ -75,6 +75,11 @@ Behavior worth knowing:
 - A failed file does not stop the batch; the run exits `1` and reports which
   files failed.
 - `--dry-run` lists what would be converted and writes nothing.
+- Each file gets one result line, and the last line counts the results
+  (`2 converted, 1 failed`; `(ImageMagick)` is added when ImageMagick did the
+  work). The samples on this page are the plain lines a pipe or an AI agent
+  gets; a terminal shows the same with marks and colour (see
+  [Colours and plain output](install.md#colours-and-plain-output)).
 
 With `--backend magick`:
 
@@ -169,6 +174,8 @@ Behavior worth knowing:
   up only then.
 - Pixels are made upright first. EXIF and the colour profile are kept;
   `--strip` leaves out EXIF, XMP and comments and keeps the colour profile.
+- Transparent areas become white in `jpg` output; `--background` picks
+  another colour, as in `image convert`.
 - Animated GIFs and WebPs are not compressed; they fail alone with a message.
 - `--dry-run` does not open the files. It shows the output names, but not
   which files would be skipped as already small.

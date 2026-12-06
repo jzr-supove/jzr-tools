@@ -33,9 +33,13 @@ and changes nothing else on the system, PATH included. Run it again to update.
 - The new copy is run once before it replaces the old one. A failed
   download, a checksum mismatch or an archive that tries to write outside
   its folder installs nothing and leaves the previous copy as it was.
-- jzr goes to the network only inside `jzr ffmpeg install` (or when you say
-  yes to the offer below): no update checks, nothing sent besides the
-  download requests.
+- Certificates and host names are checked, without the strict X.509 mode of
+  Python 3.13 and newer, so the download also works behind a company proxy
+  that inspects TLS with its own root certificate, as curl and browsers do.
+- jzr fetches ffmpeg only inside `jzr ffmpeg install` (or when you say yes to
+  the offer below): ffmpeg gets no update checks, and nothing is sent besides
+  the download requests. `jzr download` is the one command that goes to the
+  network by itself; see [Downloading](#downloading).
 
 ffmpeg and ffprobe are looked for in this order: `JZR_FFMPEG` and
 `JZR_FFPROBE` (paths to the programs), then jzr's own copy, then `PATH`.
@@ -44,14 +48,18 @@ install and then carries on. In a script or pipe it asks nothing, prints
 `ffmpeg was not found. Run: jzr ffmpeg install` and exits with code 1.
 
 On a machine with no known build (32-bit, BSD), install ffmpeg yourself and
-it is found on `PATH`:
+it is found on `PATH`. When jzr cannot install it, it names the command for
+your system (on Linux, read from `/etc/os-release`):
 
 ```bash
 winget install Gyan.FFmpeg     # Windows
 brew install ffmpeg            # macOS
 sudo apt install ffmpeg        # Debian, Ubuntu
-sudo dnf install ffmpeg-free   # Fedora
+sudo dnf install ffmpeg-free   # Fedora, RHEL, CentOS
 sudo pacman -S ffmpeg          # Arch
+sudo zypper install ffmpeg     # openSUSE
+sudo apk add ffmpeg            # Alpine
+sudo pkg install ffmpeg        # FreeBSD
 ```
 
 ## Info and formats
@@ -102,8 +110,8 @@ targets), `-d/--dir`, `-p/--pattern`, `-r/--recursive`, `-o/--output`,
 
 - Each stream is copied when the target container can hold its codec, which
   is quick and loses nothing (`clip.mov -> clip.mp4 (video copied, audio
-  copied)`). What does not fit is encoded to the container's default: H.264
-  and AAC for `mp4`, `mov` and `mkv`, VP9 and Opus for `webm`.
+  copied, 48.2 MB)`). What does not fit is encoded to the container's
+  default: H.264 and AAC for `mp4`, `mov` and `mkv`, VP9 and Opus for `webm`.
 - `--codec` always encodes the video with that codec; the audio is still
   copied when it fits. A codec the container cannot hold is refused
   (`webm` takes `vp9` and `av1`, `mov` takes `h264` and `hevc`).
@@ -212,7 +220,10 @@ Options: `-t/--to`, `-f/--from`, `-b/--bitrate` (kb/s, e.g. `128k`),
 - When the target can hold the source's codec, the audio is copied, with no
   quality loss and almost instantly (AAC from an `.mp4` or `.m4a` into
   `.m4a`, MP3 into `.mp3` under `--outdir`). Otherwise it is encoded. The
-  result line says which: `song.wav -> song.mp3 (audio encoded to mp3)`.
+  result line says which, and ends with the size of the file written:
+  `song.wav -> song.mp3 (audio encoded to mp3, 7.1 MB)`. That is the plain
+  line a pipe or an AI agent gets; a terminal shows it with marks and colour
+  (see [Colours and plain output](install.md#colours-and-plain-output)).
 - Encoding defaults: MP3 VBR about 190 kb/s, AAC 192 kb/s, Opus 128 kb/s,
   Vorbis quality 5, FLAC level 5, WAV PCM. FLAC and WAV keep 24-bit sources
   at 24 bits and write 16 bits otherwise. `--bitrate` sets the rate of the
@@ -229,7 +240,8 @@ Options: `-t/--to`, `-f/--from`, `-b/--bitrate` (kb/s, e.g. `128k`),
 - `--dry-run` prints the ffmpeg command for each file and writes nothing.
 - Output is written under a temporary `jzr-tmp-...` name and renamed when
   ffmpeg succeeds, so a failure or Ctrl+C leaves no partial file and never
-  damages an existing one. On a terminal a progress line is shown on stderr.
+  damages an existing one. On a terminal a progress line, with a bar when the
+  length is known, is shown on stderr.
 
 ## Audio tags
 
@@ -305,8 +317,9 @@ Options: `--start TIME` (default 0), `--end TIME` or `--duration TIME`
   only start on a keyframe, so it starts at the keyframe at or before
   `--start` and the result line says where:
   `clip.mp4 -> clip_trim.mp4 (video copied, audio copied; starts at 0:05.000,
-  the keyframe before 0:07.000)`. The end is where you asked, give or take a
-  frame or two, since copied video can only be cut between whole packets.
+  the keyframe before 0:07.000, 6.3 MB)`. The end is where you asked, give
+  or take a frame or two, since copied video can only be cut between whole
+  packets.
   `.ogv` (Theora) can only be cut with `--fast`.
 - WAV and FLAC are cut to the sample and stay lossless. MP3, AAC, Opus and
   Vorbis are cut by copying, with no quality loss and to within one audio
@@ -394,9 +407,12 @@ jzr download PLAYLIST_URL --to m4a                     # every item, in a folder
 - A URL of one video inside a playlist gets that video; `--playlist` gets the
   whole list. Items go into `<playlist>/<n> - <title> [<id>].<ext>`, and one
   unavailable item fails on its own.
-- Each file prints `URL -> path (size)`. A file that is already there is
-  skipped (`--overwrite` downloads it again), the last line counts what was
-  downloaded, skipped and failed, and the exit code is 1 if anything failed.
+- Each file prints `URL -> path (size)`. On a terminal the URL is shortened
+  to the site and the id of the video or list (`youtube d541xmiTkV0`), since
+  the whole address is already in the command; piped output keeps the whole
+  URL. A file that is already there is skipped (`--overwrite` downloads it
+  again), the last line counts what was downloaded, skipped and failed, and
+  the exit code is 1 if anything failed.
   `-o FILE` names the file for a single URL, and its extension sets the
   format. `--dry-run` prints the yt-dlp command and goes nowhere.
 

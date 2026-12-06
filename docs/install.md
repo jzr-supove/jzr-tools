@@ -32,7 +32,8 @@ pipx install jzr-tools         # needs Python 3.11 or newer; upgrade: pipx upgra
 To try it without installing anything: `uvx --from jzr-tools jzr --help`.
 
 The video and audio commands use ffmpeg. If it is not on your `PATH`, run
-`jzr ffmpeg install` once to download it into jzr's own folder.
+`jzr ffmpeg install` once to download it into jzr's own folder. `jzr download`
+also needs yt-dlp, which `jzr ytdlp install` fetches the same way.
 
 ## Colours and plain output
 
@@ -46,7 +47,10 @@ lines with full paths instead, so the output is easy to read back.
   `jzr image convert *.png --to webp | less -R`.
 - `JZR_PLAIN=1` prints the plain lines on a terminal too.
 
-`--json` output is never styled.
+A variable counts when it is set to anything but empty or `0`. Where the
+terminal's encoding cannot show the symbols, `+`, `-`, `x` and `->` take their
+place. `--json` output is never styled, and `jzr text diff` colours its output
+by its own `--color` option.
 
 ## Install from source
 

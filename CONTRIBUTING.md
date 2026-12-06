@@ -44,6 +44,11 @@ skipped without it. CI runs the suite on Windows, Linux and macOS with Python 3.
   temporary name and renamed when done.
 - Messages are plain and specific. Expected errors (a missing file, a bad
   option) print a short message and exit non-zero, never a traceback.
+- Print results through `src/jzr_tools/terminal.py` (`echo_done`,
+  `echo_skip`, `echo_fail`, `echo_summary`, `echo_cards` and the like): a
+  terminal gets marks, colour and frames, and a pipe, a script or an AI agent
+  gets plain lines with full paths. `tests/test_piped_output.py` pins the
+  piped output, character for character, in `tests/data/piped/outputs.json`.
 
 ## Adding a tool
 
@@ -61,21 +66,29 @@ A new group takes three steps:
 2. Register it with one line in `_COMMANDS` in `src/jzr_tools/cli.py`:
 
    ```python
-   "pdf": ("jzr_tools.commands.pdf:app", "Work with PDF files."),
+   "pdf": ("jzr_tools.commands.pdf:app", "Merge, split, compress, render and read PDF files."),
    ```
 
    The help text there must equal the group's own short help. It is repeated
    so that `jzr --help` can list commands without importing them.
 3. Add the group's name to `LAZY_NAMES` in `tests/test_startup.py`.
 
-Every new command is also described to AI agents, and tests fail until it is:
+Every new command is also described to AI agents or left out for them on
+purpose, and tests fail until it is:
 
 1. Add examples to `src/jzr_tools/commands/_skill_examples.py`.
 2. In `src/jzr_tools/commands/_mcp_tools.py`, put it in `EXPOSED` (the MCP
    server offers it) or in `NOT_EXPOSED` with the reason. Every option that is
    offered needs help text.
-3. Run `uv run python -m jzr_tools.commands._skill_text` to update the files
-   under `src/jzr_tools/data/skill/`; never edit its `reference/` files by hand.
+3. A new group goes into one of the four skills in `SKILLS` in
+   `src/jzr_tools/commands/_skill_text.py`. A small job that agents already do
+   well with standard tools (`mv`, `sha256sum`, `jq`) goes into
+   `AGENT_LEFT_OUT` in `src/jzr_tools/commands/_tree.py` instead, which keeps
+   it out of the skills and the MCP server.
+4. Run `uv run python -m jzr_tools.commands._skill_text` to update the files
+   under `src/jzr_tools/data/skill/` and the Claude Code plugin's copy under
+   `plugins/jzr/`; never edit the generated files by hand. The hand-written
+   part of the skills is `src/jzr_tools/data/skill/template.md`.
    Run it again whenever a command's help changes.
 
 ## Keep start-up fast

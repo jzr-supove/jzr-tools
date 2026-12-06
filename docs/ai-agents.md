@@ -43,7 +43,7 @@ each skill's name and description in mind, and load one when a task needs it.
 
 | Skill | Commands |
 |---|---|
-| `jzr-media` | `image`, `video`, `audio`, `ffmpeg` |
+| `jzr-media` | `image`, `video`, `audio`, `ffmpeg`, `download`, `ytdlp` |
 | `jzr-pdf` | `pdf` |
 | `jzr-data` | `data convert`, `jwt`, `env` |
 | `jzr-system` | `port`, `host`, `bind`, `completion` |
@@ -109,7 +109,7 @@ server with `jzr agent mcp`, which talks over stdin and stdout.
 | Tools | What they can do |
 |---|---|
 | Read only | `image_info`, `pdf_info`, `pdf_text` (prints only), `video_info`, `audio_info`, `audio_tags`, `env_compare`, `jwt`, `port_show`, `host_status` and others: look and answer, change nothing |
-| New files only | `image_compress`, `image_convert`, `image_resize`, `image_strip` (without `--in-place`), `pdf_merge`, `pdf_split`, `pdf_organize`, `pdf_compress`, `pdf_images`, `pdf_from_images`, `data_convert`, `video_compress`, `video_convert`, `video_trim`, `video_gif`, `audio_convert`, `audio_trim`: have no `--overwrite`, so a file that exists is never replaced |
+| New files only | `image_compress`, `image_convert`, `image_resize`, `image_strip` (without `--in-place`), `pdf_merge`, `pdf_split`, `pdf_organize`, `pdf_compress`, `pdf_images`, `pdf_from_images`, `data_convert`, `video_compress`, `video_convert`, `video_trim`, `video_gif`, `audio_convert`, `audio_trim`, `download`: have no `--overwrite`, so a file that exists is never replaced |
 | Destructive | `audio_tags_edit`, `port_kill`: marked as such, so a client can ask you first |
 
 - The options of a command are the arguments of its tool: `--max-side` is
@@ -118,6 +118,9 @@ server with `jzr agent mcp`, which talks over stdin and stdout.
 - One tool runs at a time. A long encode keeps the others waiting, and a client
   may stop waiting for it; run big jobs in a shell.
 - A result longer than 20,000 characters is cut at a line and says so.
+- Tools answer with the plain lines jzr prints when its output is not a
+  terminal, as an agent's shell gets them too: full paths, no marks or
+  colour (see [Colours and plain output](install.md#colours-and-plain-output)).
 - `jzr host clean`, `jzr ffmpeg install` and `remove`, `jzr ytdlp install`
   and `remove`, `jzr bind` and `jzr completion` are not offered, `download`
   cannot read browser cookies, and `host_procs` cannot end anything.
