@@ -50,7 +50,8 @@ REMOVED_TOOLS = frozenset(
         "data_json",
     }
 )
-TOOL_COUNT = 37
+# 37 after that trim, 38 with doc_convert.
+TOOL_COUNT = 38
 JWT = (
     "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9."
     "eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U"
@@ -139,7 +140,7 @@ class ListingTests(ServerCase):
         self.assertEqual(set(names), set(_tools().EXPOSED))
         self.assertIsNone(listing.next_cursor)
 
-    def test_tools_list_has_37_tools_and_none_of_the_14_left_out(self) -> None:
+    def test_tools_list_has_38_tools_and_none_of_the_14_left_out(self) -> None:
         async def body(client):  # noqa: ANN001, ANN202
             return await client.list_tools()
 

@@ -15,6 +15,7 @@ jzr pdf compress report.pdf               # report_compressed.pdf
 jzr pdf compress -d scans --level strong  # every PDF in scans/
 jzr pdf images slides.pdf --dpi 200       # slides_page-001.jpg, ...
 jzr pdf from-images a.jpg b.png -o both.pdf   # one A4 page each
+jzr doc convert report.docx deck.pptx --to pdf   # report.pdf and deck.pdf (LibreOffice)
 jzr pdf text report.pdf --markdown -o report.md
 ```
 
@@ -88,3 +89,38 @@ report.pdf
   [Colours and plain output](install.md#colours-and-plain-output)).
   `info --json` prints the same facts as one array. An encrypted file shows
   only that it is encrypted and its size.
+
+## Word, PowerPoint and OpenDocument files
+
+```bash
+jzr doc convert report.docx --to pdf             # report.pdf beside it
+jzr doc convert old.doc --to docx                # old.docx
+jzr doc convert deck.ppt notes.odp --to pptx     # deck.pptx and notes.pptx
+jzr doc convert -d ~/Documents -r --to pdf       # every document under a folder
+jzr doc convert cv.odt -o "CV 2026.pdf"          # the format comes from -o
+jzr doc convert thesis.docx --to pdf --pdfa      # PDF/A-2b
+```
+
+- `--to` is `pdf`, `docx`, `doc`, `odt`, `rtf`, `pptx`, `ppt` or `odp`. Word
+  files (.docx, .doc, .odt, .rtf) become PDF or another Word format; slides
+  (.pptx, .ppt, .odp, .ppsx, .pps) become PDF, one slide per page, or another
+  slide format. A presentation cannot be saved as a text document, or the other
+  way round; such a file fails with one line and the rest go on.
+- It takes SOURCES or a folder scan like `jzr pdf compress`, `-o` for one file
+  and `--outdir`. A scan picks the files that can become the target format
+  and are not in it already. Each result is `<name>.<format>` beside its
+  source; an existing file is skipped unless `--overwrite` is given, and two
+  sources with one name give `report.pdf` and `report-2.pdf`.
+- The work is done by the LibreOffice on your machine, the one program jzr
+  does not bring: when it is missing, the command names the install command
+  for your system (`JZR_SOFFICE` points at a particular `soffice`). It runs
+  with a settings folder of its own, so a LibreOffice you have open is not
+  touched, and macros in a document are off.
+- Each file is checked first: spreadsheets, password-protected files and
+  files that are not Office documents fail with one line, and a file that
+  takes longer than two minutes is stopped. `--pdfa` writes PDF/A-2b, for
+  archives and portals that ask for it.
+- Fonts are your system's: with Carlito and Caladea installed, Calibri and
+  Cambria documents keep their line breaks; other missing fonts are replaced
+  and pages can shift. For exact layout, use "Save as PDF" in Word itself.
+  PDF to Word is not offered: the layout does not survive it.

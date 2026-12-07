@@ -44,7 +44,7 @@ each skill's name and description in mind, and load one when a task needs it.
 | Skill | Commands |
 |---|---|
 | `jzr-media` | `image`, `video`, `audio`, `ffmpeg`, `download`, `ytdlp` |
-| `jzr-pdf` | `pdf` |
+| `jzr-pdf` | `pdf`, `doc` |
 | `jzr-data` | `data convert`, `jwt`, `env` |
 | `jzr-system` | `port`, `host`, `bind`, `completion` |
 
@@ -109,7 +109,7 @@ server with `jzr agent mcp`, which talks over stdin and stdout.
 | Tools | What they can do |
 |---|---|
 | Read only | `image_info`, `pdf_info`, `pdf_text` (prints only), `video_info`, `audio_info`, `audio_tags`, `env_compare`, `jwt`, `port_show`, `host_status` and others: look and answer, change nothing |
-| New files only | `image_compress`, `image_convert`, `image_resize`, `image_strip` (without `--in-place`), `pdf_merge`, `pdf_split`, `pdf_organize`, `pdf_compress`, `pdf_images`, `pdf_from_images`, `data_convert`, `video_compress`, `video_convert`, `video_trim`, `video_gif`, `audio_convert`, `audio_trim`, `download`: have no `--overwrite`, so a file that exists is never replaced |
+| New files only | `image_compress`, `image_convert`, `image_resize`, `image_strip` (without `--in-place`), `pdf_merge`, `pdf_split`, `pdf_organize`, `pdf_compress`, `pdf_images`, `pdf_from_images`, `doc_convert`, `data_convert`, `video_compress`, `video_convert`, `video_trim`, `video_gif`, `audio_convert`, `audio_trim`, `download`: have no `--overwrite`, so a file that exists is never replaced |
 | Destructive | `audio_tags_edit`, `port_kill`: marked as such, so a client can ask you first |
 
 - The options of a command are the arguments of its tool: `--max-side` is

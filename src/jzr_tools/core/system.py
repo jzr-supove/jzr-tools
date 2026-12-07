@@ -5,6 +5,13 @@ this module is loaded by commands that never touch the clipboard, and
 every import adds to the start-up time of each `jzr` call.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
 
 def _clipboard_command() -> list[str] | None:
     import platform
@@ -50,3 +57,21 @@ def copy_to_clipboard(text: str) -> None:
         if not error:
             error = f"Clipboard command failed: {command[0]}"
         raise RuntimeError(error) from exc
+
+
+def distribution_ids(os_release: Path) -> list[str]:
+    """ID, then each ID_LIKE entry, from an os-release file; empty if unreadable.
+
+    Install hints use it to name the right package manager on Linux.
+    """
+    try:
+        with open(os_release, encoding="utf-8") as handle:
+            text = handle.read()
+    except (OSError, UnicodeDecodeError):
+        return []
+    fields = {}
+    for line in text.splitlines():
+        key, sep, value = line.strip().partition("=")
+        if sep and not key.startswith("#"):
+            fields[key] = value.strip().strip("\"'")
+    return [fields.get("ID", ""), *fields.get("ID_LIKE", "").split()]

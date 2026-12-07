@@ -5,3 +5,5 @@
 src/jzr_tools/data/*.txt text eol=lf
 # The skill is compared with the commands and installed as it is.
 src/jzr_tools/data/skill/** text eol=lf
+# Office documents for the tests are read byte for byte (RTF and CSV are text).
+tests/data/office/** -text

@@ -33,6 +33,7 @@ if str(HERE.parent) not in sys.path:
     sys.path.insert(0, str(HERE.parent))
 
 from tests import image_pdf_fixtures as ipf  # noqa: E402
+from tests import office_fixtures as of  # noqa: E402
 from tests import pdf_fixtures as fx  # noqa: E402
 
 from jzr_tools.core import ffmpeg as core_ffmpeg  # noqa: E402
@@ -122,7 +123,7 @@ def clean_environment() -> dict[str, str]:
         key: value
         for key, value in os.environ.items()
         if key not in ("FORCE_COLOR", "NO_COLOR", "CLICOLOR", "CLICOLOR_FORCE")
-        and not key.startswith(("JZR_", "FAKE_YTDLP_"))
+        and not key.startswith(("JZR_", "FAKE_YTDLP_", "FAKE_SOFFICE_"))
     }
 
 
@@ -369,6 +370,81 @@ class PdfTests(Piped):
         self.pin(
             "pdf organize dry run", ["pdf", "organize", "three.pdf", "--rotate", "90", "--dry-run"]
         )
+
+
+class DocTests(Piped):
+    """`doc convert` with the stand-in LibreOffice, so no real one is needed.
+
+    The stand-in writes a three-page PDF, or a few bytes of the format asked for; the sizes
+    are scrubbed because they depend on the pypdf and zlib that wrote them.
+    """
+
+    SIZE = {
+        r"\((\d+ pages?), [\d.]+ (?:B|kB|MB)\)": r"(\1, <SIZE>)",
+        r"\([\d.]+ (?:B|kB|MB)\)": "(<SIZE>)",
+    }
+
+    def setUp(self) -> None:
+        super().setUp()
+        bin_folder = self.root / "bin"
+        bin_folder.mkdir()
+        self.fake = bin_folder / "soffice.py"
+        shutil.copyfile(HERE / "fake_soffice.py", self.fake)
+        self.office_env = {
+            "JZR_SOFFICE": str(self.fake),
+            "FAKE_SOFFICE_SCENARIO": "pdf:3",
+            # The copy of the stand-in is not beside office_fixtures.py.
+            "FAKE_SOFFICE_TESTS": str(HERE),
+        }
+        for name in ("report.docx", "report.doc", "letter.odt", "deck.pptx", "encrypted.docx"):
+            of.copy_fixture(name, self.work)
+        of.copy_fixture("sheet.xlsx", self.work)
+        (self.work / "empty").mkdir()
+
+    def pin_doc(self, name: str, args: list[str], **env: str) -> None:
+        self.pin(name, ["doc", "convert", *args], env={**self.office_env, **env}, scrub=self.SIZE)
+
+    def test_convert_to_pdf(self) -> None:
+        to_pdf = ["--to", "pdf"]
+        self.pin_doc("doc convert dry run", ["report.docx", "letter.odt", *to_pdf, "--dry-run"])
+        self.pin_doc("doc convert ok", ["report.docx", "letter.odt", *to_pdf])
+        self.pin_doc("doc convert skip", ["report.docx", *to_pdf])
+        self.pin_doc("doc convert bad file", ["encrypted.docx", *to_pdf])
+        self.pin_doc(
+            "doc convert mixed",
+            [
+                "letter.odt",
+                "encrypted.docx",
+                "sheet.xlsx",
+                "ghost.docx",
+                *to_pdf,
+                "--outdir",
+                "out",
+            ],
+        )
+        self.pin_doc("doc convert no files", ["-d", "empty", *to_pdf])
+        self.pin_doc(
+            "doc convert missing engine",
+            ["report.docx", *to_pdf],
+            JZR_SOFFICE=str(self.root / "bin" / "nope"),
+        )
+
+    def test_convert_to_another_format(self) -> None:
+        # report.docx is in the folder already, so these go to a folder of their own.
+        to_docx = ["--to", "docx", "--outdir", "word"]
+        self.pin_doc("doc convert docx ok", ["report.doc", "letter.odt", *to_docx])
+        self.pin_doc("doc convert docx skip", ["report.doc", *to_docx])
+        self.pin_doc("doc convert docx dry run", ["report.doc", "--to", "rtf", "--dry-run"])
+        self.pin_doc("doc convert from output name", ["letter.odt", "-o", "Letter 2026.rtf"])
+
+    def test_refusals(self) -> None:
+        self.pin_doc("doc convert across families", ["deck.pptx", "--to", "docx"])
+        self.pin_doc("doc convert same format", ["report.docx", "--to", "docx"])
+
+    def test_usage_errors(self) -> None:
+        self.pin_doc("doc convert no format", ["report.docx"])
+        self.pin_doc("doc convert pdfa other format", ["report.docx", "--to", "odt", "--pdfa"])
+        self.pin_doc("doc convert bad output name", ["report.docx", "-o", "out.txt"])
 
 
 class VideoAudioTests(Piped):

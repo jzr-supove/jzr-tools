@@ -1,0 +1,41 @@
+{
+  "markers": [
+    "JZRMARK-LATIN",
+    "JZRMARK-КИРИЛЛ",
+    "JZRMARK-OʻZBEK"
+  ],
+  "files": {
+    "deck.odp": {
+      "pages": 4,
+      "tag": "JZRTAG-DECK"
+    },
+    "deck.ppsx": {
+      "pages": 4,
+      "tag": "JZRTAG-DECK"
+    },
+    "deck.ppt": {
+      "pages": 4,
+      "tag": "JZRTAG-DECK"
+    },
+    "deck.pptx": {
+      "pages": 4,
+      "tag": "JZRTAG-DECK"
+    },
+    "letter.odt": {
+      "pages": 2,
+      "tag": "JZRTAG-LETTER"
+    },
+    "report.doc": {
+      "pages": 3,
+      "tag": "JZRTAG-REPORT"
+    },
+    "report.docx": {
+      "pages": 3,
+      "tag": "JZRTAG-REPORT"
+    },
+    "report.rtf": {
+      "pages": 3,
+      "tag": "JZRTAG-REPORT"
+    }
+  }
+}

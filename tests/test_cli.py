@@ -64,6 +64,7 @@ class CliTests(unittest.TestCase):
                 "bind",
                 "completion",
                 "data",
+                "doc",
                 "download",
                 "env",
                 "ffmpeg",

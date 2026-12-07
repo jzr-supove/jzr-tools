@@ -28,6 +28,7 @@ import tempfile
 from typing import TYPE_CHECKING, Protocol
 
 from jzr_tools.core.paths import data_dir
+from jzr_tools.core.system import distribution_ids
 
 if TYPE_CHECKING:
     import ssl
@@ -148,20 +149,6 @@ _LINUX_ROUTES = {
 _LINUX_FALLBACK = "your package manager's ffmpeg package"
 
 
-def _distribution_ids(os_release: Path) -> list[str]:
-    """ID, then each ID_LIKE entry, from an os-release file; empty if unreadable."""
-    try:
-        text = os_release.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
-        return []
-    fields = {}
-    for line in text.splitlines():
-        key, sep, value = line.strip().partition("=")
-        if sep and not key.startswith("#"):
-            fields[key] = value.strip().strip("\"'")
-    return [fields.get("ID", ""), *fields.get("ID_LIKE", "").split()]
-
-
 def manual_route(system: str, *, os_release: Path | None = None) -> str:
     """Return the usual way to install ffmpeg by hand on ``system``.
 
@@ -175,7 +162,7 @@ def manual_route(system: str, *, os_release: Path | None = None) -> str:
         return "brew install ffmpeg"
     if lowered == "freebsd":
         return "sudo pkg install ffmpeg"
-    for distribution in _distribution_ids(OS_RELEASE if os_release is None else os_release):
+    for distribution in distribution_ids(OS_RELEASE if os_release is None else os_release):
         if distribution in _LINUX_ROUTES:
             return _LINUX_ROUTES[distribution]
     return _LINUX_FALLBACK
