@@ -92,6 +92,29 @@ jobs:
           ffmpeg -hide_banner -version | head -n 1
           ffprobe -hide_banner -version | head -n 1
 
+      # The real `jzr doc convert` tests run against LibreOffice and skip
+      # themselves without it. It is a large install, so one Python version per
+      # system gets it: the newest, which every kind of run tests.
+      - name: Install LibreOffice (Linux)
+        if: runner.os == 'Linux' && matrix.python == '3.14'
+        # Carlito and Caladea stand in for Calibri and Cambria; the page counts
+        # of the test documents depend on them.
+        run: >-
+          sudo apt-get install -y --no-install-recommends
+          libreoffice-writer-nogui libreoffice-impress-nogui
+          fonts-crosextra-carlito fonts-crosextra-caladea
+      - name: Install LibreOffice (macOS)
+        if: runner.os == 'macOS' && matrix.python == '3.14'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+          HOMEBREW_NO_ENV_HINTS: "1"
+        run: brew install --cask libreoffice
+      - name: Install LibreOffice (Windows)
+        if: runner.os == 'Windows' && matrix.python == '3.14'
+        shell: bash
+        run: choco install libreoffice-fresh -y --no-progress
+
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
           python-version: ${{ matrix.python }}
@@ -101,6 +124,12 @@ jobs:
       # others test that jzr works without it.
       - name: Install the project
         run: uv sync --locked ${{ matrix.python == '3.13' && '--extra mcp' || '' }}
+
+      # Fails the job when the install above is not where jzr looks for it, so
+      # the real tests never skip silently on this Python.
+      - name: Show LibreOffice
+        if: matrix.python == '3.14'
+        run: uv run --no-sync python -c "from jzr_tools.core import soffice; print(soffice.locate())"
 
       # -v names each test in the log. If the suite runs past 20 minutes,
       # faulthandler prints every thread's stack and exits, so a hang shows
