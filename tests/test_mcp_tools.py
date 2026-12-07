@@ -83,6 +83,7 @@ EXPECTED_EXPOSED = {
     "pdf_text": _row("pdf text", "read", ("output", "overwrite")),
     "pdf_images": _row("pdf images", "write", ("overwrite",)),
     "pdf_from_images": _row("pdf from-images", "write", ("overwrite",)),
+    "doc_convert": _row("doc convert", "write", ("overwrite",)),
     "pdf_compress": _row("pdf compress", "write", ("overwrite",)),
     "pdf_merge": _row("pdf merge", "write", ("overwrite",)),
     "pdf_organize": _row("pdf organize", "write", ("overwrite",)),
@@ -496,11 +497,11 @@ class AllowListTests(unittest.TestCase):
                 self.assertIsInstance(entry.leave_out, frozenset)
                 self.assertEqual(tuple(entry.fixed), fixed)
 
-    def test_there_are_37_tools_and_none_of_the_14_agents_do_with_standard_tools(self) -> None:
+    def test_there_are_38_tools_and_none_of_the_14_agents_do_with_standard_tools(self) -> None:
         names = [spec.name for spec in tools_mod().tools()]
 
-        self.assertEqual(len(EXPECTED_EXPOSED), 37)
-        self.assertEqual(len(names), 37)
+        self.assertEqual(len(EXPECTED_EXPOSED), 38)
+        self.assertEqual(len(names), 38)
         self.assertEqual(set(names), set(EXPECTED_EXPOSED))
         self.assertEqual(set(names) & set(REMOVED_TOOLS), set())
         self.assertEqual(set(tools_mod().EXPOSED) & set(REMOVED_TOOLS), set())
@@ -1453,6 +1454,7 @@ class ArgvErrorTests(unittest.TestCase):
                 "audio_convert",
                 "audio_trim",
                 "pdf_compress",
+                "doc_convert",
             },
         )
         for name in batch:

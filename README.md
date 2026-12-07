@@ -44,6 +44,7 @@
   PDFs, audio tags and data files work out of the box. Video and audio need
   ffmpeg, and `jzr ffmpeg install` fetches it into jzr's own folder;
   `jzr ytdlp install` does the same for the yt-dlp behind `jzr download`.
+  Converting Word and PowerPoint files uses the LibreOffice on your machine.
 - **Safe with your files.** Batch commands preview with `--dry-run`, write
   through a temporary file and never replace a file unless you pass
   `--overwrite`.
@@ -128,6 +129,7 @@ jzr bind add tunnel ngrok http 5173               # then run it as: jzr tunnel
 | `jzr pdf images` | Render the pages of a PDF as JPEG or PNG pictures |
 | `jzr pdf from-images` | Make a PDF with one page per picture (JPEG, PNG, HEIC, WebP, ...) |
 | `jzr pdf text` | Print the text of a PDF, or convert it to Markdown |
+| `jzr doc convert` | Turn Word, PowerPoint and OpenDocument files into PDFs or into each other (uses your LibreOffice) |
 | `jzr video convert` | Convert video to mp4, mov, mkv or webm, take the sound out as audio, or make a GIF |
 | `jzr video <from>2<to>` | Shorthand for a format pair, e.g. `jzr video mov2mp4` |
 | `jzr video compress` | Make videos smaller as H.264 MP4, at a quality or under a size (`--size 25MB`) |
@@ -226,7 +228,7 @@ numbers and their limits are in
 | [Install](https://github.com/jzr-supove/jzr-tools/blob/main/docs/install.md) | Installers, uv, pipx, upgrading, colours and plain output, installing from source |
 | [Images](https://github.com/jzr-supove/jzr-tools/blob/main/docs/images.md) | `convert`, `resize`, `compress`, `strip`, `info` |
 | [Video and audio](https://github.com/jzr-supove/jzr-tools/blob/main/docs/video-audio.md) | Getting ffmpeg, `convert`, `compress`, `trim`, `gif`, audio tags, downloads |
-| [PDF](https://github.com/jzr-supove/jzr-tools/blob/main/docs/pdf.md) | `merge`, `split`, `organize`, `compress`, `images`, `from-images`, `text` |
+| [PDF](https://github.com/jzr-supove/jzr-tools/blob/main/docs/pdf.md) | `merge`, `split`, `organize`, `compress`, `images`, `from-images`, `text`, and `jzr doc convert` for Word and PowerPoint files |
 | [Text and data](https://github.com/jzr-supove/jzr-tools/blob/main/docs/text-and-data.md) | Slugs, Base64, URLs, diffs, timestamps, JSON, data conversion, JWTs, `.env` files, generators, hashes |
 | [Renaming files](https://github.com/jzr-supove/jzr-tools/blob/main/docs/files.md) | `jzr file rename` |
 | [Ports and your machine](https://github.com/jzr-supove/jzr-tools/blob/main/docs/system.md) | `port show`, `killport`, Windows excluded ports, `host status`, `host clean`, `host procs` |

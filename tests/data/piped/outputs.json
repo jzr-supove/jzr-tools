@@ -27,7 +27,7 @@
  "agent skill list": {
   "code": 0,
   "stderr": "",
-  "stdout": "jzr-media: Run the jzr command line for image, video and audio files. Convert, compress, resize, trim or inspect images, video and audio; make GIFs; edit audio tags; download video or audio from YouTube and other sites. Use it instead of ffmpeg, yt-dlp or Pillow scripts.\njzr-pdf: Run the jzr command line for PDF files. Merge, split, reorder, rotate or remove pages; pull out text or images; show page counts and sizes. Use it instead of pypdf scripts or Ghostscript.\njzr-data: Run the jzr command line for data files and secrets. Convert between JSON, YAML, CSV, TOML and Excel (reads and writes .xlsx without openpyxl scripts); decode a JWT and check its times and HMAC signature; compare the keys of .env files or make a .env.example.\njzr-system: Run the jzr command line for machine jobs. Find or free a port, see what holds it, clean caches, and set up shell completion.\nPrint one with: jzr agent skill NAME\n"
+  "stdout": "jzr-media: Run the jzr command line for image, video and audio files. Convert, compress, resize, trim or inspect images, video and audio; make GIFs; edit audio tags; download video or audio from YouTube and other sites. Use it instead of ffmpeg, yt-dlp or Pillow scripts.\njzr-pdf: Run the jzr command line for PDF and office files. Merge, split, reorder, rotate or remove PDF pages; pull out text or images; show page counts and sizes; convert Word, PowerPoint and OpenDocument files to PDF or to each other. Use it instead of pypdf scripts, Ghostscript or LibreOffice command lines.\njzr-data: Run the jzr command line for data files and secrets. Convert between JSON, YAML, CSV, TOML and Excel (reads and writes .xlsx without openpyxl scripts); decode a JWT and check its times and HMAC signature; compare the keys of .env files or make a .env.example.\njzr-system: Run the jzr command line for machine jobs. Find or free a port, see what holds it, clean caches, and set up shell completion.\nPrint one with: jzr agent skill NAME\n"
  },
  "audio convert bad file": {
   "code": 1,
@@ -188,6 +188,86 @@
   "code": 0,
   "stderr": "",
   "stdout": "a.json: formatted\n"
+ },
+ "doc convert across families": {
+  "code": 1,
+  "stderr": "fail deck.pptx: a presentation cannot be saved as docx\n",
+  "stdout": "1 failed\n"
+ },
+ "doc convert bad file": {
+  "code": 1,
+  "stderr": "fail encrypted.docx: password-protected; remove the password and try again\n",
+  "stdout": "1 failed\n"
+ },
+ "doc convert bad output name": {
+  "code": 2,
+  "stderr": "Usage: jzr doc convert [OPTIONS] [SOURCES]...\nTry 'jzr doc convert -h' for help.\n\nError: --output out.txt does not end in a format this command writes.\n",
+  "stdout": ""
+ },
+ "doc convert docx dry run": {
+  "code": 0,
+  "stderr": "note: LibreOffice: <TMP>/bin/soffice.py\n",
+  "stdout": "report.doc -> report.rtf\n1 planned\n"
+ },
+ "doc convert docx ok": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "report.doc -> word/report.docx (<SIZE>)\nletter.odt -> word/letter.docx (<SIZE>)\n2 converted\n"
+ },
+ "doc convert docx skip": {
+  "code": 0,
+  "stderr": "skip report.doc: target exists (use --overwrite)\n",
+  "stdout": "1 skipped\n"
+ },
+ "doc convert dry run": {
+  "code": 0,
+  "stderr": "note: LibreOffice: <TMP>/bin/soffice.py\n",
+  "stdout": "report.docx -> report.pdf\nletter.odt -> letter.pdf\n2 planned\n"
+ },
+ "doc convert from output name": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "letter.odt -> Letter 2026.rtf (<SIZE>)\n1 converted\n"
+ },
+ "doc convert missing engine": {
+  "code": 1,
+  "stderr": "JZR_SOFFICE is set to <TMP>/bin/nope, which is not a file\n",
+  "stdout": ""
+ },
+ "doc convert mixed": {
+  "code": 1,
+  "stderr": "fail encrypted.docx: password-protected; remove the password and try again\nfail sheet.xlsx: spreadsheets are not supported yet\nfail ghost.docx: file not found\n",
+  "stdout": "letter.odt -> out/letter.pdf (3 pages, <SIZE>)\n1 converted, 3 failed\n"
+ },
+ "doc convert no files": {
+  "code": 1,
+  "stderr": "No matching files.\n",
+  "stdout": ""
+ },
+ "doc convert no format": {
+  "code": 2,
+  "stderr": "Usage: jzr doc convert [OPTIONS] [SOURCES]...\nTry 'jzr doc convert -h' for help.\n\nError: Missing option '-t' / '--to' (or name the file with -o).\n",
+  "stdout": ""
+ },
+ "doc convert ok": {
+  "code": 0,
+  "stderr": "",
+  "stdout": "report.docx -> report.pdf (3 pages, <SIZE>)\nletter.odt -> letter.pdf (3 pages, <SIZE>)\n2 converted\n"
+ },
+ "doc convert pdfa other format": {
+  "code": 2,
+  "stderr": "Usage: jzr doc convert [OPTIONS] [SOURCES]...\nTry 'jzr doc convert -h' for help.\n\nError: --pdfa only applies to PDF output.\n",
+  "stdout": ""
+ },
+ "doc convert same format": {
+  "code": 0,
+  "stderr": "skip report.docx: source is the target\n",
+  "stdout": "1 skipped\n"
+ },
+ "doc convert skip": {
+  "code": 0,
+  "stderr": "skip report.docx: target exists (use --overwrite)\n",
+  "stdout": "1 skipped\n"
  },
  "download dry run": {
   "code": 0,

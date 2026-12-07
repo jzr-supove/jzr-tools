@@ -203,6 +203,12 @@ EXAMPLES: dict[str, tuple[tuple[str, str], ...]] = {
         ("jzr timestamp 1763715600 --tz Europe/Berlin", "shows a Unix time in a zone"),
         ("jzr timestamp 2026-11-21T09:40 --utc --json", "converts a date to Unix time"),
     ),
+    "doc convert": (
+        ("jzr doc convert report.docx deck.pptx --to pdf", "writes report.pdf and deck.pdf"),
+        ("jzr doc convert old.doc --to docx", "writes old.docx"),
+        ("jzr doc convert -d homework -r --to pdf --outdir pdfs", "every document under homework/"),
+        ("jzr doc convert thesis.odt -o thesis.pdf --pdfa", "PDF/A-2b; the format comes from -o"),
+    ),
     "data json": (
         ("jzr data json config.json", "pretty-prints to stdout"),
         ("jzr data json --check a.json b.json", "only checks the files"),

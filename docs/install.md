@@ -35,6 +35,12 @@ The video and audio commands use ffmpeg. If it is not on your `PATH`, run
 `jzr ffmpeg install` once to download it into jzr's own folder. `jzr download`
 also needs yt-dlp, which `jzr ytdlp install` fetches the same way.
 
+`jzr doc convert` (Word and PowerPoint files to PDF or to each other) uses
+LibreOffice, which jzr does not download. Without it the command prints the
+install command for your system, such as `winget install TheDocumentFoundation.LibreOffice`,
+`brew install --cask libreoffice` or
+`sudo apt install libreoffice-writer libreoffice-impress`.
+
 ## Colours and plain output
 
 On a terminal, jzr marks results with symbols and colour (`✓` done, `↷`

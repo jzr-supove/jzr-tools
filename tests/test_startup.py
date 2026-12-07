@@ -40,6 +40,7 @@ LAZY_NAMES = {
     "env",
     "agent",
     "pdf",
+    "doc",
     "download",
     "ytdlp",
 }
@@ -425,6 +426,14 @@ class RegistryTests(unittest.TestCase):
         command = self.app.get_command(self.click.Context(self.app), "ffmpeg")
         self.assertEqual(command.get_short_help_str(limit=300), help_text)
 
+    def test_the_doc_group_is_registered_right_after_pdf_with_its_help(self) -> None:
+        names = list(self._lazy())
+        self.assertEqual(names.index("doc"), names.index("pdf") + 1)
+        self.assertEqual(
+            self._lazy()["doc"],
+            ("jzr_tools.commands.doc:app", "Convert Word, PowerPoint and OpenDocument files."),
+        )
+
     def test_lazy_commands_point_at_the_new_modules(self) -> None:
         paths = {name: value[0] for name, value in self._lazy().items() if name != "ffmpeg"}
         self.assertEqual(
@@ -450,6 +459,7 @@ class RegistryTests(unittest.TestCase):
                 "env": "jzr_tools.commands.env:app",
                 "agent": "jzr_tools.commands.agent:app",
                 "pdf": "jzr_tools.commands.pdf:app",
+                "doc": "jzr_tools.commands.doc:app",
                 "download": "jzr_tools.commands.download:download_command",
                 "ytdlp": "jzr_tools.commands.ytdlp:app",
             },

@@ -31,7 +31,7 @@ SKILL_NAMES = ("jzr-media", "jzr-pdf", "jzr-data", "jzr-system")
 # The reference files (groups) of each skill, as the spec lists them.
 GROUPS = {
     "jzr-media": ["image", "video", "audio", "ffmpeg", "download", "ytdlp"],
-    "jzr-pdf": ["pdf"],
+    "jzr-pdf": ["pdf", "doc"],
     # The groups that still list a command: file, text and random are left out whole.
     "jzr-data": ["data", "tools", "env"],
     "jzr-system": ["port", "host", "bind", "completion"],
@@ -64,8 +64,10 @@ DESCRIPTIONS = {
         "YouTube and other sites. Use it instead of ffmpeg, yt-dlp or Pillow scripts."
     ),
     "jzr-pdf": (
-        "Run the jzr command line for PDF files. Merge, split, reorder, rotate or remove pages; pull out "
-        "text or images; show page counts and sizes. Use it instead of pypdf scripts or Ghostscript."
+        "Run the jzr command line for PDF and office files. Merge, split, reorder, rotate or remove PDF "
+        "pages; pull out text or images; show page counts and sizes; convert Word, PowerPoint and "
+        "OpenDocument files to PDF or to each other. Use it instead of pypdf scripts, Ghostscript or "
+        "LibreOffice command lines."
     ),
     "jzr-system": (
         "Run the jzr command line for machine jobs. Find or free a port, see what holds it, clean caches, "
@@ -97,6 +99,7 @@ SOURCE_COMMANDS = {
     "audio convert",
     "audio trim",
     "audio tags",
+    "doc convert",
 }
 
 
@@ -1200,6 +1203,7 @@ MUST_NOT = {
         "jzr text",
         "jzr env",
         "jzr pdf",
+        "jzr doc",
         "Quote",
         "spreadsheets",
     ],
@@ -1236,6 +1240,7 @@ MUST_NOT = {
         "jzr image",
         "jzr video",
         "jzr pdf",
+        "jzr doc",
         "crop",
     ],
     "jzr-system": [
@@ -1257,6 +1262,7 @@ MUST_NOT = {
         "jzr video",
         "jzr audio",
         "jzr pdf",
+        "jzr doc",
         "jzr data",
         "jzr text",
         "jzr env",
@@ -1723,6 +1729,72 @@ class WriteTests(BuiltCase):
         changed = _text().write(folder)
 
         self.assertEqual(changed, [])
+
+
+class DocCommandTests(BuiltCase):
+    """`jzr doc convert` is offered to agents in the PDF skill, and only there."""
+
+    LINE = "- `jzr doc convert [SOURCES]... --to [pdf|docx|doc|odt|rtf|pptx|ppt|odp] --pdfa` - "
+
+    def test_the_pdf_skill_lists_the_command_once_under_its_own_heading(self) -> None:
+        text = self.skill_md("jzr-pdf")
+        lines = [line for line in text.splitlines() if line.startswith("- `jzr doc convert")]
+
+        self.assertEqual(len(lines), 1, lines)
+        self.assertIn("### doc", text.splitlines())
+        # The command's own options are shown, the shared ones are explained once in the Rules.
+        self.assertIn("[SOURCES]...", lines[0])
+        self.assertIn("--to", lines[0])
+        self.assertIn("--pdfa", lines[0])
+        self.assertNotIn("--overwrite", lines[0])
+        self.assertNotIn("--outdir", lines[0])
+
+    def test_the_doc_heading_comes_after_the_pdf_commands(self) -> None:
+        headings = [
+            line for line in self.skill_md("jzr-pdf").splitlines() if line.startswith("### ")
+        ]
+
+        self.assertEqual(headings, ["### pdf", "### doc"])
+
+    def test_the_line_shows_the_formats_as_click_lists_a_choice(self) -> None:
+        # How own_options renders a Choice (as `--level [lossless|recommended|strong]` for
+        # pdf compress); if this fails and the others in this class pass, only the wording
+        # of the rendering has changed.
+        lines = [
+            line
+            for line in self.skill_md("jzr-pdf").splitlines()
+            if line.startswith("- `jzr doc convert")
+        ]
+
+        self.assertEqual(len(lines), 1)
+        self.assertTrue(lines[0].startswith(self.LINE), lines[0])
+
+    def test_the_pdf_skill_has_a_reference_file_for_the_group(self) -> None:
+        built = self.built()["jzr-pdf"]
+
+        self.assertEqual(set(built), {"SKILL.md", "reference/pdf.md", "reference/doc.md"})
+        self.assertIn("jzr doc convert", built["reference/doc.md"])
+        self.assertTrue(built["reference/doc.md"].startswith("# jzr doc\n"))
+        self.assertNotIn("jzr doc", built["reference/pdf.md"])
+
+    def test_the_old_command_is_nowhere(self) -> None:
+        for name, files in self.built().items():
+            for file, text in files.items():
+                with self.subTest(skill=name, file=file):
+                    self.assertNotIn("from-office", text)
+
+    def test_the_other_skills_do_not_mention_the_group(self) -> None:
+        for name in ("jzr-media", "jzr-data", "jzr-system"):
+            with self.subTest(skill=name):
+                for text in self.built()[name].values():
+                    self.assertNotIn("jzr doc", text)
+
+    def test_the_description_says_what_the_command_converts(self) -> None:
+        description = _text().SKILLS["jzr-pdf"].description
+
+        for word in ("Word", "PowerPoint", "OpenDocument", "PDF", "each other"):
+            self.assertIn(word, description)
+        self.assertEqual(_text().SKILLS["jzr-pdf"].groups, ("pdf", "doc"))
 
 
 class ExamplesTests(SkillTextCase):

@@ -69,9 +69,11 @@ SKILLS: dict[str, Skill] = {
         ("image", "video", "audio", "ffmpeg", "download", "ytdlp"),
     ),
     "jzr-pdf": Skill(
-        "Run the jzr command line for PDF files. Merge, split, reorder, rotate or remove pages; pull out "
-        "text or images; show page counts and sizes. Use it instead of pypdf scripts or Ghostscript.",
-        ("pdf",),
+        "Run the jzr command line for PDF and office files. Merge, split, reorder, rotate or remove "
+        "PDF pages; pull out text or images; show page counts and sizes; convert Word, PowerPoint and "
+        "OpenDocument files to PDF or to each other. Use it instead of pypdf scripts, Ghostscript or "
+        "LibreOffice command lines.",
+        ("pdf", "doc"),
     ),
     "jzr-data": Skill(
         "Run the jzr command line for data files and secrets. Convert between JSON, YAML, CSV, TOML "

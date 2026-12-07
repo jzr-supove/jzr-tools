@@ -26,6 +26,7 @@ _COMMANDS: dict[str, tuple[str, str]] = {
     "video": ("jzr_tools.commands.video:app", "Work with video files."),
     "audio": ("jzr_tools.commands.audio:app", "Work with audio files."),
     "pdf": ("jzr_tools.commands.pdf:app", "Merge, split, compress, render and read PDF files."),
+    "doc": ("jzr_tools.commands.doc:app", "Convert Word, PowerPoint and OpenDocument files."),
     "ffmpeg": ("jzr_tools.commands.ffmpeg:app", "Install and check the ffmpeg jzr uses."),
     "download": (
         "jzr_tools.commands.download:download_command",

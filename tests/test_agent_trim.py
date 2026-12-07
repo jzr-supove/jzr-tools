@@ -224,7 +224,9 @@ class BuiltSkillTests(Hermetic):
                 for g in ("image", "video", "audio", "ffmpeg", "download", "ytdlp")
             },
         )
-        self.assertEqual(set(self.built["jzr-pdf"]), {"SKILL.md", "reference/pdf.md"})
+        self.assertEqual(
+            set(self.built["jzr-pdf"]), {"SKILL.md", "reference/pdf.md", "reference/doc.md"}
+        )
         self.assertEqual(
             set(self.built["jzr-system"]),
             {"SKILL.md"} | {f"reference/{g}.md" for g in ("port", "host", "bind", "completion")},

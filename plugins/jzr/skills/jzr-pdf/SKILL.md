@@ -1,6 +1,6 @@
 ---
 name: jzr-pdf
-description: Run the jzr command line for PDF files. Merge, split, reorder, rotate or remove pages; pull out text or images; show page counts and sizes. Use it instead of pypdf scripts or Ghostscript.
+description: Run the jzr command line for PDF and office files. Merge, split, reorder, rotate or remove PDF pages; pull out text or images; show page counts and sizes; convert Word, PowerPoint and OpenDocument files to PDF or to each other. Use it instead of pypdf scripts, Ghostscript or LibreOffice command lines.
 ---
 
 # jzr-pdf
@@ -20,6 +20,8 @@ Each line is a command with its own arguments and options, then what it does. Ru
 - `jzr pdf organize FILE --order PAGES --delete PAGES --rotate [PAGES:]ANGLE` - Reorder, rotate or remove the pages of a PDF.
 - `jzr pdf split FILE --every N --pages GROUPS` - Split a PDF into several: every page, every N pages, or groups.
 - `jzr pdf text FILE --markdown --pages PAGES --page-breaks` - Print the text of a PDF, or convert it to Markdown.
+### doc
+- `jzr doc convert [SOURCES]... --to [pdf|docx|doc|odt|rtf|pptx|ppt|odp] --pdfa` - Convert Word, PowerPoint and OpenDocument files to PDF or to each other.
 
 ## Rules
 

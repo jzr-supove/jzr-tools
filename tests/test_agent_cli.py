@@ -48,9 +48,10 @@ DESCRIPTIONS = {
         "audio from YouTube and other sites. Use it instead of ffmpeg, yt-dlp or Pillow scripts."
     ),
     "jzr-pdf": (
-        "Run the jzr command line for PDF files. Merge, split, reorder, rotate or remove pages; "
-        "pull out text or images; show page counts and sizes. "
-        "Use it instead of pypdf scripts or Ghostscript."
+        "Run the jzr command line for PDF and office files. Merge, split, reorder, rotate or "
+        "remove PDF pages; pull out text or images; show page counts and sizes; convert Word, "
+        "PowerPoint and OpenDocument files to PDF or to each other. Use it instead of pypdf "
+        "scripts, Ghostscript or LibreOffice command lines."
     ),
     "jzr-data": (
         "Run the jzr command line for data, text and file jobs. Convert JSON, YAML, CSV, TOML and "

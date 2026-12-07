@@ -70,6 +70,7 @@ EXPOSED: dict[str, Exposed] = {
     "pdf_images": _write("pdf images"),
     "pdf_organize": _write("pdf organize"),
     "pdf_split": _write("pdf split"),
+    "doc_convert": _write("doc convert"),
     "video_compress": _write("video compress"),
     "video_convert": _write("video convert"),
     "video_formats": _read("video formats"),
