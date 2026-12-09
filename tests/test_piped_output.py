@@ -879,7 +879,8 @@ class GeneratorTests(Piped):
         self.shape(
             "password passphrase",
             ["password", "--words", "4", "--separator", "."],
-            r"\A[a-z]+(\.[a-z]+){3}\n\Z",
+            # Four words of the list have a hyphen in them, such as "felt-tip".
+            r"\A[a-z-]+(\.[a-z-]+){3}\n\Z",
         )
         self.pin("password too short", ["password", "-l", "2"])
 
