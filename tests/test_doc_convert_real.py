@@ -692,32 +692,42 @@ class PdfaTests(RealCase):
 
 
 class StopTests(RealCase):
+    """Stopping a conversion that is under way.
+
+    The document is one LibreOffice needs many seconds for (``of.slow_rtf``),
+    so the conversion cannot end by itself before it is stopped, however fast
+    the machine: with a small document it did, on a fast CI runner, and the
+    Ctrl+C had nothing left to stop.
+    """
+
     grace = 0.4
 
+    def slow(self) -> None:
+        (self.ws.root / "slow.rtf").write_bytes(of.slow_rtf())
+
     def test_the_deadline_stops_libreoffice_and_leaves_no_file_and_no_process(self) -> None:
-        self.ws.copy("report.docx")
-        old = self.ws.root / "report.pdf"
+        self.slow()
+        old = self.ws.root / "slow.pdf"
         old.write_bytes(b"OLD")
-        # LibreOffice needs more than a second to start with a fresh profile.
-        result = self.ws.pdf("report.docx", "--overwrite", timeout=0.3)
+        result = self.ws.pdf("slow.rtf", "--overwrite", timeout=0.3)
         self.assertEqual(result.exit_code, 1, result.output)
-        self.assertEqual(result.stderr.splitlines(), ["fail report.docx: took longer than 0.3 s"])
+        self.assertEqual(result.stderr.splitlines(), ["fail slow.rtf: took longer than 0.3 s"])
         self.assertEqual(result.stdout.splitlines(), ["1 failed"])
         self.assertEqual(old.read_bytes(), b"OLD")
-        self.assertEqual(self.ws.names(), ["report.docx", "report.pdf"])
-        self.assertEqual(self.ws.started_for(), ["report.docx"])
+        self.assertEqual(self.ws.names(), ["slow.pdf", "slow.rtf"])
+        self.assertEqual(self.ws.started_for(), ["slow.rtf"])
         self.assertFalse(profile_path(self.ws.profiles()[0]).exists())
 
     def test_the_deadline_with_no_earlier_pdf_leaves_nothing_at_the_target(self) -> None:
-        self.ws.copy("deck.pptx")
-        result = self.ws.pdf("deck.pptx", timeout=0.3)
+        self.slow()
+        result = self.ws.pdf("slow.rtf", timeout=0.3)
         self.assertEqual(result.exit_code, 1, result.output)
-        self.assertEqual(self.ws.names(), ["deck.pptx"])
+        self.assertEqual(self.ws.names(), ["slow.rtf"])
 
     @unittest.skipIf(os.name == "nt", "sends SIGINT to this process")
     def test_ctrl_c_stops_libreoffice_and_leaves_no_file_and_no_process(self) -> None:
-        self.ws.copy("report.docx")
-        old = self.ws.root / "report.pdf"
+        self.slow()
+        old = self.ws.root / "slow.pdf"
         old.write_bytes(b"OLD")
         first_seen: list[float] = []
 
@@ -732,14 +742,14 @@ class StopTests(RealCase):
         outcome = None
         try:
             with of.interrupt_when(running) as sent:
-                outcome = self.ws.pdf("report.docx", "--overwrite")
+                outcome = self.ws.pdf("slow.rtf", "--overwrite")
         except KeyboardInterrupt:
             pass
         self.assertTrue(sent.is_set(), "the run ended before Ctrl+C could be sent")
         if outcome is not None:
             self.assertNotEqual(outcome.exit_code, 0, outcome.output)
         self.assertEqual(old.read_bytes(), b"OLD")
-        self.assertEqual(self.ws.names(), ["report.docx", "report.pdf"])
+        self.assertEqual(self.ws.names(), ["slow.pdf", "slow.rtf"])
         self.assertEqual(self.ws.hidden_folders(), [])
 
 

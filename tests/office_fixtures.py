@@ -59,6 +59,20 @@ ODF_GRAPHICS = "application/vnd.oasis.opendocument.graphics"
 
 OLE2_SIGNATURE = bytes.fromhex("D0CF11E0A1B11AE1")
 RTF = b"{\\rtf1\\ansi\\deff0 {\\fonttbl{\\f0 Calibri;}} Hello world\\par}"
+
+
+def slow_rtf(paragraphs: int = 100_000) -> bytes:
+    """An RTF document that keeps LibreOffice busy for many seconds.
+
+    The tests that stop a conversion need one that cannot finish first. A
+    small document is converted in under half a second on a fast machine;
+    with 100,000 paragraphs (7 MB) LibreOffice 26.8 took 33 s where it took
+    1.4 s for ``report.docx``.
+    """
+    line = b"\\par The quick brown fox jumps over the lazy dog, again and again and again.\n"
+    return b"{\\rtf1\\ansi\\deff0 {\\fonttbl{\\f0 Liberation Serif;}}\n" + line * paragraphs + b"}"
+
+
 ONE_PIXEL_PNG = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
 )
