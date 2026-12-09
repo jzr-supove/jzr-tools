@@ -478,9 +478,11 @@ class MissingLibreOfficeTests(CliCase):
         return soffice.missing_message(system)
 
     def test_the_line_names_what_to_run_on_this_system(self) -> None:
-        with self.no_libreoffice():
+        # Read before the helper patches it: on Windows and macOS the line is theirs.
+        system = platform.system()
+        with self.no_libreoffice(system):
             result = self.run_command("report.docx")
-        self.assertOnlyTheInstallLine(result, self.expected(platform.system()))
+        self.assertOnlyTheInstallLine(result, self.expected(system))
         self.assertTrue(result.stderr.startswith("LibreOffice is needed for this command: "))
 
     def test_windows(self) -> None:
