@@ -109,7 +109,10 @@ jobs:
           HOMEBREW_NO_AUTO_UPDATE: "1"
           HOMEBREW_NO_INSTALL_CLEANUP: "1"
           HOMEBREW_NO_ENV_HINTS: "1"
-        run: brew install --cask libreoffice
+        # The cask on the runner image can be older than the file its download
+        # address serves, which fails the checksum: refresh the cask and try
+        # once more.
+        run: brew install --cask libreoffice || { brew update && brew install --cask libreoffice; }
       - name: Install LibreOffice (Windows)
         if: runner.os == 'Windows' && matrix.python == '3.14'
         shell: bash
