@@ -22,3 +22,4 @@ graphify-out/
 
 # Benchmark output
 bench/results/
+bench/results.zip

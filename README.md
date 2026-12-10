@@ -80,8 +80,8 @@ uv tool install jzr-tools      # upgrade: uv tool upgrade jzr-tools
 pipx install jzr-tools         # needs Python 3.11 or newer; upgrade: pipx upgrade jzr-tools
 ```
 
-Open a new terminal afterwards and run `jzr --help`. Run the installer again
-to upgrade. To try it without installing anything:
+Open a new terminal afterwards and run `jzr --help`. To upgrade, run
+`jzr update` (or the installer again). To try it without installing anything:
 `uvx --from jzr-tools jzr --help`. Installing from source is described in
 [docs/install.md](https://github.com/jzr-supove/jzr-tools/blob/main/docs/install.md).
 
@@ -184,6 +184,7 @@ jzr bind add tunnel ngrok http 5173               # then run it as: jzr tunnel
 | `jzr agent mcp` | Run the MCP server over stdin and stdout |
 | `jzr agent remove` | Remove what `jzr agent install` installed |
 | `jzr version` | Print the installed toolkit version |
+| `jzr update` | Update jzr to the newest release on PyPI; `--check` only says whether one is out |
 
 </details>
 

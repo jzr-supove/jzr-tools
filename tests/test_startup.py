@@ -43,6 +43,7 @@ LAZY_NAMES = {
     "doc",
     "download",
     "ytdlp",
+    "update",
 }
 BOX_CHARS = ("╭", "│", "╰", "─")
 
@@ -462,6 +463,7 @@ class RegistryTests(unittest.TestCase):
                 "doc": "jzr_tools.commands.doc:app",
                 "download": "jzr_tools.commands.download:download_command",
                 "ytdlp": "jzr_tools.commands.ytdlp:app",
+                "update": "jzr_tools.commands.selfupdate:update_command",
             },
         )
 
@@ -772,6 +774,36 @@ class DownloadStartupTests(_ObservedTestCase):
         self.assertIn("--yes", obs.stdout)
         self.assertIn("-y", obs.stdout)
         self.assert_not_loaded(obs, ["urllib.request", "jzr_tools.core.ytdlp_install"])
+
+
+class UpdateStartupTests(_ObservedTestCase):
+    NETWORK_MODULES = ["urllib.request", "jzr_tools.core.ffmpeg_install"]
+
+    def test_root_help_lists_update(self) -> None:
+        obs = self.run_cli("--help")
+        self.assert_ok(obs)
+        self.assertRegex(obs.stdout, r"(?m)^  update\s+\S")
+
+    def test_update_help_loads_neither_the_network_helper_nor_urllib(self) -> None:
+        obs = self.run_cli("update", "--help")
+        self.assert_ok(obs)
+        self.assertIn("Usage:", obs.stdout)
+        self.assertIn("--check", obs.stdout)
+        self.assert_not_loaded(obs, self.NETWORK_MODULES + HEAVY_MODULES)
+
+    def test_update_dash_h_loads_neither_the_network_helper_nor_urllib(self) -> None:
+        obs = self.run_cli("update", "-h")
+        self.assert_ok(obs)
+        self.assert_not_loaded(obs, self.NETWORK_MODULES + HEAVY_MODULES)
+
+    def test_root_calls_still_load_no_core_module(self) -> None:
+        # The notice is printed from main(), so app itself must stay as light as before.
+        for args in (["--help"], ["--version"], ["version"]):
+            with self.subTest(args=args):
+                obs = self.run_cli(*args)
+                self.assert_ok(obs)
+                self.assert_no_prefix_loaded(obs, ["jzr_tools.core.", "jzr_tools.commands."])
+                self.assert_not_loaded(obs, ["urllib.request"])
 
 
 class RootHelpTests(_ObservedTestCase):
