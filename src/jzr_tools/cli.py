@@ -63,6 +63,10 @@ _COMMANDS: dict[str, tuple[str, str]] = {
         "Set up shell completion, or print its script.",
     ),
     "agent": ("jzr_tools.commands.agent:app", "Connect jzr to AI agents (skill and MCP server)."),
+    "update": (
+        "jzr_tools.commands.selfupdate:update_command",
+        "Update jzr to the newest release on PyPI.",
+    ),
     # The one shortcut: the same command as `jzr port kill`.
     "killport": (
         "jzr_tools.commands.network:killport",
@@ -260,8 +264,47 @@ def _discard(stream: TextIO) -> None:
 COMPLETE_VAR = "_JZR_COMPLETE"
 
 
+def _update_notice() -> None:
+    """Say when a newer jzr is out; see :func:`jzr_tools.core.selfupdate.maybe_notify`.
+
+    Never raises: a command's own outcome is what counts.
+    """
+    try:
+        stderr_is_tty = sys.stderr.isatty()
+    except (AttributeError, OSError, ValueError):
+        return
+    try:
+        import datetime
+
+        from jzr_tools.core import selfupdate
+
+        if not selfupdate.should_check(os.environ, stderr_is_tty, sys.argv[1:]):
+            return
+        selfupdate.maybe_notify(
+            environ=os.environ,
+            installed=__version__,
+            now=datetime.datetime.now(datetime.timezone.utc),
+            stderr=sys.stderr,
+            spawn=selfupdate.spawn_check,
+            install=lambda: selfupdate.current_install(),
+        )
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def main() -> None:
     """Console script entrypoint."""
+    try:
+        _run()
+    except SystemExit:
+        # Click ends every run this way, whatever the outcome. Ctrl+C and
+        # crashes are other exceptions and get no notice.
+        _update_notice()
+        raise
+    _update_notice()
+
+
+def _run() -> None:
     _utf8_output()
     completing = os.environ.get(COMPLETE_VAR, "")
     if completing:

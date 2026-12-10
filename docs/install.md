@@ -19,8 +19,8 @@ macOS and Linux:
 curl -LsSf https://raw.githubusercontent.com/jzr-supove/jzr-tools/main/install.sh | sh
 ```
 
-Open a new terminal afterwards and run `jzr --help`. Run the same line again
-to upgrade.
+Open a new terminal afterwards and run `jzr --help`. To upgrade, run
+`jzr update` (or the same line again).
 
 If you already have uv or pipx:
 
@@ -40,6 +40,24 @@ LibreOffice, which jzr does not download. Without it the command prints the
 install command for your system, such as `winget install TheDocumentFoundation.LibreOffice`,
 `brew install --cask libreoffice` or
 `sudo apt install libreoffice-writer libreoffice-impress`.
+
+## Updates
+
+`jzr update` installs the newest release from PyPI with whichever of uv and
+pipx installed jzr, so the extras and version limits you installed with are
+kept. `jzr update --check` only says whether a newer one is out. When jzr was
+installed some other way (pip, uvx, a source checkout), it prints what to run
+instead.
+
+About once a day jzr also asks PyPI in the background, and when a newer
+release is out it prints one line on stderr after a command:
+
+```
+jzr 0.6.0 is out (you have 0.5.0). Run: jzr update
+```
+
+The line shows at most once a day, only on a terminal, and never in CI (`CI`
+set) or for a source checkout. `JZR_NO_UPDATE_CHECK=1` turns the check off.
 
 ## Colours and plain output
 

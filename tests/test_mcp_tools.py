@@ -39,7 +39,7 @@ try:
 except ImportError:  # pragma: no cover - depends on the environment
     jsonschema = None
 
-LEFT_OUT_TOP = frozenset({"agent", "version", "killport"})
+LEFT_OUT_TOP = frozenset({"agent", "version", "update", "killport"})
 
 
 def tools_mod():

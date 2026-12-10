@@ -76,7 +76,7 @@ DESCRIPTIONS = {
 }
 # Acceptance criterion 2: each built SKILL.md is smaller (in characters) than the bench's split skill was.
 SIZE_LIMITS = {"jzr-media": 6010, "jzr-pdf": 4118, "jzr-data": 6154, "jzr-system": 4603}
-LEFT_OUT = frozenset({"agent", "version", "killport"})
+LEFT_OUT = frozenset({"agent", "version", "update", "killport"})
 TOOLS_TITLE = "# jzr top-level commands"
 REGENERATE = "run `python -m jzr_tools.commands._skill_text` to regenerate the skill files"
 

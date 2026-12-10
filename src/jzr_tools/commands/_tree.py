@@ -12,8 +12,9 @@ import click
 
 from jzr_tools.cli import app as root
 
-# `agent` is how agents get here, `version` is not a job, `killport` is `port kill`.
-LEFT_OUT = frozenset({"agent", "version", "killport"})
+# `agent` is how agents get here, `version` is not a job, `update` changes jzr
+# itself, `killport` is `port kill`.
+LEFT_OUT = frozenset({"agent", "version", "update", "killport"})
 # Jobs agents already do well with standard tools (mv, uuidgen, openssl rand,
 # shuf, sha256sum, date, base64, diff -u, jq). The CLI keeps them; the skills
 # and the MCP server leave them out, so no agent session pays to read about
