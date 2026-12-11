@@ -275,7 +275,10 @@ class RealTerminalTests(unittest.TestCase):
         lines = self.frame_lines(self.run_sized(400, {}, ("host", "status", "--detail")))
 
         self.assertTrue(lines[0].startswith("╭"))
-        self.assertFalse(any("…" in ln for ln in lines), lines)
+        # No line is cut at the frame's edge. A key longer than the key column
+        # (a long mount point, such as Xcode's simulator volumes on macOS
+        # runners) is still shortened in the middle, as the spec says.
+        self.assertFalse(any(ln.rstrip("│ ").endswith("…") for ln in lines), lines)
         self.assertEqual(len({display_width(ln) for ln in lines}), 1)
 
     def test_terminal_with_an_ascii_only_encoding_gets_the_ascii_frame(self) -> None:
