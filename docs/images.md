@@ -249,3 +249,39 @@ frame count, whether it loops and how long it plays. The GPS position is
 shown so you can check a photo before sharing it; `--no-gps` leaves it out.
 A file that is not a readable image is reported on stderr, the others are
 still shown, and the exit code is `1`.
+
+## Scoring
+
+`jzr image score` measures how sharp and how bright each photo is, so the
+best shot of a burst can be picked without opening them one by one:
+
+```bash
+jzr image score -d burst --sort sharpness   # sharpest first
+jzr image score a.jpg b.jpg --json          # one JSON array
+```
+
+```
+file                           sharpness  brightness  highlights  shadows
+20261007_141800_IMG_3932.HEIC        183         59%        0.0%     0.1%
+20261007_141802_IMG_3933.HEIC        171         57%        0.0%     0.2%
+```
+
+- `sharpness` is the variance of the Laplacian, the number OpenCV's
+  `Laplacian().var()` gives. It measures fine detail, so it compares shots
+  of the same scene: a sky or a hazy view scores low even when it is in
+  focus. An image smaller than 3x3 has none (`-`).
+- `brightness` is the mean grey level. `highlights` and `shadows` are the
+  share of pixels at 250 or more and at 5 or less, of 255. They are numbers
+  only; the command does not call a photo dark or clipped.
+- Each image is measured upright, on its first frame, scaled down to at most
+  1024 pixels a side, so photos of different sizes compare fairly.
+  Transparent areas count as white.
+- `--sort sharpness` or `--sort brightness` puts the highest first, and
+  `--sort name` sorts by file name. Without it, rows keep the order of the
+  sources.
+- `--json` adds `measured_size` and `taken`, the capture time from EXIF (for
+  example `2026-10-07T14:14:42.874`), or `null`.
+- With no SOURCES, every image in `--dir` is scored; `-r` adds subfolders
+  and `-p` filters. Contact sheets (`*_sheet.jpg`) are left out.
+- Nothing is written. A file that is not a readable image is reported on
+  stderr, the others are still scored, and the exit code is `1`.

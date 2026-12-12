@@ -270,7 +270,7 @@ class BackendSelectionTests(TempDirTestCase):
                 result = runner.invoke(app, args)
                 self.assertEqual(result.exit_code, 0)
                 self.assertIn(
-                    "Convert, compress, resize and inspect images.",
+                    "Convert, compress, resize, inspect and compare images.",
                     " ".join(result.stdout.split()),
                 )
                 # The root listing has an `ffmpeg` group of its own; only the

@@ -246,7 +246,9 @@ class CommandLoadsOnlyItsOwnTests(_ObservedTestCase):
     def test_image_group_help_lists_info_and_the_new_group_text(self) -> None:
         obs = self.run_cli("image", "-h")
         self.assert_ok(obs)
-        self.assertIn("Convert, compress, resize and inspect images.", " ".join(obs.stdout.split()))
+        self.assertIn(
+            "Convert, compress, resize, inspect and compare images.", " ".join(obs.stdout.split())
+        )
         listed = re.findall(r"^  (\S+)", obs.stdout.split("Commands:", 1)[1], flags=re.MULTILINE)
         self.assertIn("info", listed)
         self.assert_not_loaded(obs, ["PIL", "pillow_heif", "jzr_tools.core.image_info"])
@@ -255,7 +257,7 @@ class CommandLoadsOnlyItsOwnTests(_ObservedTestCase):
         obs = self.run_cli("--help")
         self.assert_ok(obs)
         self.assertRegex(
-            obs.stdout, r"(?m)^  image\s+Convert, compress, resize and inspect images\."
+            obs.stdout, r"(?m)^  image\s+Convert, compress, resize, inspect and compare images\."
         )
 
     def test_host_status_json_does_not_load_image_or_text_code(self) -> None:

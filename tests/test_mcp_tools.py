@@ -91,6 +91,7 @@ EXPECTED_EXPOSED = {
     "image_compress": _row("image compress", "write", ("overwrite",)),
     "image_convert": _row("image convert", "write", ("overwrite",)),
     "image_resize": _row("image resize", "write", ("overwrite",)),
+    "image_score": _row("image score", "read"),
     "image_strip": _row("image strip", "write", ("overwrite", "in_place")),
     "video_compress": _row("video compress", "write", ("overwrite",)),
     "video_convert": _row("video convert", "write", ("overwrite",)),
@@ -500,8 +501,8 @@ class AllowListTests(unittest.TestCase):
     def test_there_are_38_tools_and_none_of_the_14_agents_do_with_standard_tools(self) -> None:
         names = [spec.name for spec in tools_mod().tools()]
 
-        self.assertEqual(len(EXPECTED_EXPOSED), 38)
-        self.assertEqual(len(names), 38)
+        self.assertEqual(len(EXPECTED_EXPOSED), 39)
+        self.assertEqual(len(names), 39)
         self.assertEqual(set(names), set(EXPECTED_EXPOSED))
         self.assertEqual(set(names) & set(REMOVED_TOOLS), set())
         self.assertEqual(set(tools_mod().EXPOSED) & set(REMOVED_TOOLS), set())
@@ -1446,6 +1447,7 @@ class ArgvErrorTests(unittest.TestCase):
                 "image_compress",
                 "image_convert",
                 "image_resize",
+                "image_score",
                 "image_strip",
                 "video_compress",
                 "video_convert",

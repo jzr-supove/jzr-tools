@@ -157,6 +157,34 @@ Examples:
 - `jzr image resize photo.jpg --width 800 --height 600` - fits inside an 800x600 box
 - `jzr image resize -d photos --max-side 1600 --outdir web` - resizes every image in a folder
 
+## jzr image score
+
+```text
+Usage: jzr image score [OPTIONS] [SOURCES]...
+
+  Score sharpness and exposure of images, as a table.
+
+  Sharpness measures fine detail, so it compares shots of the same scene: a sky or a
+  hazy view scores low even when it is in focus. Brightness is the mean grey level;
+  highlights and shadows are the share of pixels at the top and bottom of the range.
+  Each image is measured upright, at most 1024 pixels a side. Nothing is written.
+
+Options:
+  -d, --dir DIRECTORY             Directory to scan when no SOURCES are listed.
+                                  [default: .]
+  -p, --pattern TEXT              Regex filter applied to candidate filenames.
+  -r, --recursive                 Recurse into subdirectories while scanning.
+  --sort [sharpness|brightness|name]
+                                  Order of the rows: sharpness or brightness puts the
+                                  highest first.
+  --json                          Print one JSON array.
+```
+
+Examples:
+
+- `jzr image score -d burst --sort sharpness` - sharpest first; compare shots of one scene
+- `jzr image score a.jpg b.jpg --json` - prints one JSON array
+
 ## jzr image strip
 
 ```text

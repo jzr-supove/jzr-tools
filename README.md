@@ -121,6 +121,7 @@ jzr bind add tunnel ngrok http 5173               # then run it as: jzr tunnel
 | `jzr image resize` | Make images smaller (or larger) by width, height, percentage or longest side |
 | `jzr image strip` | Remove EXIF, GPS, XMP and other metadata from JPEG, PNG and WebP without re-encoding |
 | `jzr image info` | Show an image's format, size, colour profile, camera, date taken and GPS position |
+| `jzr image score` | Measure the sharpness and exposure of photos as a sortable table, to pick the best of a burst |
 | `jzr pdf info` | Show the pages, paper sizes, metadata, text and features of PDF files |
 | `jzr pdf merge` | Join PDF files into one, in the order given, keeping bookmarks |
 | `jzr pdf split` | Split a PDF into one file per page, per N pages or per group of pages |

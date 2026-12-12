@@ -17,6 +17,7 @@ Each line is a command with its own arguments and options, then what it does. Ru
 - `jzr image formats` - Show supported extensions and the conversion engines available.
 - `jzr image info FILES... --json --no-gps` - Show the format, size, colour profile and metadata of images.
 - `jzr image resize [SOURCES]... --width N --height N --percent P --max-side N --upscale --to TEXT --quality N --strip --background COLOR --srgb` - Make images smaller (or, with --upscale, larger).
+- `jzr image score [SOURCES]... --sort [sharpness|brightness|name] --json` - Score sharpness and exposure of images, as a table.
 - `jzr image strip [SOURCES]... --in-place --no-color-profile` - Remove metadata from JPEG, PNG and WebP files without re-encoding.
 ### video
 - `jzr video compress [SOURCES]... --quality [high|balanced|small] --size SIZE --for [email|discord] --resize N --no-audio --strip` - Make video files smaller, optionally to a target size.
@@ -45,6 +46,7 @@ Each line is a command with its own arguments and options, then what it does. Ru
 ## Rules
 
 - Sources stay as they are. Each command writes a new file beside its source (`a_compressed.jpg`, `a_1600x1200.jpg`, `a_trim.mp4`).
+- `jzr image score` measures sharpness and exposure on this machine. Work from its numbers instead of opening the user's photos; open them only when the user has said you may.
 - Every result is printed as `source -> target (...)` with what was written, such as its size, dimensions or page count: read that line instead of checking the file again.
 - An output that already exists is skipped. Pass `--overwrite` only when the user wants it replaced.
 - `-o FILE` names the output of one source. `--outdir DIR` collects the outputs of many.

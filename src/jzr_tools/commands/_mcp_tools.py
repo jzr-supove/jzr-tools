@@ -60,6 +60,7 @@ EXPOSED: dict[str, Exposed] = {
     "image_formats": _read("image formats"),
     "image_info": _read("image info"),
     "image_resize": _write("image resize"),
+    "image_score": _read("image score"),
     # --in-place replaces the sources, which no write tool may do.
     "image_strip": Exposed("image strip", "write", frozenset({"overwrite", "in_place"})),
     "pdf_info": _read("pdf info"),
@@ -162,6 +163,14 @@ _TIMES = {
 }
 
 
+# Commands that measure photos so that the agent does not have to look at them.
+_PHOTOS = frozenset({"image score"})
+_PHOTOS_NOTE = (
+    "These numbers are here so you need not look at the photos: do not open the user's "
+    "photos, or images made from them, unless the user has said you may."
+)
+
+
 @dataclass(frozen=True)
 class ToolSpec:
     name: str
@@ -241,6 +250,8 @@ def _description(exposed: Exposed, command: click.Command) -> str:
         parts.append("Use absolute paths.")
     if exposed.path in _TIMES:
         parts.append(f"{_TIMES[exposed.path]}; run a big job in a shell instead.")
+    if exposed.path in _PHOTOS:
+        parts.append(_PHOTOS_NOTE)
     return "\n\n".join(parts)
 
 

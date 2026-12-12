@@ -41,6 +41,10 @@ EXAMPLES: dict[str, tuple[tuple[str, str], ...]] = {
             "resizes every image in a folder",
         ),
     ),
+    "image score": (
+        ("jzr image score -d burst --sort sharpness", "sharpest first; compare shots of one scene"),
+        ("jzr image score a.jpg b.jpg --json", "prints one JSON array"),
+    ),
     "image strip": (
         ("jzr image strip photo.jpg", "writes photo_clean.jpg without EXIF, GPS or XMP"),
         ("jzr image strip -d photos --dry-run", "shows what each file would lose"),

@@ -51,7 +51,7 @@ REMOVED_TOOLS = frozenset(
     }
 )
 # 37 after that trim, 38 with doc_convert.
-TOOL_COUNT = 38
+TOOL_COUNT = 39
 JWT = (
     "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9."
     "eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U"

@@ -9,6 +9,7 @@
 * ``jzr image resize [SOURCES]... --width 1600`` writes resized copies.
 * ``jzr image compress [SOURCES]...`` writes smaller copies.
 * ``jzr image strip [SOURCES]...`` writes copies without metadata.
+* ``jzr image score [SOURCES]...`` prints sharpness and exposure as a table.
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ from __future__ import annotations
 from collections import Counter
 from pathlib import Path
 import re
-from typing import TYPE_CHECKING, Sequence
+from typing import TYPE_CHECKING, Callable, Sequence
 
 import click
 
@@ -49,6 +50,9 @@ if TYPE_CHECKING:
     from jzr_tools.core.batch import ConversionResult
 
 _PAIR_PATTERN = re.compile(r"^([a-z0-9]+)2([a-z0-9]+)$")
+# A contact sheet's own name; scans leave such files out. The same pattern
+# as ``core.image_measure.SHEET_STEM``, kept here so -h loads no Pillow.
+_SHEET_STEM = re.compile(r"_sheet(-\d+)?$")
 
 _BACKEND_CHOICE = click.Choice(["auto", *BACKENDS])
 
@@ -76,7 +80,7 @@ class ImageGroup(click.Group):
 
 @click.group(cls=ImageGroup)
 def app() -> None:
-    """Convert, compress, resize and inspect images.
+    """Convert, compress, resize, inspect and compare images.
 
     Besides the commands listed below, any format pair works as a command:
     'jzr image png2jpg shot.png' is short for
@@ -127,6 +131,67 @@ _conversion_options = batch_options(
         ),
     ),
 )
+
+
+def _source_options(function: Callable[..., None]) -> Callable[..., None]:
+    """SOURCES, --dir, --pattern and --recursive, for commands that only read."""
+    decorators = [
+        click.argument("sources", nargs=-1, type=click.Path(path_type=Path)),
+        click.option(
+            "-d",
+            "--dir",
+            "directory",
+            type=click.Path(exists=True, file_okay=False, path_type=Path),
+            default=None,
+            help="Directory to scan when no SOURCES are listed.  [default: .]",
+        ),
+        click.option(
+            "-p",
+            "--pattern",
+            default=None,
+            help="Regex filter applied to candidate filenames.",
+        ),
+        click.option(
+            "-r",
+            "--recursive",
+            is_flag=True,
+            help="Recurse into subdirectories while scanning.",
+        ),
+    ]
+    for decorator in reversed(decorators):
+        function = decorator(function)
+    return function
+
+
+def _select_images(
+    sources: tuple[Path, ...],
+    *,
+    directory: Path | None,
+    pattern: str | None,
+    recursive: bool,
+) -> list[Path]:
+    """The listed images, or every image in the scanned directory.
+
+    A scan leaves out contact sheets (``*_sheet.jpg``, ``*_sheet-2.jpg``).
+    Nothing found is reported and ends the command with exit 1.
+    """
+    regex = compile_pattern(pattern)
+    if sources:
+        if directory is not None or recursive:
+            raise click.UsageError("--dir and --recursive only apply when no SOURCES are listed.")
+        selected = [_resolve_source(path, None) for path in sources]
+        if regex is not None:
+            selected = [path for path in selected if regex.search(path.name) is not None]
+    else:
+        from jzr_tools.core.batch import find_sources as scan
+
+        root = directory if directory is not None else Path(".")
+        found = scan(root, extensions=SUPPORTED_EXTENSIONS, pattern=regex, recursive=recursive)
+        selected = [path for path in found if _SHEET_STEM.search(path.stem) is None]
+    if not selected:
+        click.echo("No matching files.", err=True)
+        raise click.exceptions.Exit(1)
+    return selected
 
 
 def _check_srgb(srgb: bool, *, dry_run: bool) -> None:
@@ -420,6 +485,93 @@ def info(files: tuple[Path, ...], as_json: bool, no_gps: bool) -> None:
         click.echo(json.dumps(documents, indent=2, ensure_ascii=False))
     if failed:
         raise click.exceptions.Exit(1)
+
+
+@app.command()
+@_source_options
+@click.option(
+    "--sort",
+    "sort_key",
+    type=click.Choice(["sharpness", "brightness", "name"], case_sensitive=False),
+    default=None,
+    help="Order of the rows: sharpness or brightness puts the highest first.",
+)
+@click.option("--json", "as_json", is_flag=True, help="Print one JSON array.")
+def score(
+    sources: tuple[Path, ...],
+    directory: Path | None,
+    pattern: str | None,
+    recursive: bool,
+    sort_key: str | None,
+    as_json: bool,
+) -> None:
+    """Score sharpness and exposure of images, as a table.
+
+    Sharpness measures fine detail, so it compares shots of the same scene:
+    a sky or a hazy view scores low even when it is in focus. Brightness is
+    the mean grey level; highlights and shadows are the share of pixels at
+    the top and bottom of the range. Each image is measured upright, at most
+    1024 pixels a side. Nothing is written.
+    """
+    import json
+
+    selected = _select_images(sources, directory=directory, pattern=pattern, recursive=recursive)
+
+    from jzr_tools.core import image_measure
+    from jzr_tools.terminal import ProgressRow
+
+    row = ProgressRow("")
+    show = row.enabled and len(selected) > 1
+
+    def progress(done: int, total: int) -> None:
+        if show:
+            row.show(f"{done} of {total}", done / total)
+
+    results = image_measure.score_files(selected, progress=progress)
+    if show:
+        row.clear()
+
+    measured: list[image_measure.Scores] = []
+    for path, result in zip(selected, results):
+        if isinstance(result, image_measure.Scores):
+            measured.append(result)
+        else:
+            reason = result.strerror if isinstance(result, OSError) and result.strerror else result
+            echo_fail(path, reason)
+    ordered = image_measure.sort_scores(measured, sort_key.lower() if sort_key else None)
+
+    if as_json:
+        click.echo(json.dumps([item.as_dict() for item in ordered], indent=2, ensure_ascii=False))
+    elif ordered:
+        _echo_scores(ordered)
+    if len(measured) < len(selected):
+        raise click.exceptions.Exit(1)
+
+
+def _echo_scores(items: Sequence[object]) -> None:
+    """The score table: framed on a terminal, aligned plain lines otherwise."""
+    from jzr_tools.terminal import echo_table
+
+    header = ["file", "sharpness", "brightness", "highlights", "shadows"]
+    rows = [
+        [
+            str(item.path),  # type: ignore[attr-defined]
+            "-" if item.sharpness is None else f"{item.sharpness:.0f}",  # type: ignore[attr-defined]
+            f"{item.brightness:.0f}%",  # type: ignore[attr-defined]
+            f"{item.highlights:.1f}%",  # type: ignore[attr-defined]
+            f"{item.shadows:.1f}%",  # type: ignore[attr-defined]
+        ]
+        for item in items
+    ]
+    widths = [max(len(line[column]) for line in [header, *rows]) for column in range(5)]
+
+    def plain(cells: Sequence[str]) -> str:
+        first = cells[0].ljust(widths[0])
+        rest = [cell.rjust(width) for cell, width in zip(cells[1:], widths[1:])]
+        return "  ".join([first, *rest]).rstrip()
+
+    lines = [plain(header), *(plain(line) for line in rows)]
+    echo_table(f"Scores ({len(rows)})", header, rows, lines, numeric={1, 2, 3, 4})
 
 
 def _resize_notes(

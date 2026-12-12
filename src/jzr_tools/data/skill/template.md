@@ -17,6 +17,7 @@ Each line is a command with its own arguments and options, then what it does. Ru
 
 [media] - Sources stay as they are. Each command writes a new file beside its source (`a_compressed.jpg`, `a_1600x1200.jpg`, `a_trim.mp4`).
 [pdf] - Sources stay as they are.
+[media] - `jzr image score` measures sharpness and exposure on this machine. Work from its numbers instead of opening the user's photos; open them only when the user has said you may.
 [media pdf] - Every result is printed as `source -> target (...)` with what was written, such as its size, dimensions or page count: read that line instead of checking the file again.
 [media pdf] - An output that already exists is skipped. Pass `--overwrite` only when the user wants it replaced.
 [pdf] - `jzr pdf merge`, `organize` and `from-images` make one file, so they exit 1 when they skip it: nothing was written.
