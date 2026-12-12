@@ -61,6 +61,7 @@ EXPOSED: dict[str, Exposed] = {
     "image_info": _read("image info"),
     "image_resize": _write("image resize"),
     "image_score": _read("image score"),
+    "image_similar": _read("image similar"),
     # --in-place replaces the sources, which no write tool may do.
     "image_strip": Exposed("image strip", "write", frozenset({"overwrite", "in_place"})),
     "pdf_info": _read("pdf info"),
@@ -164,7 +165,7 @@ _TIMES = {
 
 
 # Commands that measure photos so that the agent does not have to look at them.
-_PHOTOS = frozenset({"image score"})
+_PHOTOS = frozenset({"image score", "image similar"})
 _PHOTOS_NOTE = (
     "These numbers are here so you need not look at the photos: do not open the user's "
     "photos, or images made from them, unless the user has said you may."

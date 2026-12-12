@@ -185,6 +185,38 @@ Examples:
 - `jzr image score -d burst --sort sharpness` - sharpest first; compare shots of one scene
 - `jzr image score a.jpg b.jpg --json` - prints one JSON array
 
+## jzr image similar
+
+```text
+Usage: jzr image similar [OPTIONS] [SOURCES]...
+
+  Find groups of images that show the same picture or were shot together.
+
+  Copies of one picture, resized or saved in another format, are grouped by their look.
+  --within also groups shots taken close together, such as a burst, by their EXIF
+  capture time. In each group the sharpest image comes first; --best prints just the
+  paths worth keeping. Nothing is moved or deleted.
+
+Options:
+  -d, --dir DIRECTORY  Directory to scan when no SOURCES are listed.  [default: .]
+  -p, --pattern TEXT   Regex filter applied to candidate filenames.
+  -r, --recursive      Recurse into subdirectories while scanning.
+  --distance N         Most differing hash bits (0-64) for two images to count as the
+                       same picture.  [default: 8]  [0<=x<=64]
+  --within DURATION    Also group shots taken at most this far apart, such as 10s; uses
+                       the EXIF capture time.
+  --all                Also list the images that are in no group.
+  --best               Print only the paths to keep: the sharpest image of each group,
+                       then every image in no group.
+  --json               Print one JSON object.
+```
+
+Examples:
+
+- `jzr image similar -d burst --within 10s` - groups a burst by capture time, sharpest first
+- `jzr image similar -d photos -r` - finds copies of the same picture across folders
+- `jzr image similar -d burst --within 10s --best` - one keeper per group, one path per line
+
 ## jzr image strip
 
 ```text

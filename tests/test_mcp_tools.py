@@ -92,6 +92,7 @@ EXPECTED_EXPOSED = {
     "image_convert": _row("image convert", "write", ("overwrite",)),
     "image_resize": _row("image resize", "write", ("overwrite",)),
     "image_score": _row("image score", "read"),
+    "image_similar": _row("image similar", "read"),
     "image_strip": _row("image strip", "write", ("overwrite", "in_place")),
     "video_compress": _row("video compress", "write", ("overwrite",)),
     "video_convert": _row("video convert", "write", ("overwrite",)),
@@ -498,11 +499,11 @@ class AllowListTests(unittest.TestCase):
                 self.assertIsInstance(entry.leave_out, frozenset)
                 self.assertEqual(tuple(entry.fixed), fixed)
 
-    def test_there_are_38_tools_and_none_of_the_14_agents_do_with_standard_tools(self) -> None:
+    def test_there_are_40_tools_and_none_of_the_14_agents_do_with_standard_tools(self) -> None:
         names = [spec.name for spec in tools_mod().tools()]
 
-        self.assertEqual(len(EXPECTED_EXPOSED), 39)
-        self.assertEqual(len(names), 39)
+        self.assertEqual(len(EXPECTED_EXPOSED), 40)
+        self.assertEqual(len(names), 40)
         self.assertEqual(set(names), set(EXPECTED_EXPOSED))
         self.assertEqual(set(names) & set(REMOVED_TOOLS), set())
         self.assertEqual(set(tools_mod().EXPOSED) & set(REMOVED_TOOLS), set())
@@ -1448,6 +1449,7 @@ class ArgvErrorTests(unittest.TestCase):
                 "image_convert",
                 "image_resize",
                 "image_score",
+                "image_similar",
                 "image_strip",
                 "video_compress",
                 "video_convert",

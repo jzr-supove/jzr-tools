@@ -285,3 +285,49 @@ file                           sharpness  brightness  highlights  shadows
   and `-p` filters. Contact sheets (`*_sheet.jpg`) are left out.
 - Nothing is written. A file that is not a readable image is reported on
   stderr, the others are still scored, and the exit code is `1`.
+
+## Finding similar images
+
+`jzr image similar` groups images that show the same picture or were shot
+together, and puts the sharpest of each group first. It only reads: nothing
+is moved, renamed or deleted.
+
+```bash
+jzr image similar -d photos -r                   # copies across folders
+jzr image similar -d burst --within 10s          # a burst, by capture time
+jzr image similar -d burst --within 10s --best   # one keeper per group
+```
+
+```
+group 1: 5 images, 14:14:42-14:14:54, by time
+  20261007_141445_IMG_3928.HEIC  sharpness 56  sharpest
+  20261007_141442_IMG_3927.HEIC  sharpness 52
+  ...
+group 2: 2 images, by look
+  logo.png       sharpness 12  sharpest
+  old/logo.webp  sharpness 11
+16 images: 2 groups, 9 alone
+```
+
+- **By look:** each image gets a 64-bit perceptual hash. Two images whose
+  hashes differ in at most `--distance` bits (default 8) count as the same
+  picture. Copies that were resized, re-saved as JPEG or WebP, or made a
+  little brighter differ in 0-2 bits. Different shots of one scene usually
+  differ in 12 or more, so a burst is not joined by look. Crops and mirror
+  images are not found.
+- **By time:** `--within 10s` also links each shot to the next one taken at
+  most 10 seconds later, using the EXIF capture time. The duration can be
+  given as seconds (`10`), `10s`, `2m`, `1h` or `M:SS`. An image without a
+  capture time can only join by look, and the summary counts such images.
+  When every photo records its time-zone offset, times are compared in UTC.
+- **Groups chain:** A and C are in one group when both are linked to B.
+- **Sharpness** is the number from `jzr image score`. It compares shots of the
+  same scene, which is what a group holds.
+- **`--all`** also lists the images in no group, under `alone:`.
+- **`--best`** prints only paths, one per line: the sharpest image of each
+  group, then every image in no group. That is the set to keep.
+- **`--json`** prints one object with `groups` (each with `linked_by`,
+  `first_taken`, `last_taken`, `best` and `files`), `alone` and
+  `no_capture_time`. Each file has its `path`, `taken`, `sharpness` and
+  `hash`.
+- Sources and failures work as in `image score`.

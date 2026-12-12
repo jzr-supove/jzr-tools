@@ -8,6 +8,7 @@ Laplacian filter never clips at 8 bits.
 
 from __future__ import annotations
 
+import math
 import random
 import statistics
 
@@ -18,6 +19,7 @@ EXIF_DATETIME = 0x0132
 EXIF_IFD = 0x8769
 EXIF_DATETIME_ORIGINAL = 0x9003
 EXIF_SUBSEC_ORIGINAL = 0x9291
+EXIF_OFFSET_ORIGINAL = 0x9011
 
 
 def laplacian_variance(image: Image.Image) -> float:
@@ -86,4 +88,80 @@ def exif_with(
         exif.get_ifd(EXIF_IFD)[EXIF_DATETIME_ORIGINAL] = taken
     if subsec is not None:
         exif.get_ifd(EXIF_IFD)[EXIF_SUBSEC_ORIGINAL] = subsec
+    return exif
+
+
+def blobs(seed: int, size: tuple[int, int] = (256, 192), fine: bool = False) -> Image.Image:
+    """A smooth picture made of random 8x6 patches, enlarged to ``size``.
+
+    Different seeds give clearly different low-frequency pictures. With
+    ``fine`` a one-pixel checker of plus and minus 40 levels is laid over it:
+    that changes the sharpness a great deal and the look of the picture
+    hardly at all.
+    """
+    rng = random.Random(seed)
+    patches = Image.new("L", (8, 6))
+    patches.putdata([rng.randint(40, 215) for _ in range(48)])
+    image = patches.resize(size, Image.Resampling.BICUBIC)
+    if not fine:
+        return image
+    width = size[0]
+    raw = image.tobytes()
+    out = bytearray(len(raw))
+    for index, value in enumerate(raw):
+        x, y = index % width, index // width
+        out[index] = max(0, min(255, value + (40 if (x + y) % 2 else -40)))
+    return Image.frombytes("L", size, bytes(out))
+
+
+def formula_image(size: tuple[int, int] = (64, 48)) -> Image.Image:
+    """A fixed picture made from a formula, with no random numbers."""
+    width, height = size
+    image = Image.new("L", size)
+    image.putdata(
+        [(x * 5 + y * 3 + ((x * y) % 17) * 7) % 256 for y in range(height) for x in range(width)]
+    )
+    return image
+
+
+def reference_phash(grey: Image.Image) -> int:
+    """The 64-bit perceptual hash of an 8-bit grey image, in plain Python.
+
+    The picture is scaled to 32x32 with Lanczos. A cosine transform (type II,
+    no scaling) runs over each row, keeping 8 frequencies, and then over each
+    of those 8 columns. The 8x8 block is read in row-major order. The median
+    of the 63 values after the first is ``sorted(rest)[31]``; coefficient i
+    sets a bit when it is greater than that median, and the first coefficient
+    is the most significant bit.
+    """
+    small = grey.convert("L").resize((32, 32), Image.Resampling.LANCZOS)
+    pixels = list(small.tobytes())
+    rows = [pixels[y * 32 : (y + 1) * 32] for y in range(32)]
+    across = [
+        [
+            sum(rows[y][x] * math.cos(math.pi * (2 * x + 1) * u / 64) for x in range(32))
+            for u in range(8)
+        ]
+        for y in range(32)
+    ]
+    block = [
+        sum(across[y][u] * math.cos(math.pi * (2 * y + 1) * v / 64) for y in range(32))
+        for v in range(8)
+        for u in range(8)
+    ]
+    median = sorted(block[1:])[31]
+    value = 0
+    for coefficient in block:
+        value = (value << 1) | (1 if coefficient > median else 0)
+    return value
+
+
+def hamming(first: int, second: int) -> int:
+    """The number of bits in which two hashes differ."""
+    return bin(first ^ second).count("1")
+
+
+def with_offset(exif: Image.Exif, offset: str) -> Image.Exif:
+    """``exif`` with an OffsetTimeOriginal such as ``+07:00``."""
+    exif.get_ifd(EXIF_IFD)[EXIF_OFFSET_ORIGINAL] = offset
     return exif

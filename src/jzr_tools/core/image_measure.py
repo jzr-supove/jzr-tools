@@ -11,7 +11,8 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
+import math
 import os
 from pathlib import Path
 import re
@@ -35,6 +36,8 @@ _EXIF_IFD = 0x8769
 _DATE_TIME = 0x0132
 _DATE_TIME_ORIGINAL = 0x9003
 _SUB_SEC_TIME_ORIGINAL = 0x9291
+_OFFSET_TIME_ORIGINAL = 0x9011
+_OFFSET = re.compile(r"([+-])(\d{2}):(\d{2})")
 _ORIENTATION = 0x0112
 
 
@@ -49,6 +52,10 @@ class Scores:
     shadows: float
     measured_size: tuple[int, int]
     taken: datetime | None
+    # Filled only when asked for (``with_hash``): the perceptual hash of the
+    # measured image and the capture time's UTC offset.
+    hash: int | None = None
+    offset: timedelta | None = None
 
     def as_dict(self) -> dict[str, object]:
         """The JSON object of these scores."""
@@ -159,6 +166,50 @@ def capture_time(exif: Image.Exif) -> datetime | None:
     return original
 
 
+def capture_offset(exif: Image.Exif) -> timedelta | None:
+    """OffsetTimeOriginal (``+07:00``) as a ``timedelta``, or ``None``."""
+    try:
+        text = _text(exif.get_ifd(_EXIF_IFD).get(_OFFSET_TIME_ORIGINAL))
+    except Exception:  # noqa: BLE001 - a broken EXIF block means no offset
+        return None
+    match = _OFFSET.fullmatch(text or "")
+    if match is None:
+        return None
+    sign, hours, minutes = match.groups()
+    offset = timedelta(hours=int(hours), minutes=int(minutes))
+    return -offset if sign == "-" else offset
+
+
+# Cosine tables of the 32-point DCT-II, for the 8 lowest frequencies.
+_COSINES = [[math.cos(math.pi * (2 * x + 1) * u / 64) for x in range(32)] for u in range(8)]
+
+
+def phash(image: Image.Image) -> int:
+    """The 64-bit perceptual hash of ``image``, as an int.
+
+    The picture is made grey and scaled to 32x32 with Lanczos. A cosine
+    transform (type II, unscaled) runs along each row for the 8 lowest
+    frequencies, then down those 8 columns. Of the 8x8 block, read row by
+    row, each coefficient sets a bit when it is above the median of the 63
+    after the first; the first coefficient is the most significant bit. Two
+    copies of one picture, resized or re-saved, differ in a few bits.
+    """
+    small = image.convert("L").resize((32, 32), Image.Resampling.LANCZOS)
+    pixels = small.tobytes()
+    across = [
+        [sum(pixels[y * 32 + x] * table[x] for x in range(32)) for table in _COSINES]
+        for y in range(32)
+    ]
+    block = [
+        sum(across[y][u] * table[y] for y in range(32)) for table in _COSINES for u in range(8)
+    ]
+    median = sorted(block[1:])[31]
+    value = 0
+    for coefficient in block:
+        value = (value << 1) | (1 if coefficient > median else 0)
+    return value
+
+
 def taken_text(moment: datetime | None) -> str | None:
     """``moment`` as ISO 8601, with milliseconds when it has a fraction."""
     if moment is None:
@@ -168,8 +219,8 @@ def taken_text(moment: datetime | None) -> str | None:
     return moment.isoformat(timespec="seconds")
 
 
-def score_file(path: Path) -> Scores:
-    """Measure one file.
+def score_file(path: Path, *, with_hash: bool = False) -> Scores:
+    """Measure one file; ``with_hash`` adds the hash and the capture offset.
 
     Raises ``pillow_engine.ConversionError`` when it is not a readable image,
     and ``OSError`` when it cannot be opened.
@@ -195,10 +246,21 @@ def score_file(path: Path) -> Scores:
                     except Exception:  # noqa: BLE001 - unreadable EXIF means none
                         exif = Image.Exif()
                     taken = capture_time(exif)
+                    offset = capture_offset(exif) if with_hash else None
         except Exception as error:  # noqa: BLE001 - any reader failure is this file's
             raise pillow_engine.ConversionError("not a readable image") from error
     sharpness, brightness, highlights, shadows = measure_grey(grey)
-    return Scores(path, sharpness, brightness, highlights, shadows, grey.size, taken)
+    return Scores(
+        path,
+        sharpness,
+        brightness,
+        highlights,
+        shadows,
+        grey.size,
+        taken,
+        phash(grey) if with_hash else None,
+        offset,
+    )
 
 
 _TRANSPOSITIONS = {
@@ -226,6 +288,7 @@ def score_files(
     *,
     workers: int | None = None,
     progress: Callable[[int, int], None] | None = None,
+    with_hash: bool = False,
 ) -> list[Scores | Exception]:
     """Measure every file, in source order; a failure takes its file's place.
 
@@ -236,7 +299,7 @@ def score_files(
 
     def one(path: Path) -> Scores | Exception:
         try:
-            return score_file(path)
+            return score_file(path, with_hash=with_hash)
         except (pillow_engine.ConversionError, OSError) as error:
             return error
 

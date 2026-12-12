@@ -10,6 +10,7 @@
 * ``jzr image compress [SOURCES]...`` writes smaller copies.
 * ``jzr image strip [SOURCES]...`` writes copies without metadata.
 * ``jzr image score [SOURCES]...`` prints sharpness and exposure as a table.
+* ``jzr image similar [SOURCES]...`` groups copies and bursts, sharpest first.
 """
 
 from __future__ import annotations
@@ -518,18 +519,8 @@ def score(
     selected = _select_images(sources, directory=directory, pattern=pattern, recursive=recursive)
 
     from jzr_tools.core import image_measure
-    from jzr_tools.terminal import ProgressRow
 
-    row = ProgressRow("")
-    show = row.enabled and len(selected) > 1
-
-    def progress(done: int, total: int) -> None:
-        if show:
-            row.show(f"{done} of {total}", done / total)
-
-    results = image_measure.score_files(selected, progress=progress)
-    if show:
-        row.clear()
+    results = _measure_with_progress(selected, image_measure)
 
     measured: list[image_measure.Scores] = []
     for path, result in zip(selected, results):
@@ -546,6 +537,120 @@ def score(
         _echo_scores(ordered)
     if len(measured) < len(selected):
         raise click.exceptions.Exit(1)
+
+
+def _within(ctx: click.Context, param: click.Parameter, value: str | None) -> float | None:
+    if value is None:
+        return None
+    from jzr_tools.core.image_similar import parse_duration
+
+    try:
+        return parse_duration(value)
+    except ValueError as error:
+        raise click.UsageError(str(error), ctx=ctx) from error
+
+
+@app.command()
+@_source_options
+@click.option(
+    "--distance",
+    type=click.IntRange(0, 64),
+    default=8,
+    metavar="N",
+    help=(
+        "Most differing hash bits (0-64) for two images to count as the same picture.  [default: 8]"
+    ),
+)
+@click.option(
+    "--within",
+    metavar="DURATION",
+    default=None,
+    callback=_within,
+    help="Also group shots taken at most this far apart, such as 10s; uses the EXIF capture time.",
+)
+@click.option(
+    "--all", "show_alone", is_flag=True, help="Also list the images that are in no group."
+)
+@click.option(
+    "--best",
+    is_flag=True,
+    help=(
+        "Print only the paths to keep: the sharpest image of each group, "
+        "then every image in no group."
+    ),
+)
+@click.option("--json", "as_json", is_flag=True, help="Print one JSON object.")
+def similar(
+    sources: tuple[Path, ...],
+    directory: Path | None,
+    pattern: str | None,
+    recursive: bool,
+    distance: int,
+    within: float | None,
+    show_alone: bool,
+    best: bool,
+    as_json: bool,
+) -> None:
+    """Find groups of images that show the same picture or were shot together.
+
+    Copies of one picture, resized or saved in another format, are grouped by
+    their look. --within also groups shots taken close together, such as a
+    burst, by their EXIF capture time. In each group the sharpest image comes
+    first; --best prints just the paths worth keeping. Nothing is moved or
+    deleted.
+    """
+    import json
+
+    if best and as_json:
+        raise click.UsageError("--best and --json cannot be used together.")
+    selected = _select_images(sources, directory=directory, pattern=pattern, recursive=recursive)
+
+    from jzr_tools.core import image_measure, image_similar
+
+    results = _measure_with_progress(selected, image_measure, with_hash=True)
+    measured: list[image_measure.Scores] = []
+    for path, result in zip(selected, results):
+        if isinstance(result, image_measure.Scores):
+            measured.append(result)
+        else:
+            reason = result.strerror if isinstance(result, OSError) and result.strerror else result
+            echo_fail(path, reason)
+
+    grouping = image_similar.group_images(measured, distance=distance, within=within)
+    if as_json:
+        document = image_similar.grouping_as_dict(grouping)
+        click.echo(json.dumps(document, indent=2, ensure_ascii=False))
+    elif best:
+        for path in image_similar.best_paths(grouping):
+            click.echo(str(path))
+    else:
+        lines = image_similar.group_lines(
+            grouping, show_alone=show_alone, within_given=within is not None
+        )
+        click.echo("\n".join(lines))
+    if len(measured) < len(selected):
+        raise click.exceptions.Exit(1)
+
+
+def _measure_with_progress(
+    selected: Sequence[Path], image_measure: object, *, with_hash: bool = False
+) -> list[object]:
+    """Measure ``selected``, with a progress line on a terminal for many files."""
+    from jzr_tools.terminal import ProgressRow
+
+    row = ProgressRow("")
+    show = row.enabled and len(selected) > 1
+
+    def progress(done: int, total: int) -> None:
+        if show:
+            row.show(f"{done} of {total}", done / total)
+
+    results = image_measure.score_files(  # type: ignore[attr-defined]
+        selected, progress=progress, with_hash=with_hash
+    )
+    if show:
+        row.clear()
+    return results
 
 
 def _echo_scores(items: Sequence[object]) -> None:

@@ -45,6 +45,17 @@ EXAMPLES: dict[str, tuple[tuple[str, str], ...]] = {
         ("jzr image score -d burst --sort sharpness", "sharpest first; compare shots of one scene"),
         ("jzr image score a.jpg b.jpg --json", "prints one JSON array"),
     ),
+    "image similar": (
+        (
+            "jzr image similar -d burst --within 10s",
+            "groups a burst by capture time, sharpest first",
+        ),
+        ("jzr image similar -d photos -r", "finds copies of the same picture across folders"),
+        (
+            "jzr image similar -d burst --within 10s --best",
+            "one keeper per group, one path per line",
+        ),
+    ),
     "image strip": (
         ("jzr image strip photo.jpg", "writes photo_clean.jpg without EXIF, GPS or XMP"),
         ("jzr image strip -d photos --dry-run", "shows what each file would lose"),
