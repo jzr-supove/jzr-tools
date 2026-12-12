@@ -30,7 +30,7 @@ jzr image heic2jpg -d ~/Photos -r      # every .heic under a directory
 
 Options: `-t/--to`, `-f/--from`, `-q/--quality` (1-100), `-d/--dir`,
 `-p/--pattern`, `-r/--recursive`, `-o/--output`, `--outdir`, `-b/--backend` (`auto`,
-`pillow`, `magick`), `--background COLOR`, `--overwrite`, `--dry-run`.
+`pillow`, `magick`), `--background COLOR`, `--srgb`, `--overwrite`, `--dry-run`.
 
 Behavior worth knowing:
 
@@ -66,6 +66,12 @@ Behavior worth knowing:
 - Photos are written upright: a rotation stored in EXIF is applied to the
   pixels. Other EXIF data and the colour profile are kept where the target
   format can store them.
+- `--srgb` converts colours from a wide-gamut profile, such as the Display P3
+  of iPhone photos, to sRGB, and embeds an sRGB profile. Use it for apps and
+  sites that ignore or drop colour profiles, where such photos look washed
+  out. Images that are already sRGB, have no profile or are grey are left as
+  they are. The result line names the change (`Display P3 -> sRGB`). It
+  works with the built-in engine only.
 - `-q/--quality` is 1-100, higher is better, and applies to the lossy formats
   (`jpg`, `webp`, `avif`, `heic`). Without it they are written at 90. The
   other formats are lossless; passing `-q` for them prints a note on stderr
@@ -124,7 +130,7 @@ Behavior worth knowing:
 - The format stays the same unless `--to` changes it. `-q` and
   `--background` work as in `image convert`.
 - EXIF and the colour profile are kept. `--strip` leaves out EXIF, XMP and
-  comments and keeps the colour profile.
+  comments and keeps the colour profile. `--srgb` works as in `image convert`.
 - Animated GIFs and WebPs are not resized; they fail alone with a message.
 - Resampling is Lanczos. Transparent edges do not darken.
 - `--dry-run` reads each image's size, so it shows the real output names,
@@ -174,6 +180,7 @@ Behavior worth knowing:
   up only then.
 - Pixels are made upright first. EXIF and the colour profile are kept;
   `--strip` leaves out EXIF, XMP and comments and keeps the colour profile.
+  `--srgb` works as in `image convert`.
 - Transparent areas become white in `jpg` output; `--background` picks
   another colour, as in `image convert`.
 - Animated GIFs and WebPs are not compressed; they fail alone with a message.

@@ -285,6 +285,7 @@ def _convert_with_pillow(
     *,
     quality: int | None,
     background: tuple[int, int, int] | None,
+    srgb: bool,
     overwrite: bool,
     dry_run: bool,
 ) -> ConversionResult:
@@ -303,11 +304,13 @@ def _convert_with_pillow(
 
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
-        pillow_engine.convert(source, target, quality=quality, background=background)
+        note = pillow_engine.convert(
+            source, target, quality=quality, background=background, srgb=srgb
+        )
     except (pillow_engine.ConversionError, OSError) as error:
         return ConversionResult(source, target, (), "failed", str(error))
 
-    return ConversionResult(source, target, (), "converted")
+    return ConversionResult(source, target, (), "converted", note or "")
 
 
 def convert_file(
@@ -318,13 +321,15 @@ def convert_file(
     executable: list[str],
     quality: int | None = None,
     background: tuple[int, int, int] | None = None,
+    srgb: bool = False,
     overwrite: bool = False,
     dry_run: bool = False,
 ) -> ConversionResult:
     """Convert one file, returning what happened instead of raising.
 
     ``background`` is the colour transparent areas get in a target that
-    cannot keep them; ``None`` means white.
+    cannot keep them; ``None`` means white. ``srgb`` (built-in engine only)
+    converts wide-gamut colours to sRGB and names the change in the detail.
     """
     if backend == "pillow":
         return _convert_with_pillow(
@@ -332,6 +337,7 @@ def convert_file(
             target,
             quality=quality,
             background=background,
+            srgb=srgb,
             overwrite=overwrite,
             dry_run=dry_run,
         )

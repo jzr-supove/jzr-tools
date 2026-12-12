@@ -12,11 +12,11 @@ Part of jzr, a command-line tool for everyday file and machine jobs. If `jzr` is
 Each line is a command with its own arguments and options, then what it does. Run `jzr <command> -h` only when an option's meaning is not clear; `reference/<group>.md` has worked examples.
 
 ### image
-- `jzr image compress [SOURCES]... --to [jpg|png|webp|avif|heic] --quality N --size SIZE --max-side N --strip --background COLOR` - Make image files smaller, optionally to a target size.
-- `jzr image convert [SOURCES]... --to TEXT --from TEXT --quality N --backend [auto|pillow|magick] --background COLOR` - Convert images to another format.
+- `jzr image compress [SOURCES]... --to [jpg|png|webp|avif|heic] --quality N --size SIZE --max-side N --strip --background COLOR --srgb` - Make image files smaller, optionally to a target size.
+- `jzr image convert [SOURCES]... --to TEXT --from TEXT --quality N --backend [auto|pillow|magick] --background COLOR --srgb` - Convert images to another format.
 - `jzr image formats` - Show supported extensions and the conversion engines available.
 - `jzr image info FILES... --json --no-gps` - Show the format, size, colour profile and metadata of images.
-- `jzr image resize [SOURCES]... --width N --height N --percent P --max-side N --upscale --to TEXT --quality N --strip --background COLOR` - Make images smaller (or, with --upscale, larger).
+- `jzr image resize [SOURCES]... --width N --height N --percent P --max-side N --upscale --to TEXT --quality N --strip --background COLOR --srgb` - Make images smaller (or, with --upscale, larger).
 - `jzr image strip [SOURCES]... --in-place --no-color-profile` - Remove metadata from JPEG, PNG and WebP files without re-encoding.
 ### video
 - `jzr video compress [SOURCES]... --quality [high|balanced|small] --size SIZE --for [email|discord] --resize N --no-audio --strip` - Make video files smaller, optionally to a target size.

@@ -118,7 +118,29 @@ _conversion_options = batch_options(
         callback=_background,
         help="Colour for transparent areas in jpg, bmp and ppm output (default white).",
     ),
+    click.option(
+        "--srgb",
+        is_flag=True,
+        help=(
+            "Convert wide-gamut colours (such as an iPhone's Display P3) to sRGB, "
+            "for apps that ignore colour profiles."
+        ),
+    ),
 )
+
+
+def _check_srgb(srgb: bool, *, dry_run: bool) -> None:
+    """Stop before any file when ``--srgb`` cannot work in this Pillow.
+
+    A dry run converts nothing, so it is not checked and loads no Pillow.
+    """
+    if not srgb or dry_run:
+        return
+    from jzr_tools.core import pillow_engine
+
+    if not pillow_engine.srgb_available():
+        click.echo(pillow_engine.SRGB_UNAVAILABLE, err=True)
+        raise click.exceptions.Exit(1)
 
 
 def _supported_extension(value: str) -> str:
@@ -162,6 +184,7 @@ def _run(
     *,
     quality: int | None,
     background: tuple[int, int, int] | None,
+    srgb: bool,
     backend: str,
     output: Path | None,
     outdir: Path | None,
@@ -184,6 +207,7 @@ def _run(
     except BackendUnavailableError as error:
         click.echo(str(error), err=True)
         raise click.exceptions.Exit(1) from error
+    _check_srgb(srgb, dry_run=dry_run)
 
     if quality is not None:
         caveat = quality_caveat(backend_name, target_extension)
@@ -208,6 +232,7 @@ def _run(
             executable=executable,
             quality=quality,
             background=background,
+            srgb=srgb,
             overwrite=overwrite,
             dry_run=dry_run,
         )
@@ -229,11 +254,14 @@ def _convert(
     outdir: Path | None,
     quality: int | None,
     background: tuple[int, int, int] | None,
+    srgb: bool,
     backend: str,
     overwrite: bool,
     dry_run: bool,
 ) -> None:
     """Select the sources for ``convert`` or a pair command, then convert them."""
+    if srgb and backend == "magick":
+        raise click.UsageError("--srgb works with the built-in engine only.")
     regex = compile_pattern(pattern)
     check_output(output, sources=sources, outdir=outdir)
     if output is not None and (
@@ -262,6 +290,7 @@ def _convert(
         target_extension,
         quality=quality,
         background=background,
+        srgb=srgb,
         backend=backend,
         output=output,
         outdir=outdir,
@@ -470,6 +499,14 @@ def _resize_notes(
         callback=_background,
         help="Colour for transparent areas in jpg, bmp and ppm output (default white).",
     ),
+    click.option(
+        "--srgb",
+        is_flag=True,
+        help=(
+            "Convert wide-gamut colours (such as an iPhone's Display P3) to sRGB, "
+            "for apps that ignore colour profiles."
+        ),
+    ),
 )
 def resize(
     sources: tuple[Path, ...],
@@ -487,6 +524,7 @@ def resize(
     quality: int | None,
     strip: bool,
     background: tuple[int, int, int] | None,
+    srgb: bool,
     overwrite: bool,
     dry_run: bool,
 ) -> None:
@@ -550,6 +588,7 @@ def resize(
         quality=quality,
         background=background,
     )
+    _check_srgb(srgb, dry_run=dry_run)
 
     from jzr_tools.core import pillow_engine
 
@@ -599,6 +638,7 @@ def resize(
                 strip=strip,
                 overwrite=overwrite,
                 dry_run=dry_run,
+                srgb=srgb,
             )
         else:
             result = outcome
@@ -667,6 +707,14 @@ def _size_limit(ctx: click.Context, param: click.Parameter, value: str | None) -
         callback=_background,
         help="Colour for transparent areas in jpg output (default white).",
     ),
+    click.option(
+        "--srgb",
+        is_flag=True,
+        help=(
+            "Convert wide-gamut colours (such as an iPhone's Display P3) to sRGB, "
+            "for apps that ignore colour profiles."
+        ),
+    ),
 )
 def compress(
     sources: tuple[Path, ...],
@@ -681,6 +729,7 @@ def compress(
     max_side: int | None,
     strip: bool,
     background: tuple[int, int, int] | None,
+    srgb: bool,
     overwrite: bool,
     dry_run: bool,
 ) -> None:
@@ -769,6 +818,7 @@ def compress(
         quality=quality,
         background=background,
     )
+    _check_srgb(srgb, dry_run=dry_run)
 
     counts: Counter[str] = Counter()
     for source, outcome in zip(selected, outcomes):
@@ -783,6 +833,7 @@ def compress(
                 strip=strip,
                 overwrite=overwrite,
                 dry_run=dry_run,
+                srgb=srgb,
             )
         else:
             result = outcome

@@ -137,8 +137,13 @@ def resize_file(
     strip: bool,
     overwrite: bool,
     dry_run: bool,
+    srgb: bool = False,
 ) -> ConversionResult:
-    """Resize one file to ``plan``, returning what happened instead of raising."""
+    """Resize one file to ``plan``, returning what happened instead of raising.
+
+    ``srgb`` converts wide-gamut colours to sRGB after resizing and names the
+    change at the end of the detail.
+    """
 
     def done(status: str, detail: str = "") -> ConversionResult:
         return ConversionResult(source, target, (), status, detail)
@@ -155,13 +160,14 @@ def resize_file(
     try:
         width, height, _ = pillow_engine.probe(source)
         target.parent.mkdir(parents=True, exist_ok=True)
-        pillow_engine.convert(
+        note = pillow_engine.convert(
             source,
             target,
             quality=quality,
             background=background,
             size=(plan.width, plan.height),
             strip=strip,
+            srgb=srgb,
         )
     except (pillow_engine.ConversionError, OSError) as error:
         return done("failed", str(error))
@@ -169,4 +175,6 @@ def resize_file(
     detail = f"{width}x{height} -> {plan.width}x{plan.height}"
     if plan.enlarged:
         detail += ", enlarged; may look soft"
+    if note is not None:
+        detail += f", {note}"
     return done("resized", detail)

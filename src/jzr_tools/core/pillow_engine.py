@@ -7,6 +7,7 @@ only for HEIC/HEIF files.
 
 from __future__ import annotations
 
+import functools
 import io
 import os
 from pathlib import Path
@@ -220,6 +221,94 @@ def _resized(image: Image.Image, size: tuple[int, int]) -> Image.Image:
     return image.resize(size, Image.Resampling.LANCZOS)
 
 
+SRGB_UNAVAILABLE = "--srgb needs Pillow with LittleCMS; reinstall Pillow from a wheel"
+SRGB_ANIMATED = "animated; colour profile kept, not converted"
+_PROFILE_UNREADABLE = "colour profile could not be read"
+_PROFILE_MISMATCH = "colour profile does not match the pixels"
+
+
+def srgb_available() -> bool:
+    """Whether this Pillow was built with LittleCMS, which ``--srgb`` needs."""
+    try:
+        from PIL import ImageCms  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+@functools.cache
+def _srgb_bytes() -> bytes:
+    """Pillow's built-in sRGB profile, embedded in every converted image."""
+    from PIL import ImageCms
+
+    return ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+
+
+class _SrgbPlan:
+    """How one image's pixels become sRGB: a ready transform and the note."""
+
+    def __init__(self, transform: object, mode: str, note: str) -> None:
+        self.transform = transform
+        self.mode = mode
+        self.note = note
+
+    def apply(self, image: Image.Image) -> Image.Image:
+        if image.mode != self.mode:
+            image = image.convert(self.mode)
+        converted = self.transform.apply(image)  # type: ignore[attr-defined]
+        converted.info = dict(image.info)
+        return converted
+
+
+def _needs_srgb(mode: str, profile: bytes | None) -> bool:
+    """Whether an image of ``mode`` with ``profile`` would be converted at all.
+
+    Grey images and images without a profile are left alone. Whether the
+    profile is already sRGB is only known once it is read.
+    """
+    return bool(profile) and _colour_family(mode) != "grey"
+
+
+def _srgb_mode(mode: str, transparent: bool) -> str:
+    """The pixel mode a transform reads: CMYK as it is, everything else RGB(A)."""
+    if mode == "CMYK":
+        return "CMYK"
+    return "RGBA" if transparent or "A" in mode else "RGB"
+
+
+def _srgb_plan(image: Image.Image, profile: bytes | None) -> _SrgbPlan | None:
+    """The conversion ``image`` needs to become sRGB, or ``None`` for none.
+
+    Raises ``ConversionError`` when the profile cannot be read or does not fit
+    the pixels.
+    """
+    if not _needs_srgb(image.mode, profile):
+        return None
+    from PIL import ImageCms
+
+    try:
+        source = ImageCms.ImageCmsProfile(io.BytesIO(profile))
+        name = (ImageCms.getProfileDescription(source) or "").strip()
+    except Exception as error:  # noqa: BLE001 - any parser failure means unreadable
+        raise ConversionError(_PROFILE_UNREADABLE) from error
+    if name.lower().startswith("srgb"):
+        return None
+
+    mode = _srgb_mode(image.mode, image.has_transparency_data)
+    output_mode = "RGBA" if mode == "RGBA" else "RGB"
+    try:
+        transform = ImageCms.buildTransform(
+            source,
+            ImageCms.ImageCmsProfile(io.BytesIO(_srgb_bytes())),
+            mode,
+            output_mode,
+            renderingIntent=ImageCms.Intent.RELATIVE_COLORIMETRIC,
+        )
+    except (ImageCms.PyCMSError, ValueError) as error:
+        raise ConversionError(_PROFILE_MISMATCH) from error
+    return _SrgbPlan(transform, mode, f"{name or 'embedded profile'} -> sRGB")
+
+
 def probe(source: Path) -> tuple[int, int, int]:
     """Return the upright width and height and the frame count of ``source``.
 
@@ -265,6 +354,7 @@ class Prepared:
         source_family: str,
         background: tuple[int, int, int],
         strip: bool,
+        srgb: _SrgbPlan | None = None,
     ) -> None:
         self._image = image
         self._format = target_format
@@ -274,15 +364,33 @@ class Prepared:
         self._family = source_family
         self._background = background
         self._strip = strip
+        self._srgb = srgb
+        # The converted pixels of the last size, which a size search encodes
+        # at many qualities.
+        self._converted: tuple[tuple[int, int], Image.Image] | None = None
+        self.colour_note = srgb.note if srgb is not None else None
+        if srgb is not None:
+            self._profile = _srgb_bytes()
+            self._family = "rgb"
         self.width, self.height = image.size
+
+    def _pixels(self, size: tuple[int, int]) -> Image.Image:
+        """The image at ``size``, converted to sRGB when that was asked for."""
+        if self._srgb is None:
+            return self._image if size == self._image.size else _resized(self._image, size)
+        if self._converted is None or self._converted[0] != size:
+            image = self._image if size == self._image.size else _resized(self._image, size)
+            try:
+                self._converted = (size, self._srgb.apply(image))
+            except Exception as error:  # noqa: BLE001 - LittleCMS failures are this file's
+                raise ConversionError(_PROFILE_MISMATCH) from error
+        return self._converted[1]
 
     def encode(self, quality: int | None, size: tuple[int, int]) -> bytes:
         """The file's bytes at ``quality`` (lossy formats only) and pixel ``size``."""
-        image = self._image
-        if tuple(size) != image.size:
-            image = _resized(image, tuple(size))
+        image = self._pixels(tuple(size))
         output = _fit_modes(image, self._format, self._background)
-        if output is self._image:
+        if output is self._image or (self._converted is not None and output is self._converted[1]):
             output = output.copy()
         output.info.pop("exif", None)
         output.info.pop("icc_profile", None)
@@ -320,12 +428,15 @@ def prepare(
     *,
     background: tuple[int, int, int] | None = None,
     strip: bool = False,
+    srgb: bool = False,
 ) -> Prepared:
     """Decode ``source`` once, upright, for encoding into ``target_extension``.
 
     EXIF and the colour profile follow ``convert``'s rules; ``strip`` leaves
-    out EXIF, XMP and comments. Raises ``ConversionError`` for an unreadable
-    or animated image.
+    out EXIF, XMP and comments. ``srgb`` converts colours from the embedded
+    profile to sRGB at each encode, after resizing; ``colour_note`` then says
+    so. Raises ``ConversionError`` for an unreadable or animated image, or a
+    colour profile that cannot be applied.
     """
     extension = target_extension.lstrip(".").lower()
     target_format = _FORMATS[extension]
@@ -346,6 +457,10 @@ def prepare(
                     upright = image.copy()
                 metadata = None if strip else _exif_bytes(exif)
                 sub_ifds = bool(_SUB_IFDS.intersection(exif))
+                plan = _srgb_plan(upright, profile) if srgb else None
+                if plan is not None and upright.mode == "P":
+                    # Resampling widens a palette anyway; the transform reads RGB(A).
+                    upright = upright.convert(plan.mode)
     except ConversionError:
         raise
     except Exception as error:  # noqa: BLE001 - any reader failure is this file's
@@ -359,6 +474,7 @@ def prepare(
         source_family=family,
         background=background or WHITE,
         strip=strip,
+        srgb=plan,
     )
 
 
@@ -400,6 +516,15 @@ def _animation(image: Image.Image, target_format: str) -> dict[str, object]:
     return parameters
 
 
+def _animated_note(image: Image.Image) -> str | None:
+    """The note for an animation whose profile ``--srgb`` would have converted."""
+    try:
+        plan = _srgb_plan(image, image.info.get("icc_profile"))
+    except ConversionError:
+        return SRGB_ANIMATED
+    return None if plan is None else SRGB_ANIMATED
+
+
 def convert(
     source: Path,
     target: Path,
@@ -408,22 +533,29 @@ def convert(
     background: tuple[int, int, int] | None = None,
     size: tuple[int, int] | None = None,
     strip: bool = False,
-) -> None:
+    srgb: bool = False,
+) -> str | None:
     """Write ``source`` to ``target`` in the format of the target's extension.
 
     Transparent areas become ``background`` (white when ``None``) in a target
     that cannot keep them; TIFF is written with lossless LZW compression.
     ``size`` resizes the upright image to exactly that width and height (a
     still image only). ``strip`` leaves out EXIF, XMP and comments; the
-    colour profile is kept either way. The output appears at ``target`` only
-    when it is complete. Raises ``ConversionError`` otherwise, leaving
-    ``target`` as it was.
+    colour profile is kept either way. ``srgb`` converts colours from the
+    embedded profile to sRGB after resizing and embeds an sRGB profile
+    instead; a grey image, one without a profile and one already in sRGB are
+    left as they are. The output appears at ``target`` only when it is
+    complete. Raises ``ConversionError`` otherwise, leaving ``target`` as it
+    was.
+
+    Returns a note for the result line (``Display P3 -> sRGB``), or ``None``.
     """
     extension = target.suffix.lstrip(".").lower()
     target_format = _FORMATS[extension]
     if extension in _HEIF_EXTENSIONS or source.suffix.lstrip(".").lower() in _HEIF_EXTENSIONS:
         _register_heif()
 
+    note: str | None = None
     temporary = target.with_name(f"jzr-tmp-{secrets.token_hex(8)}{target.suffix}")
     try:
         with warnings.catch_warnings():
@@ -441,6 +573,8 @@ def convert(
                 if animation:
                     parameters.update(animation)
                     output = image
+                    if srgb:
+                        note = _animated_note(image)
                 else:
                     exif = image.getexif()
                     profile = image.info.get("icc_profile")
@@ -449,6 +583,15 @@ def convert(
                     upright = _upright(image, exif)
                     if size is not None:
                         upright = _resized(upright, size)
+                    plan = _srgb_plan(upright, profile) if srgb else None
+                    if plan is not None:
+                        try:
+                            upright = plan.apply(upright)
+                        except Exception as error:  # noqa: BLE001 - LittleCMS failures
+                            raise ConversionError(_PROFILE_MISMATCH) from error
+                        profile = _srgb_bytes()
+                        source_family = "rgb"
+                        note = plan.note
                     output = _fit_modes(upright, target_format, background or WHITE)
 
                     # Writers fall back to whatever is in `info`, so it has
@@ -475,6 +618,7 @@ def convert(
 
                 output.save(temporary, format=target_format, **parameters)
         os.replace(temporary, target)
+        return note
     except BaseException as error:
         temporary.unlink(missing_ok=True)
         if isinstance(error, ConversionError) or not isinstance(error, Exception):

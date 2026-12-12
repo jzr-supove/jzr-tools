@@ -590,7 +590,7 @@ class CommandMapTests(SkillTextCase):
             # Choices stay, the batch options are left out, numbers become N.
             "image compress": (
                 "[SOURCES]... --to [jpg|png|webp|avif|heic] --quality N --size SIZE --max-side N --strip "
-                "--background COLOR"
+                "--background COLOR --srgb"
             ),
             "audio tags": (
                 "FILES... --json --set KEY=VALUE --unset KEY --clear --cover IMAGE --no-cover --lyrics FILE "

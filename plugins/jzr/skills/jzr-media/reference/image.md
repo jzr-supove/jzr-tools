@@ -29,6 +29,9 @@ Options:
                                   is kept.
   --background COLOR              Colour for transparent areas in jpg output (default
                                   white).
+  --srgb                          Convert wide-gamut colours (such as an iPhone's
+                                  Display P3) to sRGB, for apps that ignore colour
+                                  profiles.
   --overwrite                     Replace existing output files.
   --dry-run                       Show what would be converted; write nothing.
 ```
@@ -38,6 +41,7 @@ Examples:
 - `jzr image compress photo.jpg` - writes photo_compressed.jpg
 - `jzr image compress photo.jpg -s 300KB` - stays at or under 300 KB
 - `jzr image compress -d photos -r --to webp --max-side 1920 --outdir small` - compresses a folder tree into WebP, at most 1920 pixels a side
+- `jzr image compress -d burst --to jpg --max-side 1024 --srgb --strip --outdir small` - small sRGB copies without EXIF, to share or look through
 
 ## jzr image convert
 
@@ -66,6 +70,9 @@ Options:
                                   from PATH.  [default: auto]
   --background COLOR              Colour for transparent areas in jpg, bmp and ppm
                                   output (default white).
+  --srgb                          Convert wide-gamut colours (such as an iPhone's
+                                  Display P3) to sRGB, for apps that ignore colour
+                                  profiles.
   --overwrite                     Replace existing output files.
   --dry-run                       Show what would be converted; write nothing.
 ```
@@ -75,6 +82,7 @@ Examples:
 - `jzr image convert photo.heic --to jpg` - writes photo.jpg
 - `jzr image convert logo.png -o logo.webp -q 90` - takes the format from the output name
 - `jzr image convert -d scans --from tiff --to png --dry-run` - shows what a folder would become
+- `jzr image convert photo.heic --to jpg --srgb` - Display P3 becomes sRGB, for apps that ignore colour profiles
 
 ## jzr image formats
 
@@ -137,6 +145,8 @@ Options:
                                kept.
   --background COLOR           Colour for transparent areas in jpg, bmp and ppm output
                                (default white).
+  --srgb                       Convert wide-gamut colours (such as an iPhone's Display
+                               P3) to sRGB, for apps that ignore colour profiles.
   --overwrite                  Replace existing output files.
   --dry-run                    Show what would be converted; write nothing.
 ```

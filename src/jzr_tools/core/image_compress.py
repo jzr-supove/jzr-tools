@@ -224,11 +224,13 @@ def compress_file(
     strip: bool,
     overwrite: bool,
     dry_run: bool,
+    srgb: bool = False,
 ) -> ConversionResult:
     """Compress one file into ``target``, returning what happened instead of raising.
 
     The target's extension sets the format. A copy in the source's own format
-    is kept only when it is smaller.
+    is kept only when it is smaller. ``srgb`` converts wide-gamut colours to
+    sRGB and names the change at the end of the detail.
     """
 
     def done(status: str, detail: str = "") -> ConversionResult:
@@ -260,7 +262,7 @@ def compress_file(
             return done("skipped", f"already under {format_size(size_limit)}")
 
         prepared = pillow_engine.prepare(
-            source, target_extension, background=background, strip=strip
+            source, target_extension, background=background, strip=strip, srgb=srgb
         )
         fitted = False
         if size_limit is None:
@@ -303,4 +305,6 @@ def compress_file(
         parts.append("larger than the source")
     if not resized:
         parts.append(f"kept {result.width}x{result.height}")
+    if prepared.colour_note is not None:
+        parts.append(prepared.colour_note)
     return done("compressed", ", ".join(parts))

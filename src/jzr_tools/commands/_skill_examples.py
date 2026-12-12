@@ -11,6 +11,10 @@ EXAMPLES: dict[str, tuple[tuple[str, str], ...]] = {
             "jzr image compress -d photos -r --to webp --max-side 1920 --outdir small",
             "compresses a folder tree into WebP, at most 1920 pixels a side",
         ),
+        (
+            "jzr image compress -d burst --to jpg --max-side 1024 --srgb --strip --outdir small",
+            "small sRGB copies without EXIF, to share or look through",
+        ),
     ),
     "image convert": (
         ("jzr image convert photo.heic --to jpg", "writes photo.jpg"),
@@ -18,6 +22,10 @@ EXAMPLES: dict[str, tuple[tuple[str, str], ...]] = {
         (
             "jzr image convert -d scans --from tiff --to png --dry-run",
             "shows what a folder would become",
+        ),
+        (
+            "jzr image convert photo.heic --to jpg --srgb",
+            "Display P3 becomes sRGB, for apps that ignore colour profiles",
         ),
     ),
     "image formats": (("jzr image formats", "lists the formats that can be read and written"),),
