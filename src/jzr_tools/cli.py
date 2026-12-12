@@ -63,6 +63,7 @@ _COMMANDS: dict[str, tuple[str, str]] = {
         "Set up shell completion, or print its script.",
     ),
     "agent": ("jzr_tools.commands.agent:app", "Connect jzr to AI agents (skill and MCP server)."),
+    "menu": ("jzr_tools.commands.menu:app", "Add jzr to the Windows Explorer right-click menu."),
     "update": (
         "jzr_tools.commands.selfupdate:update_command",
         "Update jzr to the newest release on PyPI.",

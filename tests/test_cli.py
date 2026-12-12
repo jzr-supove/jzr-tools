@@ -74,6 +74,7 @@ class CliTests(unittest.TestCase):
                 "image",
                 "jwt",
                 "killport",
+                "menu",
                 "password",
                 "pdf",
                 "port",
