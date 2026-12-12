@@ -16,7 +16,6 @@ from jzr_tools.terminal import KeyValueReport, echo_status
 
 HINT = "Right-click a file, then Show more options (or Shift+right-click)."
 ONLY_WINDOWS = "jzr menu works on Windows only."
-CLOSE_AFTER = 3
 
 
 def _is_windows() -> bool:
@@ -30,7 +29,10 @@ def _registry():  # noqa: ANN202 - a Registry, imported lazily
 
 
 def _python() -> str:
-    return sys.executable
+    """The interpreter the menu starts: pythonw.exe, so no console opens."""
+    from jzr_tools.core.menu_jobs import windowless_python
+
+    return windowless_python(sys.executable)
 
 
 def _notify() -> None:
@@ -42,26 +44,22 @@ def _notify() -> None:
         pass
 
 
-def _sleep(seconds: float) -> None:
-    import time
+def _queue(action: str):  # noqa: ANN202 - a MenuQueue, imported lazily
+    from jzr_tools.core.menu_jobs import MenuQueue, default_root
 
-    time.sleep(seconds)
-
-
-def _wait_for_key() -> None:
-    import msvcrt
-
-    msvcrt.getwch()
+    return MenuQueue(default_root(), action)
 
 
-def _run_jzr(argv: list[str]) -> int:
-    """Run jzr in this console window and return its exit code."""
-    import subprocess
+def _show_window(label: str, queue):  # noqa: ANN001, ANN202
+    from jzr_tools.menu_window import show_window
 
-    try:
-        return subprocess.call([sys.executable, "-m", "jzr_tools", *argv])
-    except KeyboardInterrupt:
-        return 130
+    return show_window(label, queue)
+
+
+def _show_failure(message: str) -> None:
+    from jzr_tools.menu_window import show_failure
+
+    show_failure(message)
 
 
 def _fail(message: str, code: int = 1) -> None:
@@ -142,24 +140,28 @@ def status() -> None:
 @click.argument("action")
 @click.argument("file")
 def run(action: str, file: str) -> None:
-    """Run one menu action on FILE in this window (what the menu entries call)."""
+    """Run one menu action on FILE in a progress window (what the menu entries call).
+
+    Several files picked at once arrive as several runs; they gather in one
+    window per action.
+    """
     _windows_only()
     from jzr_tools.core import explorer_menu
 
     try:
         chosen = explorer_menu.find_action(action)
     except explorer_menu.UnknownAction as exc:
-        click.echo(f"error: {exc}")
-        click.echo("Press any key to close.")
-        _wait_for_key()
+        _show_failure(str(exc))
         sys.exit(2)
 
-    click.echo(f"jzr: {chosen.label} - {file}")
-    code = _run_jzr(chosen.argv(file))
-    if code == 0:
-        click.echo("Done.")
-        _sleep(CLOSE_AFTER)
+    queue = _queue(action)
+    queue.add(file)
+    if not queue.try_lock():
+        # Another run of this action has the window open and takes the file.
         return
-    click.echo("Press any key to close.")
-    _wait_for_key()
-    sys.exit(code)
+    try:
+        results = _show_window(chosen.label, queue)
+    finally:
+        queue.unlock()
+    if not results or any(result.status != "made" for result in results):
+        sys.exit(1)

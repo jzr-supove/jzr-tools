@@ -1,17 +1,18 @@
 """CLI behaviour of `jzr menu install|remove|status` and the hidden `jzr menu run`.
 
-Nothing here touches the real Windows registry or waits: the registry, the
-interpreter path, the platform check, the pause, the key wait and the inner
-jzr call are all replaced.
+Nothing here touches the real Windows registry, opens a window, waits or runs
+jzr: the registry, the interpreter path, the platform check, the queue folder,
+the progress window and the failure window are all replaced.
 
 Module-level names in `jzr_tools.commands.menu` that the tests replace:
-  _is_windows()      -> bool
-  _registry()        -> object with create_key / set_value / get_value /
-                        subkeys / delete_tree (see menu_fixtures.py)
-  _python()          -> path of the interpreter the menu should start
-  _sleep(seconds)    pause before the window closes
-  _wait_for_key()    block until a key is pressed
-  _run_jzr(argv)     -> int, runs jzr with the given arguments, returns its exit code
+  _is_windows()          -> bool
+  _registry()            -> object with create_key / set_value / get_value /
+                            subkeys / delete_tree (see menu_fixtures.py)
+  _python()              -> path of the interpreter the menu should start
+  _queue(action)         -> MenuQueue for that action (on a temp folder here)
+  _show_window(label, queue) -> list[JobResult]; the progress window, which
+                            runs the queue and returns what each file gave
+  _show_failure(message) the window shown straight in the failed state
 """
 
 from __future__ import annotations
@@ -30,7 +31,9 @@ from click.testing import CliRunner  # noqa: E402
 from menu_fixtures import BASE, FakeRegistry  # noqa: E402
 
 from jzr_tools.cli import app  # noqa: E402
+from jzr_tools.commands import menu as menu_command  # noqa: E402
 from jzr_tools.core import explorer_menu  # noqa: E402
+from jzr_tools.core.menu_jobs import JobResult, MenuQueue, run_batch  # noqa: E402
 
 MODULE = "jzr_tools.commands.menu"
 HINT = "Right-click a file, then Show more options (or Shift+right-click)."
@@ -61,22 +64,14 @@ class MenuCase(unittest.TestCase):
         self.reg = FakeRegistry()
         self.registry_calls = 0
         self.calls: list[tuple] = []
-        self.jzr_exit = 0
 
         def registry():
             self.registry_calls += 1
             return self.reg
 
-        def run_jzr(argv):
-            self.calls.append(("jzr", list(argv)))
-            return self.jzr_exit
-
         self._patch("_is_windows", return_value=self.windows)
         self._patch("_registry", side_effect=registry)
         self._patch("_python", return_value=str(self.program))
-        self._patch("_sleep", side_effect=lambda s: self.calls.append(("sleep", s)))
-        self._patch("_wait_for_key", side_effect=lambda: self.calls.append(("key",)))
-        self._patch("_run_jzr", side_effect=run_jzr)
         self.runner = CliRunner()
 
     def _patch(self, name: str, **kwargs):
@@ -87,9 +82,6 @@ class MenuCase(unittest.TestCase):
 
     def jzr(self, *args: str):
         return self.runner.invoke(app, ["menu", *args])
-
-    def kinds(self) -> list[str]:
-        return [call[0] for call in self.calls]
 
     @property
     def type_count(self) -> int:
@@ -231,71 +223,175 @@ class OtherPlatformTests(MenuCase):
         self.assertEqual(self.calls, [])
 
 
-class RunTests(MenuCase):
+class PythonPathTests(unittest.TestCase):
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory(prefix="jzr python ")
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.python = self.folder / "python.exe"
+        self.python.write_text("", encoding="utf-8")
+
+    def test_the_menu_starts_pythonw_when_it_sits_beside_the_interpreter(self) -> None:
+        (self.folder / "pythonw.exe").write_text("", encoding="utf-8")
+
+        with mock.patch.object(sys, "executable", str(self.python)):
+            chosen = menu_command._python()
+
+        self.assertEqual(
+            os.path.normcase(chosen), os.path.normcase(str(self.folder / "pythonw.exe"))
+        )
+
+    def test_the_menu_keeps_python_when_there_is_no_pythonw(self) -> None:
+        with mock.patch.object(sys, "executable", str(self.python)):
+            chosen = menu_command._python()
+
+        self.assertEqual(chosen, str(self.python))
+
+    def test_install_writes_the_windowless_interpreter_into_the_menu(self) -> None:
+        (self.folder / "pythonw.exe").write_text("", encoding="utf-8")
+        reg = FakeRegistry()
+
+        with (
+            mock.patch.object(sys, "executable", str(self.python)),
+            mock.patch(f"{MODULE}._is_windows", return_value=True),
+            mock.patch(f"{MODULE}._registry", return_value=reg),
+            mock.patch(f"{MODULE}._notify"),
+        ):
+            result = CliRunner().invoke(app, ["menu", "install"])
+
+        self.assertEqual(result.exit_code, 0, describe(result))
+        command = reg.get_value(f"{reg.jzr_key('.pdf')}\\shell\\01-pdf-compress\\command", "")
+        self.assertIn("pythonw.exe", command.lower())
+        self.assertNotIn("python.exe", command.lower())
+
+
+class RunCase(MenuCase):
+    """`menu run` with the queue on a temp folder and the windows replaced."""
+
     FILE = r"C:\My Pictures\holiday photo.png"
 
-    def test_success_prints_done_pauses_three_seconds_and_does_not_wait_for_a_key(self) -> None:
+    def setUp(self) -> None:
+        super().setUp()
+        folder = tempfile.TemporaryDirectory(prefix="jzr run queue ")
+        self.addCleanup(folder.cleanup)
+        self.queue_root = Path(folder.name)
+        self.queue_actions: list[str] = []
+        self.window_calls: list[tuple[str, int]] = []
+        self.failures: list[str] = []
+        self.ran: list[str] = []
+        self.outcome = "made"
+
+        self._patch("_queue", side_effect=self.make_queue)
+        self._patch("_show_window", side_effect=self.show_window)
+        self._patch("_show_failure", side_effect=self.failures.append)
+
+    def make_queue(self, action: str) -> MenuQueue:
+        self.queue_actions.append(action)
+        return MenuQueue(self.queue_root, action)
+
+    def run_one(self, file: str) -> JobResult:
+        self.ran.append(file)
+        if self.outcome == "made":
+            return JobResult(status="made", source=file, output=file + ".out", message="")
+        return JobResult(status=self.outcome, source=file, output=None, message="because")
+
+    def show_window(self, label: str, queue: MenuQueue) -> list[JobResult]:
+        self.window_calls.append((label, queue.pending()))
+        clock = [0.0]
+
+        def sleep(seconds: float) -> None:
+            clock[0] += seconds
+
+        return run_batch(
+            queue,
+            self.run_one,
+            lambda event: None,
+            settle=0.4,
+            clock=lambda: clock[0],
+            sleep=sleep,
+            cancelled=lambda: False,
+        )
+
+
+class RunTests(RunCase):
+    def test_all_made_exits_0_and_opens_one_window_for_the_action(self) -> None:
         result = self.jzr("run", "image-jpg", self.FILE)
 
         self.assertEqual(result.exit_code, 0, describe(result))
-        self.assertEqual(
-            self.calls,
-            [("jzr", ["image", "convert", self.FILE, "--to", "jpg"]), ("sleep", 3)],
-        )
-        self.assertEqual(result.stdout.splitlines()[-1], "Done.")
-        self.assertNotIn("Press any key", result.output)
+        self.assertEqual(self.queue_actions, ["image-jpg"])
+        self.assertEqual(len(self.window_calls), 1)
+        self.assertEqual(self.window_calls[0][0], "Convert to JPG")
+        self.assertEqual(self.ran, [self.FILE])
+        self.assertEqual(self.failures, [])
 
-    def test_a_title_line_names_the_action_and_the_file_before_the_work(self) -> None:
-        result = self.jzr("run", "image-half", self.FILE)
+    def test_the_file_is_queued_before_the_window_opens(self) -> None:
+        self.jzr("run", "image-half", self.FILE)
 
-        title = result.stdout.splitlines()[0]
-        self.assertIn(self.FILE, title)
-        self.assertIn("Resize to 50%", title)
+        self.assertEqual(self.window_calls, [("Resize to 50%", 1)])
 
-    def test_the_markdown_action_asks_for_a_md_file_beside_the_pdf(self) -> None:
-        self.jzr("run", "pdf-markdown", r"C:\docs\report.pdf")
+    def test_a_skipped_or_failed_file_makes_the_exit_code_1(self) -> None:
+        for outcome in ("skipped", "failed"):
+            with self.subTest(outcome=outcome):
+                self.outcome = outcome
 
-        self.assertEqual(
-            self.calls[0],
-            (
-                "jzr",
-                ["pdf", "text", r"C:\docs\report.pdf", "--markdown", "-o", r"C:\docs\report.md"],
-            ),
-        )
+                result = self.jzr("run", "video-compress", r"C:\clips\a.mp4")
 
-    def test_failure_keeps_the_window_open_and_passes_the_exit_code_on(self) -> None:
-        self.jzr_exit = 3
+                self.assertEqual(result.exit_code, 1, describe(result))
+                self.assertNotIn("Traceback", result.output)
 
-        result = self.jzr("run", "video-compress", r"C:\clips\a.mp4")
+    def test_files_already_queued_by_other_processes_are_run_in_this_window(self) -> None:
+        MenuQueue(self.queue_root, "image-jpg").add(r"C:\d\first.png")
 
-        self.assertEqual(result.exit_code, 3, describe(result))
-        self.assertEqual(
-            self.calls, [("jzr", ["video", "compress", r"C:\clips\a.mp4"]), ("key",)]
-        )
-        self.assertNotIn("sleep", self.kinds())
-        self.assertNotIn("Done.", result.output)
-        self.assertEqual(result.stdout.splitlines()[-1], "Press any key to close.")
+        result = self.jzr("run", "image-jpg", r"C:\d\second.png")
 
-    def test_any_nonzero_exit_code_counts_as_failure(self) -> None:
-        for code in (1, 2, 130):
-            with self.subTest(code=code):
-                self.calls.clear()
-                self.jzr_exit = code
+        self.assertEqual(result.exit_code, 0, describe(result))
+        self.assertEqual(self.ran, [r"C:\d\first.png", r"C:\d\second.png"])
+        self.assertEqual(len(self.window_calls), 1)
 
-                result = self.jzr("run", "audio-mp3", r"C:\m\a.wav")
+    def test_a_second_process_adds_its_file_and_leaves_without_a_window(self) -> None:
+        leader = MenuQueue(self.queue_root, "image-jpg")
+        self.assertTrue(leader.try_lock())
+        self.addCleanup(leader.unlock)
 
-                self.assertEqual(result.exit_code, code, describe(result))
-                self.assertEqual(self.kinds(), ["jzr", "key"])
+        result = self.jzr("run", "image-jpg", self.FILE)
 
-    def test_an_unknown_action_exits_2_waits_for_a_key_and_runs_nothing(self) -> None:
+        self.assertEqual(result.exit_code, 0, describe(result))
+        self.assertEqual(self.window_calls, [])
+        self.assertEqual(self.ran, [])
+        self.assertEqual(leader.take(), [self.FILE])
+        self.assertEqual(self.failures, [])
+
+    def test_a_different_action_is_not_blocked_by_another_actions_leader(self) -> None:
+        leader = MenuQueue(self.queue_root, "image-jpg")
+        self.assertTrue(leader.try_lock())
+        self.addCleanup(leader.unlock)
+
+        result = self.jzr("run", "image-png", self.FILE)
+
+        self.assertEqual(result.exit_code, 0, describe(result))
+        self.assertEqual(len(self.window_calls), 1)
+        self.assertEqual(self.ran, [self.FILE])
+
+    def test_the_lock_is_free_again_once_the_window_has_finished(self) -> None:
+        self.jzr("run", "image-jpg", self.FILE)
+
+        self.assertTrue(MenuQueue(self.queue_root, "image-jpg").try_lock())
+
+    def test_an_unknown_action_shows_the_failure_window_and_exits_2(self) -> None:
         result = self.jzr("run", "image-sepia", self.FILE)
 
         self.assertEqual(result.exit_code, 2, describe(result))
-        self.assertEqual(self.calls, [("key",)])
-        self.assertIn("image-sepia", result.output)
-        self.assertIn("Press any key to close.", result.output)
+        self.assertEqual(len(self.failures), 1)
+        self.assertIn("image-sepia", self.failures[0])
+        self.assertEqual(self.window_calls, [])
+        self.assertEqual(self.ran, [])
         self.assertNotIn("Traceback", result.output)
-        self.assertNotIn("Done.", result.output)
+
+    def test_nothing_is_printed_for_a_console_that_does_not_exist(self) -> None:
+        result = self.jzr("run", "image-jpg", self.FILE)
+
+        for old in ("Done.", "Press any key"):
+            self.assertNotIn(old, result.output)
 
     def test_run_needs_no_registry(self) -> None:
         self.jzr("run", "image-jpg", self.FILE)
