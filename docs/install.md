@@ -10,16 +10,25 @@ command.
 Windows (PowerShell):
 
 ```powershell
-powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/jzr-supove/jzr-tools/main/install.ps1 | iex"
+irm https://jzr.uz/cli | iex
 ```
 
 macOS and Linux:
 
 ```bash
-curl -LsSf https://raw.githubusercontent.com/jzr-supove/jzr-tools/main/install.sh | sh
+curl -LsSf https://jzr.uz/cli | sh
 ```
 
-Open a new terminal afterwards and run `jzr --help`. To upgrade, run
+`jzr.uz/cli` redirects PowerShell to
+[install.ps1](https://github.com/jzr-supove/jzr-tools/blob/main/install.ps1) and curl or
+wget to [install.sh](https://github.com/jzr-supove/jzr-tools/blob/main/install.sh); a
+browser gets the tools page. From `cmd`, or to fetch the script from GitHub directly:
+
+```bat
+powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/jzr-supove/jzr-tools/main/install.ps1 | iex"
+```
+
+Then run `jzr --help`, in a new terminal if `jzr` is not found. To upgrade, run
 `jzr update` (or the same line again).
 
 If you already have uv or pipx:
@@ -31,8 +40,9 @@ pipx install jzr-tools         # needs Python 3.11 or newer; upgrade: pipx upgra
 
 To try it without installing anything: `uvx --from jzr-tools jzr --help`.
 
-The video and audio commands use ffmpeg. If it is not on your `PATH`, run
-`jzr ffmpeg install` once to download it into jzr's own folder. `jzr download`
+The video and audio commands use ffmpeg. If there is none, the first one you run
+in a terminal offers to download it into jzr's own folder and then carries on;
+`jzr ffmpeg install` does the same download by itself. `jzr download`
 also needs yt-dlp, which `jzr ytdlp install` fetches the same way.
 
 `jzr doc convert` (Word and PowerPoint files to PDF or to each other) uses
