@@ -64,13 +64,13 @@ command.
 Windows (PowerShell):
 
 ```powershell
-powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/jzr-supove/jzr-tools/main/install.ps1 | iex"
+irm https://jzr.uz/cli | iex
 ```
 
 macOS and Linux:
 
 ```bash
-curl -LsSf https://raw.githubusercontent.com/jzr-supove/jzr-tools/main/install.sh | sh
+curl -LsSf https://jzr.uz/cli | sh
 ```
 
 If you already have uv or pipx:
@@ -80,7 +80,7 @@ uv tool install jzr-tools      # upgrade: uv tool upgrade jzr-tools
 pipx install jzr-tools         # needs Python 3.11 or newer; upgrade: pipx upgrade jzr-tools
 ```
 
-Open a new terminal afterwards and run `jzr --help`. To upgrade, run
+Then run `jzr --help`, in a new terminal if `jzr` is not found. To upgrade, run
 `jzr update` (or the installer again). To try it without installing anything:
 `uvx --from jzr-tools jzr --help`. Installing from source is described in
 [docs/install.md](https://github.com/jzr-supove/jzr-tools/blob/main/docs/install.md).

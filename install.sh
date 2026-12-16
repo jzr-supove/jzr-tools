@@ -1,7 +1,9 @@
 #!/bin/sh
 # Install jzr-tools on macOS or Linux:
 #
-#   curl -LsSf https://raw.githubusercontent.com/jzr-supove/jzr-tools/main/install.sh | sh
+#   curl -LsSf https://jzr.uz/cli | sh
+#
+# jzr.uz/cli redirects curl to this file and PowerShell to install.ps1.
 #
 # Installs uv (https://docs.astral.sh/uv/) when it is missing; uv then
 # downloads a suitable Python by itself, so Python does not have to be
@@ -35,4 +37,4 @@ uv tool update-shell >/dev/null 2>&1 || true
 
 echo
 echo "Done. Open a new terminal and run: jzr --help"
-echo "Video and audio commands need ffmpeg; if you do not have it, run: jzr ffmpeg install"
+echo "Video and audio commands need ffmpeg; jzr offers to download it the first time."

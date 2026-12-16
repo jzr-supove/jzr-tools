@@ -19,14 +19,17 @@ ROOT = Path(__file__).resolve().parents[1]
 INSTALL_PS1 = ROOT / "install.ps1"
 INSTALL_SH = ROOT / "install.sh"
 README = ROOT / "README.md"
-RAW = "https://raw.githubusercontent.com/jzr-supove/jzr-tools/main"
+# jzr.uz/cli sends PowerShell to install.ps1 and curl to install.sh, both on main.
+SHORT = "https://jzr.uz/cli"
 
 FAKE_UV_SH = """#!/bin/sh
 echo "uv $*" >> "$JZR_TEST_LOG"
+if [ "$*" = "tool dir --bin" ]; then echo "$JZR_TEST_TOOL_BIN"; fi
 exit "${FAKE_UV_EXIT:-0}"
 """
 FAKE_UV_CMD = """@echo off
 echo uv %*>> "%JZR_TEST_LOG%"
+if "%*"=="tool dir --bin" echo %JZR_TEST_TOOL_BIN%
 if defined FAKE_UV_EXIT exit /b %FAKE_UV_EXIT%
 exit /b 0
 """
@@ -39,6 +42,17 @@ mkdir -p "$HOME/.local/bin"
 cp "$FAKE_UV" "$HOME/.local/bin/uv"
 chmod +x "$HOME/.local/bin/uv"
 INSTALLER
+"""
+# Stands in for Invoke-RestMethod: the "uv installer" it returns stops under
+# the execution policies the real one stops under, then puts the fake uv on PATH.
+FAKE_IRM_PS1 = """function Invoke-RestMethod {
+    @'
+if ((Get-ExecutionPolicy).ToString() -notin @('Unrestricted', 'RemoteSigned', 'Bypass')) {
+    throw 'PowerShell requires an execution policy to run uv'
+}
+Copy-Item -LiteralPath $env:FAKE_UV_CMD -Destination (Join-Path $env:JZR_TEST_BIN 'uv.cmd')
+'@
+}
 """
 
 
@@ -85,6 +99,9 @@ class _Sandbox(unittest.TestCase):
         env["HOME"] = str(self.home)
         env["JZR_TEST_LOG"] = str(self.log)
         env["FAKE_UV"] = str(self.fake_uv)
+        env["FAKE_UV_CMD"] = str(_write(self.tmp / "fake-uv.cmd", FAKE_UV_CMD))
+        env["JZR_TEST_BIN"] = str(self.bin)
+        env["JZR_TEST_TOOL_BIN"] = str(self.tmp / "tool-bin")
         return env
 
     def calls(self) -> list[str]:
@@ -140,6 +157,8 @@ class InstallShTests(_Sandbox):
         self.assertIn("uv tool update-shell", calls)
         self.assertFalse([c for c in calls if c.startswith("curl")], calls)
         self.assertIn("jzr --help", result.stdout)
+        # A video command offers the download itself, so it is no extra step.
+        self.assertNotIn("jzr ffmpeg install", result.stdout)
 
     def test_without_uv_installs_uv_first_then_jzr_tools(self) -> None:
         _write(self.bin / "curl", FAKE_CURL_SH, executable=True)
@@ -170,15 +189,23 @@ def _powershells() -> list[str]:
 
 @unittest.skipUnless(_powershells(), "needs PowerShell")
 class InstallPs1Tests(_Sandbox):
-    def run_iex(self, shell: str, env: dict[str, str]) -> subprocess.CompletedProcess[str]:
+    def run_iex(
+        self,
+        shell: str,
+        env: dict[str, str],
+        *,
+        policy: str = "Bypass",
+        before: str = "",
+        after: str = "",
+    ) -> subprocess.CompletedProcess[str]:
         # The README runs it as `irm <url> | iex`: the script runs inside the
         # caller's session, so it must not end that session.
         command = (
-            f"Get-Content -Raw -LiteralPath '{INSTALL_PS1}' | Invoke-Expression; "
-            "Write-Output 'session-still-open'"
+            f"{before}Get-Content -Raw -LiteralPath '{INSTALL_PS1}' | Invoke-Expression; "
+            f"Write-Output 'session-still-open'; {after}"
         )
         return subprocess.run(
-            [shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", command],
+            [shell, "-NoProfile", "-ExecutionPolicy", policy, "-Command", command],
             env=env,
             capture_output=True,
             text=True,
@@ -212,6 +239,37 @@ class InstallPs1Tests(_Sandbox):
                 self.assertIn("uv tool update-shell", calls)
                 self.assertIn("jzr --help", result.stdout)
                 self.assertIn("session-still-open", result.stdout)
+                self.assertNotIn("jzr ffmpeg install", result.stdout)
+
+    @unittest.skipUnless(sys.platform == "win32", "execution policies exist only on Windows")
+    def test_installs_uv_under_the_default_policy_and_puts_the_policy_back(self) -> None:
+        # `irm https://jzr.uz/cli | iex` runs in the user's own window, where
+        # Windows blocks scripts by default and the uv installer then stops.
+        for shell in _powershells():
+            with self.subTest(shell=shell):
+                self.log.write_text("", encoding="utf-8")
+                (self.bin / "uv.cmd").unlink(missing_ok=True)
+                result = self.run_iex(
+                    shell,
+                    self.env(uv_on_path=False),
+                    policy="Restricted",
+                    before=FAKE_IRM_PS1,
+                    after="Write-Output ('policy=' + (Get-ExecutionPolicy -Scope Process))",
+                )
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn("uv tool install --upgrade jzr-tools", self.calls())
+                self.assertIn("policy=Restricted", result.stdout)
+
+    @unittest.skipUnless(sys.platform == "win32", "the script edits the Windows Path")
+    def test_jzr_works_in_the_same_window(self) -> None:
+        for shell in _powershells():
+            with self.subTest(shell=shell):
+                env = self.env(uv_on_path=True)
+                result = self.run_iex(shell, env, after="Write-Output ('path=' + $env:Path)")
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                path = next(x for x in result.stdout.splitlines() if x.startswith("path="))
+                entries = path.removeprefix("path=").split(os.pathsep)
+                self.assertEqual(entries.count(env["JZR_TEST_TOOL_BIN"]), 1, path)
 
     def test_a_failing_uv_reports_an_error(self) -> None:
         for shell in _powershells():
@@ -231,8 +289,8 @@ class ReadmeTests(unittest.TestCase):
         self.install = text[start:end]
 
     def test_one_line_installers_come_first(self) -> None:
-        ps1 = self.install.index(f"{RAW}/install.ps1")
-        sh = self.install.index(f"{RAW}/install.sh")
+        ps1 = self.install.index(f"irm {SHORT} | iex")
+        sh = self.install.index(f"curl -LsSf {SHORT} | sh")
         pipx = self.install.index("pipx install jzr-tools")
         self.assertLess(ps1, pipx)
         self.assertLess(sh, pipx)
