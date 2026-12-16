@@ -290,9 +290,10 @@ def _version_key(version: str) -> tuple[int, ...]:
 def _resolve_btbn(source: Source, fetch: Fetch) -> Release:
     with fetch(_BTBN_FOLDER + "checksums.sha256") as response:
         listing = response.read().decode("utf-8", errors="replace")
+    # The build is "latest" or `git describe` output: 9.1, or 9.1-53-gc00b149001.
     pattern = re.compile(
-        rf"^ffmpeg-n({_VERSION})-latest-{re.escape(source.key)}-gpl-shared-({_VERSION})"
-        r"\.(?:zip|tar\.xz)$"
+        rf"^ffmpeg-n({_VERSION})(?:-latest|-\d+-g[0-9a-f]+)?-{re.escape(source.key)}"
+        rf"-gpl-shared-({_VERSION})\.(?:zip|tar\.xz)$"
     )
     best: tuple[tuple[int, ...], str, str] | None = None
     for line in listing.splitlines():
@@ -301,7 +302,8 @@ def _resolve_btbn(source: Source, fetch: Fetch) -> Release:
             continue
         name = fields[1].lstrip("*")
         match = pattern.match(name)
-        if match is None or match.group(1) != match.group(2):
+        # The name ends in the release branch: 8.1.4 belongs to 8.1.
+        if match is None or not f"{match.group(1)}.".startswith(f"{match.group(2)}."):
             continue
         key = _version_key(match.group(1))
         if best is None or key > best[0]:

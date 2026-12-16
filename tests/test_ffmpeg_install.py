@@ -481,6 +481,24 @@ BTBN_NAMES = [
 ]
 
 
+# From the checksum list of 2026-12-16. "N-..." is the development branch.
+BTBN_DATED_NAMES = [
+    f"ffmpeg-{build}-{machine}-{flavour}{branch}.{suffix}"
+    for machine, suffix in [
+        ("win64", "zip"),
+        ("winarm64", "zip"),
+        ("linux64", "tar.xz"),
+        ("linuxarm64", "tar.xz"),
+    ]
+    for build, branch in [
+        ("N-130073-g2a475454f8", ""),
+        ("n8.1.4-41-gffe6cbcbb3", "-8.1"),
+        ("n9.1-53-gc00b149001", "-9.1"),
+    ]
+    for flavour in ("gpl", "gpl-shared", "lgpl", "lgpl-shared")
+]
+
+
 def btbn_fetch(names: list[str], size: int | None = 85_871_624, **extra: tuple) -> FakeFetch:
     pages: dict[str, tuple] = {CHECKSUMS_URL: (checksum_lines(names), None, None)}
     for name in names:
@@ -525,6 +543,48 @@ class ResolveBtbnTests(unittest.TestCase):
         names = [n for n in BTBN_NAMES if "n10.0" not in n and "n12.0" not in n]
         release = resolve(pick_source("Windows", "AMD64"), fetch=btbn_fetch(names))
         self.assertEqual(release.version, "9.1")
+
+    def test_dated_build_names(self) -> None:
+        # Since December 2026 each name carries the build (`git describe`), not "latest".
+        cases = [
+            (("Windows", "AMD64"), "ffmpeg-n9.1-53-gc00b149001-win64-gpl-shared-9.1.zip"),
+            (("Windows", "ARM64"), "ffmpeg-n9.1-53-gc00b149001-winarm64-gpl-shared-9.1.zip"),
+            (("Linux", "x86_64"), "ffmpeg-n9.1-53-gc00b149001-linux64-gpl-shared-9.1.tar.xz"),
+            (("Linux", "aarch64"), "ffmpeg-n9.1-53-gc00b149001-linuxarm64-gpl-shared-9.1.tar.xz"),
+        ]
+        for (system, machine), name in cases:
+            with self.subTest(system=system, machine=machine):
+                release = resolve(pick_source(system, machine), fetch=btbn_fetch(BTBN_DATED_NAMES))
+                self.assertEqual(release.version, "9.1")
+                (archive,) = release.archives
+                self.assertEqual(archive.name, name)
+                self.assertEqual(archive.url, DOWNLOAD_FOLDER + name)
+                self.assertEqual(archive.sha256, sha(name))
+
+    def test_a_dated_point_release_belongs_to_its_branch(self) -> None:
+        # The front of the name says 8.1.4, the end only the branch, 8.1.
+        name = "ffmpeg-n8.1.4-41-gffe6cbcbb3-win64-gpl-shared-8.1.zip"
+        release = resolve(pick_source("Windows", "AMD64"), fetch=btbn_fetch([name]))
+        self.assertEqual(release.version, "8.1.4")
+        self.assertEqual(release.archives[0].name, name)
+
+    def test_a_build_made_exactly_at_a_release_has_no_commit_count(self) -> None:
+        name = "ffmpeg-n9.2-win64-gpl-shared-9.2.zip"
+        release = resolve(
+            pick_source("Windows", "AMD64"), fetch=btbn_fetch([*BTBN_DATED_NAMES, name])
+        )
+        self.assertEqual(release.version, "9.2")
+        self.assertEqual(release.archives[0].name, name)
+
+    def test_a_name_whose_two_versions_disagree_is_not_used(self) -> None:
+        # 8.10 is not a point release of 8.1.
+        for name in (
+            "ffmpeg-n8.10-5-gc00b149001-win64-gpl-shared-8.1.zip",
+            "ffmpeg-n12.0-5-gc00b149001-win64-gpl-shared-11.5.zip",
+        ):
+            with self.subTest(name=name), self.assertRaises(InstallError) as caught:
+                resolve(pick_source("Windows", "AMD64"), fetch=btbn_fetch([name]))
+            self.assertIn("layout", str(caught.exception))
 
     def test_a_list_with_only_master_or_other_flavours_is_a_layout_change(self) -> None:
         names = [
