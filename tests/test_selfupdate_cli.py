@@ -237,6 +237,54 @@ class UpdateRunsTheUpgradeTests(UpdateTestCase):
         self.assertEqual(result.exit_code, 0, result.output)
 
 
+class LauncherAsideTests(unittest.TestCase):
+    """`jzr update` frees the path of the running jzr.exe before the upgrade runs."""
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.folder = Path(tmp.name)
+        self.exe = self.folder / "jzr.exe"
+        self.exe.write_text("running launcher", encoding="utf-8")
+
+    def aside(self, platform: str, argv0: str):  # noqa: ANN201
+        from jzr_tools.commands.selfupdate import _launcher_aside
+
+        return _launcher_aside(platform, argv0)
+
+    def assert_moved_aside(self, launcher, aside) -> None:  # noqa: ANN001
+        self.assertEqual(launcher, self.exe)
+        self.assertEqual(aside, self.folder / "jzr.exe.old")
+        self.assertFalse(self.exe.exists(), "the upgrade could not write a new jzr.exe")
+        self.assertEqual(aside.read_text(encoding="utf-8"), "running launcher")
+
+    def test_argv0_without_the_exe_the_windows_launcher_cuts_off_is_moved_aside(self) -> None:
+        # The script inside a uv or pip launcher removes ".exe" from sys.argv[0].
+        self.assert_moved_aside(*self.aside("win32", str(self.folder / "jzr")))
+
+    def test_argv0_with_the_exe_is_moved_aside(self) -> None:
+        self.assert_moved_aside(*self.aside("win32", str(self.exe)))
+
+    def test_the_case_of_the_name_does_not_matter(self) -> None:
+        self.assert_moved_aside(*self.aside("win32", str(self.folder / "JZR")))
+
+    def test_a_name_without_a_jzr_exe_beside_it_moves_nothing(self) -> None:
+        self.exe.unlink()
+        _, aside = self.aside("win32", str(self.folder / "jzr"))
+        self.assertIsNone(aside)
+        self.assertEqual(list(self.folder.iterdir()), [])
+
+    def test_another_program_name_moves_nothing(self) -> None:
+        self.assertEqual(self.aside("win32", str(self.folder / "python")), (None, None))
+        self.assertTrue(self.exe.exists())
+
+    def test_nothing_is_moved_outside_windows(self) -> None:
+        for argv0 in (self.folder / "jzr", self.exe):
+            with self.subTest(argv0=argv0.name):
+                self.assertEqual(self.aside("linux", str(argv0)), (None, None))
+                self.assertTrue(self.exe.exists())
+
+
 class UpdateWhenJzrCannotUpdateItselfTests(UpdateTestCase):
     def test_the_message_from_the_table_is_shown_and_the_exit_code_is_1(self) -> None:
         for install in NOT_UPDATABLE:

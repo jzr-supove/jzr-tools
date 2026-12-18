@@ -86,7 +86,11 @@ def _launcher_aside(platform: str, argv0: str) -> tuple[Path | None, Path | None
     from jzr_tools.core import selfupdate
 
     launcher = Path(argv0)
-    if launcher.name.lower() != selfupdate.LAUNCHER:
+    name = launcher.name.lower()
+    if name == Path(selfupdate.LAUNCHER).stem:
+        # The script inside the launcher cuts ".exe" off sys.argv[0].
+        launcher = launcher.with_name(selfupdate.LAUNCHER)
+    elif name != selfupdate.LAUNCHER:
         return None, None
     selfupdate.remove_old_launchers(launcher.parent)
     return launcher, selfupdate.move_launcher_aside(launcher)
