@@ -43,7 +43,8 @@ To try it without installing anything: `uvx --from jzr-tools jzr --help`.
 The video and audio commands use ffmpeg. If there is none, the first one you run
 in a terminal offers to download it into jzr's own folder and then carries on;
 `jzr ffmpeg install` does the same download by itself. `jzr download`
-also needs yt-dlp, which `jzr ytdlp install` fetches the same way.
+also needs yt-dlp, which `jzr ytdlp install` fetches the same way;
+`jzr transcript` needs only yt-dlp.
 
 `jzr doc convert` (Word and PowerPoint files to PDF or to each other) uses
 LibreOffice, which jzr does not download. Without it the command prints the

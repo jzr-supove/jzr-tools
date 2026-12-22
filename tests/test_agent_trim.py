@@ -221,7 +221,7 @@ class BuiltSkillTests(Hermetic):
             {"SKILL.md"}
             | {
                 f"reference/{g}.md"
-                for g in ("image", "video", "audio", "ffmpeg", "download", "ytdlp")
+                for g in ("image", "video", "audio", "ffmpeg", "download", "transcript", "ytdlp")
             },
         )
         self.assertEqual(

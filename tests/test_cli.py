@@ -80,6 +80,7 @@ class CliTests(unittest.TestCase):
                 "random",
                 "text",
                 "timestamp",
+                "transcript",
                 "update",
                 "uuid",
                 "version",

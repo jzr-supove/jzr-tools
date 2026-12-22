@@ -19,6 +19,20 @@ its path is still printed, as yt-dlp does.
 
 Progress goes to stdout as ``[jzr-progress] ...`` lines and each finished file
 as ``[jzr-file] <path>``; errors go to stderr as ``ERROR: ...``.
+
+``jzr transcript`` makes two other runs, without any of the lines above:
+
+``-J``  prints the JSON file named by ``FAKE_YTDLP_INFO``. ``unavailable`` (and
+    ``FAKE_YTDLP_FAIL``) prints the error line and ``null`` and exits 1;
+    ``nothing`` prints nothing and exits 0.
+``--load-info-json FILE``  writes subtitles as yt-dlp does: for every key of the
+    loaded information that ``--sub-langs`` (a regular expression) matches, among
+    the uploader's subtitles with ``--write-subs`` and the automatic captions with
+    ``--write-auto-subs``, a copy of the file named by ``FAKE_YTDLP_CAPTIONS`` goes
+    to the ``-o`` name plus ``.<key>.<ext>``; ``ext`` is ``--sub-format`` when the
+    key offers it, else the last one offered. It chatters on stdout as yt-dlp
+    does. The scenario ``captions_fail`` prints an HTTP 429 error and exits 1;
+    ``captions_nothing`` writes nothing and exits 0.
 """
 
 from __future__ import annotations
@@ -65,6 +79,57 @@ def write_media(path: Path, ext: str, force: bool) -> None:
         path.write_bytes(f"fake {ext} data ".encode("ascii") * 20)
 
 
+def print_info(url: str, scenario: str) -> int:
+    if scenario == "unavailable":
+        ident = re.split(r"[/=]", url.rstrip("/"))[-1]
+        print(f"ERROR: [youtube] {ident}: This video is unavailable", file=sys.stderr)
+        print("null")
+        return 1
+    if scenario == "nothing":
+        return 0
+    print(Path(os.environ["FAKE_YTDLP_INFO"]).read_text(encoding="utf-8"))
+    return 0
+
+
+def write_captions(args: list[str], scenario: str) -> int:
+    loaded = Path(str(value_after(args, "--load-info-json")))
+    info = json.loads(loaded.read_text(encoding="utf-8"))
+    if scenario == "captions_fail":
+        print(
+            "ERROR: Unable to download video subtitles for 'en': HTTP Error 429: Too Many Requests",
+            file=sys.stderr,
+        )
+        return 1
+    if scenario == "captions_nothing":
+        return 0
+
+    offered: dict[str, list[dict[str, str]]] = {}
+    if "--write-auto-subs" in args:
+        offered.update(info.get("automatic_captions") or {})
+    if "--write-subs" in args:
+        offered.update(info.get("subtitles") or {})
+    pattern = str(value_after(args, "--sub-langs"))
+    asked = value_after(args, "--sub-format")
+    template = value_after(args, "-o") or "%(title)s [%(id)s].%(ext)s"
+    real_ext = info.get("ext") or "mp4"
+    name = fill(template, {**info, "ext": real_ext})
+    data = Path(os.environ["FAKE_YTDLP_CAPTIONS"]).read_bytes()
+
+    for key, formats in offered.items():
+        if not re.fullmatch(pattern, key):
+            continue
+        extensions = [entry["ext"] for entry in formats]
+        ext = asked if asked in extensions else extensions[-1]
+        stem, current = os.path.splitext(name)
+        path = Path(f"{stem if current[1:] == real_ext else name}.{key}.{ext}")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        print(f"[info] {info.get('id')}: Downloading subtitles: {key}")
+        print(f"[info] Writing video subtitles to: {path}")
+        path.write_bytes(data)
+        print("[download] 100% of    1.00KiB in 00:00:00", flush=True)
+    return 0
+
+
 def main() -> int:
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8")
@@ -81,15 +146,21 @@ def main() -> int:
         print("fake yt-dlp does not update itself")
         return 0
 
+    scenario = os.environ.get("FAKE_YTDLP_SCENARIO", "file")
+    if "--load-info-json" in args:
+        return write_captions(args, scenario)
+
     url = args[-1]
+    failing = [x for x in os.environ.get("FAKE_YTDLP_FAIL", "").split(",") if x]
+    if any(x in url for x in failing):
+        scenario = "unavailable"
+    if "-J" in args:
+        return print_info(url, scenario)
+
     template = value_after(args, "-o") or "%(title)s [%(id)s].%(ext)s"
     ident = re.split(r"[/=]", url.rstrip("/"))[-1]
     ext = extension(args)
     force = "--force-overwrites" in args
-    scenario = os.environ.get("FAKE_YTDLP_SCENARIO", "file")
-    failing = [x for x in os.environ.get("FAKE_YTDLP_FAIL", "").split(",") if x]
-    if any(x in url for x in failing):
-        scenario = "unavailable"
 
     if scenario == "unavailable":
         print(f"ERROR: [youtube] {ident}: This video is unavailable", file=sys.stderr)

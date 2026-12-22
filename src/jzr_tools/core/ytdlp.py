@@ -1,4 +1,5 @@
-"""Run yt-dlp for ``jzr download``: find it, build its command, read its output.
+"""Run yt-dlp for ``jzr download`` and ``jzr transcript``: find it, build its
+commands, read its output.
 
 jzr never imports yt-dlp; it runs the program and reads two kinds of marker
 lines it asks for on stdout: ``[jzr-progress] ...`` from
@@ -18,8 +19,12 @@ import subprocess
 import sys
 import threading
 import time
+from typing import TYPE_CHECKING, Any
 
 from jzr_tools.core import ytdlp_install
+
+if TYPE_CHECKING:
+    from jzr_tools.core.captions import Track
 
 __all__ = [
     "AUDIO_TARGETS",
@@ -34,12 +39,16 @@ __all__ = [
     "YtDlp",
     "YtDlpError",
     "YtDlpNotFoundError",
+    "build_captions_command",
     "build_command",
+    "build_info_command",
     "error_message",
+    "fetch_captions",
     "found_js_runtimes",
     "is_python_script",
     "locate",
     "parse_line",
+    "read_info",
     "run",
     "too_old",
     "version",
@@ -298,6 +307,60 @@ def build_command(
     return command
 
 
+def _captions_base(tool: YtDlp, cookies_from_browser: str | None) -> list[str]:
+    command = [*tool.command, "--encoding", "utf-8", "--no-colors", "--skip-download"]
+    for runtime in JS_RUNTIMES:
+        command += ["--js-runtimes", runtime]
+    if cookies_from_browser:
+        command += ["--cookies-from-browser", cookies_from_browser]
+    return command
+
+
+def build_info_command(
+    tool: YtDlp, url: str, *, cookies_from_browser: str | None = None
+) -> list[str]:
+    """The yt-dlp command that prints what it knows about ``url`` as JSON.
+
+    ``-J`` writes no files; without the ``--write`` options some sites'
+    captions are not looked up. A playlist is listed, not read item by item.
+    """
+    return [
+        *_captions_base(tool, cookies_from_browser),
+        "-J",
+        "--flat-playlist",
+        "--no-playlist",
+        "--write-subs",
+        "--write-auto-subs",
+        "--",
+        url,
+    ]
+
+
+def build_captions_command(
+    tool: YtDlp,
+    track: Track,
+    info_file: Path,
+    folder: Path,
+    *,
+    cookies_from_browser: str | None = None,
+) -> list[str]:
+    """The yt-dlp command that writes ``track`` into ``folder``, from saved JSON."""
+    template = os.path.join(str(folder).replace("%", "%%"), "captions.%(ext)s")
+    return [
+        *_captions_base(tool, cookies_from_browser),
+        "--load-info-json",
+        str(info_file),
+        "--write-auto-subs" if track.automatic else "--write-subs",
+        # Each language is a regular expression to yt-dlp.
+        "--sub-langs",
+        re.escape(track.key),
+        "--sub-format",
+        track.ext,
+        "-o",
+        template,
+    ]
+
+
 # --- reading the output ----------------------------------------------------------------------
 
 
@@ -450,3 +513,60 @@ def run(
         else:
             errors = [f"yt-dlp failed (exit code {returncode})"]
     return Outcome(url, tuple(written), tuple(skipped), tuple(errors), returncode)
+
+
+def _capture(command: Sequence[str]) -> bytes:
+    """What ``command`` prints on stdout; its last error becomes a ``YtDlpError``."""
+    try:
+        completed = subprocess.run(
+            list(command), stdin=subprocess.DEVNULL, capture_output=True, check=False
+        )
+    except OSError as error:
+        raise YtDlpError(f"could not run yt-dlp ({error}).") from error
+    if completed.returncode != 0:
+        lines = completed.stderr.decode("utf-8", errors="replace").splitlines()
+        raise YtDlpError(
+            error_message(lines) or f"yt-dlp failed (exit code {completed.returncode})"
+        )
+    return completed.stdout
+
+
+def read_info(tool: YtDlp, url: str, *, cookies_from_browser: str | None = None) -> dict[str, Any]:
+    """What yt-dlp knows about ``url``, captions included; downloads nothing."""
+    import json
+
+    printed = _capture(build_info_command(tool, url, cookies_from_browser=cookies_from_browser))
+    try:
+        info = json.loads(printed.decode("utf-8", errors="replace"))
+    except ValueError:
+        info = None
+    if not isinstance(info, dict):
+        raise YtDlpError("yt-dlp gave no information about the video")
+    return info
+
+
+def fetch_captions(
+    tool: YtDlp,
+    info: Mapping[str, Any],
+    track: Track,
+    *,
+    cookies_from_browser: str | None = None,
+) -> bytes:
+    """The caption file of ``track``, one of the tracks in ``info``."""
+    import json
+    import tempfile
+
+    with tempfile.TemporaryDirectory(prefix="jzr-captions-") as temporary:
+        info_file = Path(temporary, "info.json")
+        info_file.write_text(json.dumps(info), encoding="utf-8")
+        folder = Path(temporary, "out")
+        folder.mkdir()
+        _capture(
+            build_captions_command(
+                tool, track, info_file, folder, cookies_from_browser=cookies_from_browser
+            )
+        )
+        written = sorted(folder.iterdir())
+        if not written:
+            raise YtDlpError("yt-dlp wrote no captions")
+        return written[0].read_bytes()

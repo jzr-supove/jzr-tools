@@ -88,6 +88,7 @@ EXPOSED: dict[str, Exposed] = {
     "ffmpeg_status": _read("ffmpeg status"),
     # Adds files only; reading the user's browser cookies is left to the user.
     "download": Exposed("download", "write", frozenset({"overwrite", "cookies_from_browser"})),
+    "transcript": Exposed("transcript", "write", frozenset({"overwrite", "cookies_from_browser"})),
     "ytdlp_status": _read("ytdlp status"),
     "data_convert": _write("data convert"),
     "env_compare": _read("env compare"),
@@ -131,6 +132,7 @@ _ARGUMENT_HELP = {
     "file": "The file to read.",
     "ports": "Port numbers.",
     "urls": "Addresses of videos, songs or playlists on YouTube and other sites.",
+    "url": "Address of one video on YouTube or another site.",
     "bounds": "The lowest and the highest number; left out, 1 and 100.",
     "items": "The items.",
     "text": "The text.",

@@ -416,6 +416,31 @@ jzr download PLAYLIST_URL --to m4a                     # every item, in a folder
   `-o FILE` names the file for a single URL, and its extension sets the
   format. `--dry-run` prints the yt-dlp command and goes nowhere.
 
+### Transcripts
+
+`jzr transcript` prints what is said in a video, from its captions, without
+downloading the video:
+
+```bash
+jzr transcript https://youtu.be/VIDEO_ID        # the text, in paragraphs
+jzr transcript URL --timestamps                 # one line per caption: [1:05] text
+jzr transcript URL --lang de -o talk.txt        # German, into a file
+jzr transcript URL -o talk.srt                  # subtitles with their times
+```
+
+- The uploader's subtitles are used when there are any in the language of the
+  video, or in the one `--lang` names; otherwise the site's automatic
+  captions, with a note saying so. YouTube also offers machine translations,
+  which `--lang` can pick; the note tells you when it did. YouTube often refuses
+  to hand out translations (`HTTP Error 429`); the original captions still work.
+- A video without captions fails: jzr does not do speech recognition.
+  A language that is not there fails with a list of the ones that are.
+- Only the text goes to stdout, so it can be piped or redirected. `-o` writes
+  `.txt` or `.srt`, and `--to` picks the format without a file. An existing
+  file is replaced only with `--overwrite`.
+- It takes one video at a time, not a playlist. `--cookies-from-browser` works
+  as in `jzr download`. It needs yt-dlp (next section) but not ffmpeg.
+
 ### Getting yt-dlp
 
 ```bash
@@ -438,7 +463,8 @@ yt-dlp is looked for in this order: `JZR_YTDLP`, jzr's own copy, then `PATH`.
 A copy from `JZR_YTDLP` or `PATH` is never updated by jzr, and one older than
 2025.11.12 is refused. When none is found, `jzr download` offers to install
 it at a terminal and says `yt-dlp was not found. Run: jzr ytdlp install`
-elsewhere. ffmpeg is found as for the other video commands.
+elsewhere, and `jzr transcript` does the same. ffmpeg is found as for the
+other video commands.
 
 YouTube needs a JavaScript runtime for yt-dlp to read its pages: install
 [deno](https://deno.com) (node, bun and QuickJS work too). Without one,

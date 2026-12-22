@@ -249,6 +249,28 @@ def _update(tool: YtDlp, version: str, *, force: bool) -> tuple[YtDlp, str]:
         return tool, version
 
 
+def ready_ytdlp(*, update: bool) -> YtDlp:
+    """yt-dlp for this run, updated when due (with ``update``), or exit 1 with the reason."""
+    from jzr_tools.core import ytdlp
+
+    tool = _find_ytdlp()
+    try:
+        version = ytdlp.version(tool)
+    except ytdlp.YtDlpError as error:
+        click.echo(str(error), err=True)
+        raise click.exceptions.Exit(1) from error
+    if update:
+        tool, version = _update(tool, version, force=ytdlp.too_old(version))
+    if ytdlp.too_old(version):
+        click.echo(
+            f"yt-dlp {version} at {tool.path} is too old (jzr needs {ytdlp.MIN_VERSION} "
+            "or newer). Run: jzr ytdlp install",
+            err=True,
+        )
+        raise click.exceptions.Exit(1)
+    return tool
+
+
 # --- progress and results ---------------------------------------------------------------
 
 
@@ -527,21 +549,7 @@ def download_command(
     tools = ffmpeg.Tools(*require_tools("ffmpeg", "ffprobe"))
     ffmpeg_dir = Path(tools.ffmpeg.path).parent
 
-    tool = _find_ytdlp()
-    try:
-        version = ytdlp.version(tool)
-    except ytdlp.YtDlpError as error:
-        click.echo(str(error), err=True)
-        raise click.exceptions.Exit(1) from error
-    if not dry_run and not no_update:
-        tool, version = _update(tool, version, force=ytdlp.too_old(version))
-    if ytdlp.too_old(version):
-        click.echo(
-            f"yt-dlp {version} at {tool.path} is too old (jzr needs {ytdlp.MIN_VERSION} "
-            "or newer). Run: jzr ytdlp install",
-            err=True,
-        )
-        raise click.exceptions.Exit(1)
+    tool = ready_ytdlp(update=not dry_run and not no_update)
 
     if dry_run:
         import shlex

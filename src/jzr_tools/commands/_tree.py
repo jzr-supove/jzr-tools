@@ -39,7 +39,7 @@ AGENT_LEFT_OUT = frozenset(
 # The group of commands that are not in one.
 TOP_LEVEL = "tools"
 # Top-level commands that are listed as a group of their own.
-OWN_GROUP = frozenset({"download"})
+OWN_GROUP = frozenset({"download", "transcript"})
 
 
 @dataclass(frozen=True)
