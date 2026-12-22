@@ -20,7 +20,7 @@ Options:
   --overwrite                     Replace an existing output file.
   --cookies-from-browser BROWSER  Use this browser's cookies (chrome, firefox, edge...)
                                   for sign-in or age checks.
-  --no-update                     Do not update jzr's yt-dlp copy this run.
+  --no-update                     Do not update yt-dlp this run.
 ```
 
 Examples:

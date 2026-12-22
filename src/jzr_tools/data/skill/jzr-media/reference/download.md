@@ -13,8 +13,8 @@ Usage: jzr download [OPTIONS] URL...
   it from the download). Files are named "<title> [<id>].<ext>"; playlist items go into
   a folder named after the playlist. An existing file is skipped unless --overwrite.
 
-  yt-dlp comes from JZR_YTDLP, jzr's own copy (`jzr ytdlp install`, kept up to date once
-  a week) or PATH; ffmpeg is found as for the video commands.
+  yt-dlp comes from JZR_YTDLP, jzr's own copy (`jzr ytdlp install`) or PATH; the last
+  two are updated about once a week. ffmpeg is found as for the video commands.
 
 Options:
   --to FORMAT                     mp4 (default), mov, mkv, webm, mp3, m4a, opus, ogg,
@@ -34,7 +34,7 @@ Options:
   -o, --output FILE               Name the file (one URL).
   --outdir DIR                    Folder to download into.  [default: current folder]
   --overwrite                     Download again and replace an existing file.
-  --no-update                     Do not update jzr's yt-dlp copy this run.
+  --no-update                     Do not update yt-dlp this run.
   --dry-run                       Print the yt-dlp command and download nothing.
 ```
 

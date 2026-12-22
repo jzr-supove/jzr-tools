@@ -2,7 +2,9 @@
 
 Every start appends its argument list as one JSON line to the file named by
 ``FAKE_YTDLP_LOG``. ``--version`` prints ``FAKE_YTDLP_VERSION`` (default
-``2026.11.23``). A download reads the output template after ``-o`` and writes
+``2026.11.23``). ``-U`` "installs" the version in ``FAKE_YTDLP_NEWER``, which
+``--version`` prints from then on, or refuses with exit 100 when that is not
+set. A download reads the output template after ``-o`` and writes
 what ``FAKE_YTDLP_SCENARIO`` asks for:
 
 ``file`` (default)  one file named from the template, title ``Clip <id>``
@@ -139,11 +141,20 @@ def main() -> int:
         with open(log, "a", encoding="utf-8") as handle:
             handle.write(json.dumps(args) + "\n")
 
+    updated = Path(__file__).with_suffix(".updated")
     if "--version" in args:
+        if updated.exists():
+            print(updated.read_text(encoding="utf-8"))
+            return 0
         print(os.environ.get("FAKE_YTDLP_VERSION", DEFAULT_VERSION))
         return 0
     if "-U" in args or "--update" in args or "--update-to" in args:
-        print("fake yt-dlp does not update itself")
+        newer = os.environ.get("FAKE_YTDLP_NEWER")
+        if newer is None:
+            print("ERROR: You installed yt-dlp with pip; use that to update", file=sys.stderr)
+            return 100
+        updated.write_text(newer, encoding="utf-8")
+        print(f"Updated yt-dlp to stable@{newer}")
         return 0
 
     scenario = os.environ.get("FAKE_YTDLP_SCENARIO", "file")
