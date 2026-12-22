@@ -182,6 +182,18 @@ class LoadTests(CoreCase):
         self.assertEqual(config.values, {"tools.ffmpeg": "system"})
         self.assertEqual(config.problems, ())
 
+    def test_a_change_with_the_same_size_and_time_is_noticed(self) -> None:
+        # Two writes within one tick of the clock, which is coarse on Windows.
+        self.write_config('[tools]\nffmpeg = "jzr"\n')
+        before = self.config_file.stat()
+        self.assertEqual(dict(self.load().values), {"tools.ffmpeg": "jzr"})
+
+        self.write_config('[tools]\nyt-dlp = "jzr"\n')
+        os.utime(self.config_file, ns=(before.st_atime_ns, before.st_mtime_ns))
+        after = self.config_file.stat()
+        self.assertEqual((after.st_mtime_ns, after.st_size), (before.st_mtime_ns, before.st_size))
+        self.assertEqual(dict(self.load().values), {"tools.yt-dlp": "jzr"})
+
     def test_a_choice_that_does_not_fit_names_the_choices(self) -> None:
         cases = {
             ("tools", "ffmpeg"): "auto, system, jzr or a full path",
