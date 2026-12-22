@@ -854,6 +854,87 @@ class RunStderrTests(TempDirCase):
         self.assertEqual(outcome.returncode, 1)
 
 
+class TranscriptCommandTests(unittest.TestCase):
+    """The two runs of ``jzr transcript``: the information, then one caption track."""
+
+    TOOL = YtDlp(Path("yt-dlp"), "PATH", ("python", "yt-dlp"))
+    URL = "https://example.test/watch?v=--exec"
+
+    def info_command(self, **options: str) -> list[str]:
+        from jzr_tools.core.ytdlp import build_info_command
+
+        return build_info_command(self.TOOL, self.URL, **options)
+
+    def captions_command(self, key: str, *, automatic: bool, ext: str, **options: str) -> list[str]:
+        from jzr_tools.core.captions import Track
+        from jzr_tools.core.ytdlp import build_captions_command
+
+        track = Track(
+            key=key,
+            lang=key.removesuffix("-orig"),
+            ext=ext,
+            automatic=automatic,
+            translated=False,
+        )
+        return build_captions_command(
+            self.TOOL, track, Path("work") / "info.json", Path("work") / "folder", **options
+        )
+
+    def test_the_information_is_read_as_json_without_downloading(self) -> None:
+        command = self.info_command()
+        self.assertEqual(command[:2], ["python", "yt-dlp"])
+        for flag in (
+            "-J",
+            "--flat-playlist",
+            "--no-playlist",
+            "--skip-download",
+            "--write-subs",
+            "--write-auto-subs",
+        ):
+            self.assertIn(flag, command)
+        runtimes = [command[i + 1] for i, a in enumerate(command) if a == "--js-runtimes"]
+        self.assertEqual(runtimes, list(JS_RUNTIMES))
+        self.assertEqual(command[-2:], ["--", self.URL])
+        self.assertNotIn("--cookies-from-browser", command)
+
+    def test_the_captions_come_from_the_saved_information_and_no_url(self) -> None:
+        command = self.captions_command("en", automatic=False, ext="json3")
+        self.assertEqual(command[:2], ["python", "yt-dlp"])
+        loaded = command[command.index("--load-info-json") + 1]
+        self.assertEqual(Path(loaded), Path("work") / "info.json")
+        self.assertIn("--skip-download", command)
+        self.assertNotIn("--", command)
+        self.assertFalse([word for word in command if "://" in word])
+        target = Path(command[command.index("-o") + 1])
+        self.assertEqual(target.parent, Path("work") / "folder")
+        self.assertEqual(command[command.index("--sub-format") + 1], "json3")
+
+    def test_uploader_and_automatic_tracks_use_their_own_flag(self) -> None:
+        uploader = self.captions_command("de", automatic=False, ext="vtt")
+        self.assertIn("--write-subs", uploader)
+        self.assertNotIn("--write-auto-subs", uploader)
+        self.assertEqual(uploader[uploader.index("--sub-format") + 1], "vtt")
+        automatic = self.captions_command("de", automatic=True, ext="srt")
+        self.assertIn("--write-auto-subs", automatic)
+        self.assertNotIn("--write-subs", automatic)
+        self.assertEqual(automatic[automatic.index("--sub-format") + 1], "srt")
+
+    def test_the_key_is_given_as_an_escaped_regular_expression(self) -> None:
+        for key, pattern in (("en-orig", r"en\-orig"), ("pt-BR", r"pt\-BR"), ("en", "en")):
+            with self.subTest(key=key):
+                command = self.captions_command(key, automatic=True, ext="json3")
+                self.assertEqual(command[command.index("--sub-langs") + 1], pattern)
+
+    def test_cookies_go_to_both_commands(self) -> None:
+        for command in (
+            self.info_command(cookies_from_browser="firefox"),
+            self.captions_command(
+                "en", automatic=False, ext="json3", cookies_from_browser="firefox"
+            ),
+        ):
+            self.assertEqual(command[command.index("--cookies-from-browser") + 1], "firefox")
+
+
 class ModuleHygieneTests(unittest.TestCase):
     def test_importing_the_module_does_not_import_click_or_the_network_stack(self) -> None:
         import subprocess

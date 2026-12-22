@@ -30,7 +30,7 @@ TEMPLATE = SKILLS_DIR / "template.md"
 SKILL_NAMES = ("jzr-media", "jzr-pdf", "jzr-data", "jzr-system")
 # The reference files (groups) of each skill, as the spec lists them.
 GROUPS = {
-    "jzr-media": ["image", "video", "audio", "ffmpeg", "download", "ytdlp"],
+    "jzr-media": ["image", "video", "audio", "ffmpeg", "download", "transcript", "ytdlp"],
     "jzr-pdf": ["pdf", "doc"],
     # The groups that still list a command: file, text and random are left out whole.
     "jzr-data": ["data", "tools", "env"],
@@ -148,7 +148,7 @@ def _listed() -> list[tuple[tuple[str, ...], click.Command, click.Context]]:
 
 
 # Top-level commands with a reference file of their own instead of the shared one.
-OWN_STEM = frozenset({"download"})
+OWN_STEM = frozenset({"download", "transcript"})
 
 
 def _stem(names: tuple[str, ...]) -> str:
@@ -306,6 +306,7 @@ class EntriesTests(SkillTextCase):
         self.assertEqual(stems["image compress"], "image")
         self.assertEqual(stems["bind add"], "bind")
         self.assertEqual(stems["download"], "download")
+        self.assertEqual(stems["transcript"], "transcript")
 
 
 class HelpTextTests(SkillTextCase):

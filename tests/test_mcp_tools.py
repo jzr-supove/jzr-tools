@@ -72,6 +72,7 @@ EXPECTED_EXPOSED = {
     "ffmpeg_status": _row("ffmpeg status", "read"),
     "ytdlp_status": _row("ytdlp status", "read"),
     "download": _row("download", "write", ("overwrite", "cookies_from_browser")),
+    "transcript": _row("transcript", "write", ("overwrite", "cookies_from_browser")),
     "env_compare": _row("env compare", "read"),
     "env_example": _row("env example", "read", ("output", "overwrite", "copy")),
     "jwt": _row("jwt", "read"),
@@ -357,8 +358,8 @@ class TreeModuleTests(unittest.TestCase):
             with self.subTest(path=entry.path):
                 self.assertIs(entry.command, commands[entry.path])
                 self.assertEqual(entry.path, " ".join(entry.names))
-                # `download` is top-level but has a reference file of its own.
-                own = len(entry.names) > 1 or entry.names[0] == "download"
+                # `download` and `transcript` are top-level but have a reference file each.
+                own = len(entry.names) > 1 or entry.names[0] in ("download", "transcript")
                 self.assertEqual(entry.group, entry.names[0] if own else "tools")
 
     def test_constants_keep_their_values(self) -> None:
@@ -497,11 +498,17 @@ class AllowListTests(unittest.TestCase):
                 self.assertIsInstance(entry.leave_out, frozenset)
                 self.assertEqual(tuple(entry.fixed), fixed)
 
-    def test_there_are_38_tools_and_none_of_the_14_agents_do_with_standard_tools(self) -> None:
+    def test_the_transcript_tool_comes_right_after_download(self) -> None:
+        names = list(tools_mod().EXPOSED)
+
+        self.assertIn("transcript", names)
+        self.assertEqual(names.index("transcript"), names.index("download") + 1)
+
+    def test_there_are_39_tools_and_none_of_the_14_agents_do_with_standard_tools(self) -> None:
         names = [spec.name for spec in tools_mod().tools()]
 
-        self.assertEqual(len(EXPECTED_EXPOSED), 38)
-        self.assertEqual(len(names), 38)
+        self.assertEqual(len(EXPECTED_EXPOSED), 39)
+        self.assertEqual(len(names), 39)
         self.assertEqual(set(names), set(EXPECTED_EXPOSED))
         self.assertEqual(set(names) & set(REMOVED_TOOLS), set())
         self.assertEqual(set(tools_mod().EXPOSED) & set(REMOVED_TOOLS), set())

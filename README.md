@@ -95,6 +95,7 @@ jzr video compress clip.mov --for discord         # under Discord's 20 MB limit
 jzr video gif clip.mp4 --start 1:05 --duration 4  # four seconds as a looping GIF
 jzr audio tags song.mp3 -s artist=Band -s year=2020
 jzr download URL --to mp3                         # a video's sound as MP3 (yt-dlp)
+jzr transcript URL                                # what is said in a video, as text
 jzr pdf merge a.pdf b.pdf c.pdf                   # a_merged.pdf, in the order given
 jzr data convert config.yaml --to json
 jzr file rename -d photos --template "{date}-{n:03}"   # a preview; add -y to rename
@@ -147,6 +148,7 @@ jzr bind add tunnel ngrok http 5173               # then run it as: jzr tunnel
 | `jzr ffmpeg status` | Show which ffmpeg and ffprobe jzr uses and where they come from |
 | `jzr ffmpeg remove` | Delete the ffmpeg that `jzr ffmpeg install` downloaded |
 | `jzr download` | Download video or audio from YouTube and other sites (yt-dlp), as plays-everywhere MP4, MP3, GIF and more |
+| `jzr transcript` | Print the words of a video from its captions, as text, with times or as SRT, without downloading it |
 | `jzr ytdlp install` | Download yt-dlp into jzr's own folder, or update it |
 | `jzr ytdlp status` | Show which yt-dlp, ffmpeg and JavaScript runtime `jzr download` uses |
 | `jzr ytdlp remove` | Delete the yt-dlp that `jzr ytdlp install` downloaded |
@@ -228,7 +230,7 @@ numbers and their limits are in
 |---|---|
 | [Install](https://github.com/jzr-supove/jzr-tools/blob/main/docs/install.md) | Installers, uv, pipx, upgrading, colours and plain output, installing from source |
 | [Images](https://github.com/jzr-supove/jzr-tools/blob/main/docs/images.md) | `convert`, `resize`, `compress`, `strip`, `info` |
-| [Video and audio](https://github.com/jzr-supove/jzr-tools/blob/main/docs/video-audio.md) | Getting ffmpeg, `convert`, `compress`, `trim`, `gif`, audio tags, downloads |
+| [Video and audio](https://github.com/jzr-supove/jzr-tools/blob/main/docs/video-audio.md) | Getting ffmpeg, `convert`, `compress`, `trim`, `gif`, audio tags, downloads, transcripts |
 | [PDF](https://github.com/jzr-supove/jzr-tools/blob/main/docs/pdf.md) | `merge`, `split`, `organize`, `compress`, `images`, `from-images`, `text`, and `jzr doc convert` for Word and PowerPoint files |
 | [Text and data](https://github.com/jzr-supove/jzr-tools/blob/main/docs/text-and-data.md) | Slugs, Base64, URLs, diffs, timestamps, JSON, data conversion, JWTs, `.env` files, generators, hashes |
 | [Renaming files](https://github.com/jzr-supove/jzr-tools/blob/main/docs/files.md) | `jzr file rename` |

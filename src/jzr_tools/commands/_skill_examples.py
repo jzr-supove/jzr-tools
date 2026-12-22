@@ -144,6 +144,11 @@ EXAMPLES: dict[str, tuple[tuple[str, str], ...]] = {
         ),
         ("jzr download URL --to gif --start 1:05 --end 1:10", "makes a GIF of five seconds"),
     ),
+    "transcript": (
+        ("jzr transcript https://youtu.be/VIDEO_ID", "prints what is said, in paragraphs"),
+        ("jzr transcript URL --timestamps", "one line per caption: [1:05] text"),
+        ("jzr transcript URL --lang de -o talk.srt", "German subtitles into an SRT file"),
+    ),
     "ytdlp install": (("jzr ytdlp install", "asks, then downloads yt-dlp"),),
     "ytdlp remove": (("jzr ytdlp remove", "deletes the downloaded copy"),),
     "ytdlp status": (

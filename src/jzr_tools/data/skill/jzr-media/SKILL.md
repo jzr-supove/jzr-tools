@@ -37,6 +37,8 @@ Each line is a command with its own arguments and options, then what it does. Ru
 - `jzr ffmpeg status` - Show which ffmpeg and ffprobe jzr uses and where they come from.
 ### download
 - `jzr download URL... --to FORMAT --best --max-height N --start TIME --end TIME --playlist --subs LANGS --no-metadata --cookies-from-browser BROWSER --width N --fps N --no-update` - Download video or audio from YouTube and other sites (yt-dlp).
+### transcript
+- `jzr transcript URL --lang LANG --timestamps --to [txt|srt] --cookies-from-browser BROWSER --no-update` - Print the words of a video from its captions (yt-dlp).
 ### ytdlp
 - `jzr ytdlp install --yes` - Download yt-dlp into jzr's own folder, or update it.
 - `jzr ytdlp remove` - Delete the yt-dlp that `jzr ytdlp install` downloaded.
@@ -54,6 +56,7 @@ Each line is a command with its own arguments and options, then what it does. Ru
 - Use `--json` where a command has it, to read results by program.
 - Exit codes: 0 all went well, 1 something failed, 2 wrong usage. One bad file does not stop the others.
 - `jzr download` needs yt-dlp and ffmpeg; `jzr ytdlp status` says what it would use. `jzr ytdlp install` downloads yt-dlp and `jzr ytdlp remove` deletes it: suggest those to the user instead of running them. A download of a single video inside a playlist URL gets only that video unless `--playlist`.
+- `jzr transcript` needs yt-dlp but not ffmpeg, and downloads no video. It fails when the video has no captions. The text is printed; for a long video write it with `-o FILE` and read the parts you need.
 - Video commands and most audio commands need ffmpeg; `jzr ffmpeg status` says whether there is one. `jzr ffmpeg install` downloads it and `jzr ffmpeg remove` deletes it: suggest those to the user instead of running them.
 - jzr does not crop, rotate, join, watermark or draw on images or video. Use another tool for those.
 - Do not guess options: an unknown one exits 2.

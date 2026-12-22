@@ -32,6 +32,7 @@ Each line is a command with its own arguments and options, then what it does. Ru
 [data] - `jzr env compare` exits 1 when it finds a difference, 2 when a file cannot be read.
 [data] - Never put a secret on the command line: `jzr jwt` takes it with `--secret-env` or `--secret-file`.
 [media] - `jzr download` needs yt-dlp and ffmpeg; `jzr ytdlp status` says what it would use. `jzr ytdlp install` downloads yt-dlp and `jzr ytdlp remove` deletes it: suggest those to the user instead of running them. A download of a single video inside a playlist URL gets only that video unless `--playlist`.
+[media] - `jzr transcript` needs yt-dlp but not ffmpeg, and downloads no video. It fails when the video has no captions. The text is printed; for a long video write it with `-o FILE` and read the parts you need.
 [media] - Video commands and most audio commands need ffmpeg; `jzr ffmpeg status` says whether there is one. `jzr ffmpeg install` downloads it and `jzr ffmpeg remove` deletes it: suggest those to the user instead of running them.
 [system] - `jzr port kill` ends processes without asking. Run `jzr port show PORT` first and tell the user what will end.
 [system] - `jzr host clean` and `jzr host procs --kill` ask on a terminal and then delete or end what the user picks: suggest them instead of running them. `jzr host clean --dry-run` and `jzr host procs` without `--kill` only show.

@@ -42,6 +42,7 @@ LAZY_NAMES = {
     "pdf",
     "doc",
     "download",
+    "transcript",
     "ytdlp",
     "update",
 }
@@ -435,6 +436,19 @@ class RegistryTests(unittest.TestCase):
             ("jzr_tools.commands.doc:app", "Convert Word, PowerPoint and OpenDocument files."),
         )
 
+    def test_transcript_is_registered_right_after_download_with_its_help(self) -> None:
+        lazy = self._lazy()
+        self.assertIn("transcript", lazy)
+        names = list(lazy)
+        self.assertEqual(names.index("transcript"), names.index("download") + 1)
+        self.assertEqual(
+            lazy["transcript"],
+            (
+                "jzr_tools.commands.transcript:transcript_command",
+                "Print the words of a video from its captions (yt-dlp).",
+            ),
+        )
+
     def test_lazy_commands_point_at_the_new_modules(self) -> None:
         paths = {name: value[0] for name, value in self._lazy().items() if name != "ffmpeg"}
         self.assertEqual(
@@ -462,6 +476,7 @@ class RegistryTests(unittest.TestCase):
                 "pdf": "jzr_tools.commands.pdf:app",
                 "doc": "jzr_tools.commands.doc:app",
                 "download": "jzr_tools.commands.download:download_command",
+                "transcript": "jzr_tools.commands.transcript:transcript_command",
                 "ytdlp": "jzr_tools.commands.ytdlp:app",
                 "update": "jzr_tools.commands.selfupdate:update_command",
             },
@@ -758,6 +773,37 @@ class DownloadStartupTests(_ObservedTestCase):
         for option in ("--to", "--outdir", "--dry-run", "--overwrite", "--no-update"):
             self.assertIn(option, obs.stdout)
         self.assert_not_loaded(obs, self.NETWORK_AND_DOWNLOAD_MODULES + HEAVY_MODULES)
+
+    def test_root_help_lists_transcript_with_its_help(self) -> None:
+        obs = self.run_cli("--help")
+        self.assert_ok(obs)
+        self.assertRegex(
+            obs.stdout,
+            r"(?m)^  transcript\s+Print the words of a video from its captions \(yt-dlp\)\.",
+        )
+
+    def test_transcript_help_loads_neither_the_network_stack_nor_the_caption_code(self) -> None:
+        obs = self.run_cli("transcript", "--help")
+        self.assert_ok(obs)
+        self.assertIn("Usage:", obs.stdout)
+        for option in ("--lang", "--timestamps", "--to", "--overwrite", "--no-update"):
+            self.assertIn(option, obs.stdout)
+        self.assert_not_loaded(
+            obs,
+            self.NETWORK_AND_DOWNLOAD_MODULES + HEAVY_MODULES + ["jzr_tools.core.captions"],
+        )
+
+    def test_other_calls_never_load_the_transcript_code(self) -> None:
+        for args in (["--help"], ["download", "--help"]):
+            with self.subTest(args=args):
+                obs = self.run_cli(*args)
+                self.assert_ok(obs)
+                # The help lists the command, so its absence below is not an unknown name.
+                if args == ["--help"]:
+                    self.assertIn("transcript", obs.stdout)
+                self.assert_not_loaded(
+                    obs, ["jzr_tools.commands.transcript", "jzr_tools.core.captions"]
+                )
 
     def test_ytdlp_group_help_lists_install_status_and_remove_without_the_network_stack(
         self,

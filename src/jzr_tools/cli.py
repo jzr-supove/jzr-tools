@@ -32,6 +32,10 @@ _COMMANDS: dict[str, tuple[str, str]] = {
         "jzr_tools.commands.download:download_command",
         "Download video or audio from YouTube and other sites (yt-dlp).",
     ),
+    "transcript": (
+        "jzr_tools.commands.transcript:transcript_command",
+        "Print the words of a video from its captions (yt-dlp).",
+    ),
     "ytdlp": ("jzr_tools.commands.ytdlp:app", "Install and check the yt-dlp jzr uses."),
     "file": ("jzr_tools.commands.file:app", "Rename and organise files."),
     "text": ("jzr_tools.commands.text:app", "Text utilities."),
