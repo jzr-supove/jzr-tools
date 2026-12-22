@@ -1,7 +1,7 @@
 name: Release
 
-# Push a tag such as v0.1.0 to publish that version to PyPI. The tag must
-# match the version in pyproject.toml.
+# Push a tag such as v0.1.0 to publish that version to PyPI and then create its
+# GitHub release. The tag must match the version in pyproject.toml.
 
 on:
   push:
@@ -52,3 +52,32 @@ jobs:
           name: dist
           path: dist/
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+
+  # Last, so a release never announces a version that cannot be installed yet. If this job
+  # fails, use "Re-run failed jobs": PyPI refuses the same files twice.
+  github-release:
+    name: create the GitHub release
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The notes come from the commits since the tag before this one.
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Create the release, unless a rerun finds it there
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          sh .github/release-notes.sh "$TAG" > notes.md
+          cat notes.md
+          case "${TAG#v}" in
+            *[!0-9.]*) kind=--prerelease ;; # such as v1.0.0rc1
+            *) kind=--latest ;;
+          esac
+          gh release view "$TAG" > /dev/null 2>&1 ||
+            gh release create "$TAG" "$kind" --verify-tag --title "$TAG" --notes-file notes.md
