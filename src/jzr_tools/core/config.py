@@ -166,13 +166,16 @@ def _flat(document: Mapping[str, object]) -> dict[str, object]:
 
 
 @lru_cache(maxsize=4)
-def _parse(path: Path, _stamp: tuple[int, int, int]) -> Config:
+def _parse(path: Path, data: bytes) -> Config:
+    """Settings from the contents of the file.
+
+    Remembered by the contents, not by time and size: two writes within one
+    tick of the clock can leave both of those as they were.
+    """
     import tomllib
 
     try:
-        document = tomllib.loads(path.read_bytes().decode("utf-8-sig"))
-    except OSError as error:
-        return Config(path, {}, (f"{path}: cannot be read ({error.strerror or error})",))
+        document = tomllib.loads(data.decode("utf-8-sig"))
     except ValueError as error:  # not TOML, or not UTF-8
         return Config(path, {}, (f"{path}: not valid TOML ({error})",))
 
@@ -194,12 +197,12 @@ def load(environ: Mapping[str, str] | None = None) -> Config:
     """Read the settings. Never raises: what is wrong with the file is in ``problems``."""
     path = config_path(environ)
     try:
-        status = path.stat()
+        data = path.read_bytes()
     except FileNotFoundError:
         return Config(path, {})
     except OSError as error:
         return Config(path, {}, (f"{path}: cannot be read ({error.strerror or error})",))
-    return _parse(path, (status.st_mtime_ns, status.st_size, status.st_ino))
+    return _parse(path, data)
 
 
 def get(key: str, environ: Mapping[str, str] | None = None) -> str | bool:
