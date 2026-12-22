@@ -20,9 +20,10 @@ def app() -> None:
     """Install and check the yt-dlp jzr uses.
 
     `jzr ytdlp install` downloads the official yt-dlp release into jzr's own
-    folder: no admin rights, and PATH is left alone. `jzr download` keeps
-    that copy up to date, checking about once a week. JZR_YTDLP wins over
-    it when set; without either, yt-dlp is taken from PATH.
+    folder: no admin rights, and PATH is left alone. JZR_YTDLP wins over
+    it when set; without either, yt-dlp is taken from PATH. `jzr download`
+    and `jzr transcript` keep jzr's copy and the one on PATH up to date,
+    checking about once a week.
     """
 
 

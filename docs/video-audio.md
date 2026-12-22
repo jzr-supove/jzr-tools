@@ -454,14 +454,16 @@ jzr ytdlp remove         # delete jzr's copy
 [its releases](https://github.com/yt-dlp/yt-dlp/releases) into jzr's folder,
 next to ffmpeg (`...\jzr\yt-dlp`). The file is checked against the release's
 `SHA2-256SUMS` and run once before it replaces an older copy. Sites change
-often and old yt-dlp versions stop working, so `jzr download` asks for a newer
-release when jzr's copy was last checked more than a week ago and installs it
-before downloading; a failed check is a note and the old copy is used.
-`--no-update` skips that for one run.
+often and old yt-dlp versions stop working, so `jzr download` and
+`jzr transcript` ask for a newer release when jzr's copy was last checked more
+than a week ago and install it first; a failed check is a note and the old copy
+is used. `--no-update` skips that for one run.
 
 yt-dlp is looked for in this order: `JZR_YTDLP`, jzr's own copy, then `PATH`.
-A copy from `JZR_YTDLP` or `PATH` is never updated by jzr, and one older than
-2025.11.12 is refused. When none is found, `jzr download` offers to install
+The one on `PATH` is updated too: at most once a week jzr has it update itself
+(`yt-dlp -U`). One that cannot, such as a yt-dlp installed by pip or a package
+manager, is used as it is. A file named by `JZR_YTDLP` is never updated. A
+yt-dlp older than 2025.11.12 that cannot be updated is refused. When none is found, `jzr download` offers to install
 it at a terminal and says `yt-dlp was not found. Run: jzr ytdlp install`
 elsewhere, and `jzr transcript` does the same. ffmpeg is found as for the
 other video commands.

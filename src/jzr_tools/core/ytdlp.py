@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
+import datetime
 import os
 from pathlib import Path
 import re
@@ -22,6 +23,7 @@ import time
 from typing import TYPE_CHECKING, Any
 
 from jzr_tools.core import ytdlp_install
+from jzr_tools.core.paths import data_dir
 
 if TYPE_CHECKING:
     from jzr_tools.core.captions import Track
@@ -50,6 +52,8 @@ __all__ = [
     "parse_line",
     "read_info",
     "run",
+    "self_update",
+    "self_update_due",
     "too_old",
     "version",
 ]
@@ -187,6 +191,63 @@ def too_old(text: str) -> bool:
 def found_js_runtimes(which: Callable[[str], str | None] = shutil.which) -> tuple[str, ...]:
     """The JavaScript runtimes on PATH, in yt-dlp's order of preference."""
     return tuple(name for name in JS_RUNTIMES if which(name))
+
+
+# --- updating the one on PATH -------------------------------------------------------------
+
+_UPDATE_STAMP = "yt-dlp-update.json"
+_UPDATE_TIMEOUT = 120
+
+
+def self_update_due(
+    tool: YtDlp,
+    now: datetime.datetime,
+    *,
+    force: bool = False,
+    environ: Mapping[str, str] | None = None,
+) -> bool:
+    """Whether to try to update ``tool`` now; the try is recorded before it is made.
+
+    Once a week, also after a try that failed: a yt-dlp installed by pip or a
+    package manager refuses each time. Where nothing can be recorded the answer
+    is no, or every run would try. ``force`` tries regardless.
+    """
+    import json
+
+    stamp = data_dir(environ) / _UPDATE_STAMP
+    try:
+        record = json.loads(stamp.read_text(encoding="utf-8"))
+        checked = datetime.datetime.fromisoformat(record["checked"])
+        recent = record["path"] == str(tool.path) and now - checked <= ytdlp_install.CHECK_EVERY
+    except (OSError, ValueError, KeyError, TypeError):
+        recent = False
+    if recent and not force:
+        return False
+    try:
+        stamp.parent.mkdir(parents=True, exist_ok=True)
+        stamp.write_text(
+            json.dumps({"path": str(tool.path), "checked": now.isoformat()}), encoding="utf-8"
+        )
+    except OSError:
+        return force
+    return True
+
+
+def self_update(tool: YtDlp) -> None:
+    """Have ``tool`` update itself with ``-U``; when it cannot, it stays as it is.
+
+    yt-dlp checks the download and puts the new file in place by renaming it.
+    """
+    try:
+        subprocess.run(
+            [*tool.command, "-U"],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            timeout=_UPDATE_TIMEOUT,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        pass
 
 
 # --- the command line ----------------------------------------------------------------------

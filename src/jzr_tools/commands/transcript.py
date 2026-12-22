@@ -95,7 +95,7 @@ def _write(path: Path, text: str) -> None:
     metavar="BROWSER",
     help="Use this browser's cookies (chrome, firefox, edge...) for sign-in or age checks.",
 )
-@click.option("--no-update", is_flag=True, help="Do not update jzr's yt-dlp copy this run.")
+@click.option("--no-update", is_flag=True, help="Do not update yt-dlp this run.")
 def transcript_command(
     url: str,
     lang: str | None,

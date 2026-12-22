@@ -209,14 +209,43 @@ def _find_ytdlp() -> YtDlp:
     raise click.exceptions.Exit(1) from missing
 
 
+def _update_on_path(tool: YtDlp, version: str, *, force: bool) -> str:
+    """Let a yt-dlp from PATH update itself when due; say so only when it did."""
+    import datetime
+
+    from jzr_tools.core import ytdlp
+
+    now = datetime.datetime.now(datetime.timezone.utc)
+    if not ytdlp.self_update_due(tool, now, force=force):
+        return version
+    progress = ProgressRow("yt-dlp")
+    try:
+        if progress.enabled:
+            progress.show("looking for an update")
+        ytdlp.self_update(tool)
+        fresh = ytdlp.version(tool)
+    except ytdlp.YtDlpError:
+        return version
+    finally:
+        progress.clear()
+    if fresh != version:
+        click.echo(f"Updated yt-dlp {version} to {fresh}", err=True)
+    return fresh
+
+
 def _update(tool: YtDlp, version: str, *, force: bool) -> tuple[YtDlp, str]:
-    """Update jzr's own copy when a week has passed (or ``force``); keep it on failure."""
+    """Update yt-dlp when a week has passed (or ``force``); keep it on failure.
+
+    One named by ``JZR_YTDLP`` was picked on purpose and is left alone.
+    """
     import datetime
     import platform
 
     from jzr_tools.commands.ffmpeg import _ProgressLine
     from jzr_tools.core import ytdlp, ytdlp_install
 
+    if tool.origin == "PATH":
+        return tool, _update_on_path(tool, version, force=force)
     copy = ytdlp_install.installed()
     if tool.origin != "jzr" or copy is None:
         return tool, version
@@ -478,7 +507,7 @@ def _gif_one(
     help="Folder to download into.  [default: current folder]",
 )
 @click.option("--overwrite", is_flag=True, help="Download again and replace an existing file.")
-@click.option("--no-update", is_flag=True, help="Do not update jzr's yt-dlp copy this run.")
+@click.option("--no-update", is_flag=True, help="Do not update yt-dlp this run.")
 @click.option("--dry-run", is_flag=True, help="Print the yt-dlp command and download nothing.")
 def download_command(
     urls: tuple[str, ...],
@@ -508,9 +537,9 @@ def download_command(
     named "<title> [<id>].<ext>"; playlist items go into a folder named
     after the playlist. An existing file is skipped unless --overwrite.
 
-    yt-dlp comes from JZR_YTDLP, jzr's own copy (`jzr ytdlp install`, kept
-    up to date once a week) or PATH; ffmpeg is found as for the video
-    commands.
+    yt-dlp comes from JZR_YTDLP, jzr's own copy (`jzr ytdlp install`) or
+    PATH; the last two are updated about once a week. ffmpeg is found as
+    for the video commands.
     """
     from jzr_tools.commands._batch import require_tools, summarize
     from jzr_tools.core import ffmpeg, ytdlp

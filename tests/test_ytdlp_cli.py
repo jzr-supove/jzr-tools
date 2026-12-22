@@ -14,6 +14,7 @@ import json
 from pathlib import Path
 import platform
 import shutil
+import sys
 import unittest
 from unittest import mock
 
@@ -357,6 +358,126 @@ class MissingToolOfferTests(YtDlpCliCase):
         install.assert_not_called()
         resolve.assert_not_called()
         self.assertEqual(self.calls(), [])
+
+
+class PathCopyUpdateTests(FakeYtDlpCase):
+    """A yt-dlp from PATH is updated with its own `-U`, at most once a week, without a word."""
+
+    OLD, NEW = "2026.08.19", "2026.12.20"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.origin = "PATH"
+
+    def run_jzr(self, *extra: str, newer: str | None = NEW, version: str = OLD):  # noqa: ANN201
+        from jzr_tools.core import ytdlp
+
+        tool = ytdlp.YtDlp(self.ytdlp, self.origin, (sys.executable, str(self.ytdlp)))
+        with mock.patch.object(ytdlp, "locate", return_value=tool):
+            return self.invoke(
+                ["download", URL, "--outdir", str(self.out), "--overwrite", *extra],
+                FAKE_YTDLP_NEWER=newer,
+                FAKE_YTDLP_VERSION=version,
+                PATH=path_without(first=(self.deno(),)),
+            )
+
+    def deno(self) -> Path:
+        folder = self.root / "js"
+        if not folder.exists():
+            folder.mkdir()
+            write_fake_program(folder, "deno")
+        return folder
+
+    def updates(self) -> int:
+        return sum(call == ["-U"] for call in self.calls())
+
+    def later(self, **delta: int) -> None:
+        """Move the last try back in time."""
+        stamp = self.data / "yt-dlp-update.json"
+        record = json.loads(stamp.read_text(encoding="utf-8"))
+        moment = datetime.datetime.fromisoformat(record["checked"])
+        record["checked"] = (moment - datetime.timedelta(**delta)).isoformat()
+        stamp.write_text(json.dumps(record), encoding="utf-8")
+
+    def test_it_is_updated_before_the_download(self) -> None:
+        result = self.run_jzr()
+        self.assertEqual(result.exit_code, 0, describe(result))
+        calls = [call for call in self.calls() if call != ["--version"]]
+        self.assertEqual(calls[0], ["-U"])
+        self.assertIn(URL, calls[1])
+        self.assertEqual(err(result), f"Updated yt-dlp {self.OLD} to {self.NEW}\n")
+
+    def test_a_refused_update_says_nothing_and_the_download_goes_on(self) -> None:
+        result = self.run_jzr(newer=None)
+        self.assertEqual(result.exit_code, 0, describe(result))
+        self.assertEqual(self.updates(), 1)
+        self.assertEqual(err(result), "")
+        self.assertEqual(len(self.downloads()), 1)
+
+    def test_nothing_is_said_when_it_is_the_newest(self) -> None:
+        result = self.run_jzr(newer=self.OLD)
+        self.assertEqual(self.updates(), 1)
+        self.assertEqual(err(result), "")
+
+    def test_the_next_try_is_a_week_later_also_after_a_refusal(self) -> None:
+        for newer in (None, self.OLD):
+            with self.subTest(newer=newer):
+                self.log.unlink(missing_ok=True)
+                (self.data / "yt-dlp-update.json").unlink(missing_ok=True)
+                self.run_jzr(newer=newer)
+                self.run_jzr(newer=newer)
+                self.later(days=6)
+                self.run_jzr(newer=newer)
+                self.assertEqual(self.updates(), 1)
+                self.later(days=2)
+                self.run_jzr(newer=newer)
+                self.assertEqual(self.updates(), 2)
+
+    def test_a_broken_stamp_counts_as_none(self) -> None:
+        (self.data / "yt-dlp-update.json").write_text("[oops", encoding="utf-8")
+        result = self.run_jzr()
+        self.assertEqual(result.exit_code, 0, describe(result))
+        self.assertEqual(self.updates(), 1)
+
+    def test_without_a_place_for_the_stamp_it_is_left_alone(self) -> None:
+        (self.data / "yt-dlp-update.json").mkdir()
+        result = self.run_jzr()
+        self.assertEqual(result.exit_code, 0, describe(result))
+        self.assertEqual(self.updates(), 0)
+        self.assertEqual(err(result), "")
+
+    def test_one_that_is_too_old_is_updated_whatever_the_stamp_says(self) -> None:
+        self.run_jzr(newer=None)
+        result = self.run_jzr(version="2025.01.01")
+        self.assertEqual(result.exit_code, 0, describe(result))
+        self.assertEqual(self.updates(), 2)
+
+    def test_one_that_is_too_old_and_cannot_update_is_refused(self) -> None:
+        result = self.run_jzr(newer=None, version="2025.01.01")
+        self.assertEqual(result.exit_code, 1, describe(result))
+        self.assertIn("is too old", err(result))
+        self.assertEqual(self.downloads(), [])
+
+    def test_no_update_and_dry_run_leave_it_alone(self) -> None:
+        for option in ("--no-update", "--dry-run"):
+            with self.subTest(option=option):
+                result = self.run_jzr(option)
+                self.assertEqual(result.exit_code, 0, describe(result))
+                self.assertEqual(self.updates(), 0)
+
+    def test_a_file_named_by_jzr_ytdlp_is_left_alone(self) -> None:
+        self.origin = "JZR_YTDLP"
+        result = self.run_jzr()
+        self.assertEqual(result.exit_code, 0, describe(result))
+        self.assertEqual(self.updates(), 0)
+
+    def test_transcript_does_the_same(self) -> None:
+        from jzr_tools.core import ytdlp
+
+        tool = ytdlp.YtDlp(self.ytdlp, "PATH", (sys.executable, str(self.ytdlp)))
+        with mock.patch.object(ytdlp, "locate", return_value=tool):
+            self.invoke(["transcript", URL], FAKE_YTDLP_SCENARIO="unavailable")
+        self.assertEqual(self.updates(), 1)
 
 
 if __name__ == "__main__":
