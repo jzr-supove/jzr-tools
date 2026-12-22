@@ -109,6 +109,8 @@ what your command does and does not load.
 - Write tests for the behaviour you add or change, in `tests/test_<area>.py`.
   Test `core/` functions directly, and the command through
   `click.testing.CliRunner`.
+- A test that runs a command imports `no_user_settings` (or sets its own
+  `JZR_CONFIG_DIR`), so your own `config.toml` cannot change its result.
 - Tests that need an external program skip themselves when it is missing,
   for example `@unittest.skipUnless(HAVE_FFMPEG, "ffmpeg and ffprobe are not
   on PATH")` with `HAVE_FFMPEG` from `tests/media_fixtures.py`. Tests that

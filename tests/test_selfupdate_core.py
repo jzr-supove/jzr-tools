@@ -350,7 +350,10 @@ class ShouldCheckTests(unittest.TestCase):
         tty: bool = True,
         argv: list[str] | None = None,
     ) -> bool:
-        return should_check(environ or {}, tty, ["image", "info"] if argv is None else argv)
+        # A folder that is never made: the developer's own settings are not read.
+        with tempfile.TemporaryDirectory() as folder:
+            environ = {"JZR_CONFIG_DIR": folder, **(environ or {})}
+            return should_check(environ, tty, ["image", "info"] if argv is None else argv)
 
     def test_an_ordinary_call_in_a_terminal_may_check(self) -> None:
         self.assertTrue(self.check())

@@ -41,6 +41,7 @@ import test_host_procs_cli as cli_tests
 import test_procs_core as core_tests
 from host_fixtures import strip_ansi
 from test_host_layout import Parsed
+import no_user_settings  # noqa: F401
 
 WINDOWS = sys.platform == "win32"
 MIB = 1024**2

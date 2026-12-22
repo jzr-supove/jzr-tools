@@ -91,6 +91,7 @@ class CliTestCase(unittest.TestCase):
             if k not in ("JZR_FFMPEG", "JZR_FFPROBE", "JZR_DATA_DIR")
         }
         environ["JZR_DATA_DIR"] = str(self.data)
+        environ["JZR_CONFIG_DIR"] = str(self.root / "config")
         for key, value in extra.items():
             if value is None:
                 environ.pop(key, None)

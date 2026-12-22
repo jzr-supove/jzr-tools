@@ -16,6 +16,7 @@ from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 import re
+from typing import TYPE_CHECKING
 
 import click
 
@@ -23,6 +24,7 @@ from jzr_tools.commands._batch import (
     batch_options,
     check_output,
     compile_pattern,
+    offer_encoder,
     report,
     require_tools,
     summarize,
@@ -36,6 +38,10 @@ from jzr_tools.commands._media import (
 from jzr_tools.commands._trim import trim_command
 from jzr_tools.core.media import AUDIO_EXTENSIONS, AUDIO_FORMATS
 from jzr_tools.terminal import echo_cards, echo_done, echo_fail, echo_note, echo_status
+
+if TYPE_CHECKING:
+    from jzr_tools.core import ffmpeg
+    from jzr_tools.core.batch import ConversionResult
 
 _PAIR_PATTERN = re.compile(r"^([a-z0-9]+)2([a-z0-9]+)$")
 
@@ -170,19 +176,25 @@ def _convert(
 
     counts: Counter[str] = Counter()
     for source, target in zip(selected, targets):
-        progress = ProgressLine(source.name)
-        try:
-            result = transcode.convert_file(
-                source,
-                target,
-                tools=tools,
-                plan=plan,
-                overwrite=overwrite,
-                dry_run=dry_run,
-                on_progress=progress if progress.enabled else None,
-            )
-        finally:
-            progress.clear()
+
+        def run(
+            tools: ffmpeg.Tools, source: Path = source, target: Path = target
+        ) -> ConversionResult:
+            progress = ProgressLine(source.name)
+            try:
+                return transcode.convert_file(
+                    source,
+                    target,
+                    tools=tools,
+                    plan=plan,
+                    overwrite=overwrite,
+                    dry_run=dry_run,
+                    on_progress=progress if progress.enabled else None,
+                )
+            finally:
+                progress.clear()
+
+        result, tools = offer_encoder(tools, run)
         counts[result.status] += 1
         report(result)
 

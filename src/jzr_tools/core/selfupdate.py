@@ -200,7 +200,13 @@ def should_check(environ: Mapping[str, str], stderr_is_tty: bool, argv: list[str
         return False
     if environ.get("_JZR_COMPLETE"):
         return False
-    return not (argv and argv[0] == "update")
+    if argv and argv[0] == "update":
+        return False
+    if environ.get(OFF_SWITCH):
+        return True  # set to 0: the variable wins over the settings
+    from jzr_tools.core import config
+
+    return bool(config.get("updates.check", environ))
 
 
 def cache_path(environ: Mapping[str, str] | None = None) -> Path:

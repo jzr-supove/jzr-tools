@@ -43,6 +43,7 @@ from jzr_tools.core.network import KillPortResult  # noqa: E402
 from test_jwt_cli import SECRET, make_token  # noqa: E402
 from media_fixtures import HAVE_FFMPEG, Clips, make_fake_tool  # noqa: E402
 from ytdlp_fixtures import write_fake_program  # noqa: E402
+import no_user_settings  # noqa: E402, F401
 
 GOLDEN_FILE = HERE / "data" / "piped" / "outputs.json"
 GOLDEN: dict[str, dict[str, object]] = json.loads(GOLDEN_FILE.read_text(encoding="utf-8"))

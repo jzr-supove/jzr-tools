@@ -178,6 +178,9 @@ jzr bind add tunnel ngrok http 5173               # then run it as: jzr tunnel
 | `jzr bind run` | Run a shortcut with extra arguments added to its command |
 | `jzr bind remove` | Remove shortcuts |
 | `jzr bind path` | Print where the shortcuts are stored |
+| `jzr config` | Show every setting and where its value comes from |
+| `jzr config set` | Change a setting, such as which ffmpeg or yt-dlp jzr runs; `unset` goes back to the default |
+| `jzr config edit` | Open the settings file in your editor; `path` prints where it is |
 | `jzr completion install` | Set up tab completion for bash, zsh, fish or PowerShell |
 | `jzr completion remove` | Undo `jzr completion install` |
 | `jzr completion <shell>` | Print the completion script for `bash`, `zsh`, `fish` or `powershell` |
@@ -235,6 +238,7 @@ numbers and their limits are in
 | [Text and data](https://github.com/jzr-supove/jzr-tools/blob/main/docs/text-and-data.md) | Slugs, Base64, URLs, diffs, timestamps, JSON, data conversion, JWTs, `.env` files, generators, hashes |
 | [Renaming files](https://github.com/jzr-supove/jzr-tools/blob/main/docs/files.md) | `jzr file rename` |
 | [Ports and your machine](https://github.com/jzr-supove/jzr-tools/blob/main/docs/system.md) | `port show`, `killport`, Windows excluded ports, `host status`, `host clean`, `host procs` |
+| [Settings](https://github.com/jzr-supove/jzr-tools/blob/main/docs/settings.md) | `jzr config`: which ffmpeg, yt-dlp and LibreOffice to use, updates, plain output |
 | [Shortcuts](https://github.com/jzr-supove/jzr-tools/blob/main/docs/shortcuts.md) | `jzr bind`: save long commands under short names |
 | [Shell completion](https://github.com/jzr-supove/jzr-tools/blob/main/docs/completion.md) | Tab completion for bash, zsh, fish and PowerShell |
 | [AI agents](https://github.com/jzr-supove/jzr-tools/blob/main/docs/ai-agents.md) | The skills, the MCP server and the Claude Code plugin |

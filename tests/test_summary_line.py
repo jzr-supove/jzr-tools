@@ -24,6 +24,7 @@ for folder in (HERE, HERE.parent):
 from jzr_tools.cli import app  # noqa: E402
 from tests import image_pdf_fixtures as ipf  # noqa: E402
 from tests import pdf_fixtures as fx  # noqa: E402
+import no_user_settings  # noqa: E402, F401
 
 HAS_MAGICK = shutil.which("magick") is not None
 COLOUR_VARIABLES = ("FORCE_COLOR", "NO_COLOR", "CLICOLOR", "CLICOLOR_FORCE", "JZR_PLAIN")

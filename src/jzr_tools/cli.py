@@ -62,6 +62,7 @@ _COMMANDS: dict[str, tuple[str, str]] = {
     "port": ("jzr_tools.commands.network:app", "Inspect and free local ports."),
     "host": ("jzr_tools.commands.host:app", "Inspect and clean up this machine."),
     "bind": ("jzr_tools.commands.bind:app", "Save your own shortcuts for long commands."),
+    "config": ("jzr_tools.commands.config:app", "Show and change jzr's settings."),
     "completion": (
         "jzr_tools.commands.completion:app",
         "Set up shell completion, or print its script.",
@@ -162,8 +163,28 @@ class LazyGroup(click.Group):
     message="%(version)s",
     help="Show the installed version and exit.",
 )
-def app() -> None:
+@click.pass_context
+def app(ctx: click.Context) -> None:
     """Fast everyday tools for images, video, audio, ports and your machine."""
+    # `config` reports the problems itself, `version` reads no settings.
+    if ctx.invoked_subcommand not in _ROOT_COMMANDS | {"config"}:
+        _note_settings_problems()
+
+
+def _note_settings_problems() -> None:
+    """Say what is wrong with the settings file; without one this costs one look."""
+    from jzr_tools.core.paths import config_dir
+
+    try:
+        if not os.path.lexists(config_dir() / "config.toml"):
+            return
+    except (OSError, RuntimeError):
+        return
+    from jzr_tools.core import config
+    from jzr_tools.terminal import echo_note
+
+    for problem in config.load().problems:
+        echo_note(problem)
 
 
 @app.command()

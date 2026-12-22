@@ -9,6 +9,7 @@ command, so ``trim -h`` starts nothing and imports little.
 from __future__ import annotations
 
 from collections import Counter
+import functools
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -18,6 +19,7 @@ from jzr_tools.commands._batch import (
     batch_options,
     check_output,
     compile_pattern,
+    offer_encoder,
     report,
     require_tools,
     summarize,
@@ -178,17 +180,18 @@ def trim_command(kind: str) -> click.Command:
                     source, target, (), "failed", "no file extension, so the container is unknown"
                 )
             else:
-                result = _trim_one(
+                run = functools.partial(
+                    _trim_one,
                     source,
                     target,
                     extension,
                     rng,
                     video=video,
                     mode=mode,
-                    tools=tools,
                     overwrite=overwrite,
                     dry_run=dry_run,
                 )
+                result, tools = offer_encoder(tools, run)
             counts[result.status] += 1
             report(result)
 
@@ -202,10 +205,10 @@ def _trim_one(
     target: Path,
     extension: str,
     rng: TrimRange,
+    tools: Tools,
     *,
     video: bool,
     mode: bool,
-    tools: Tools,
     overwrite: bool,
     dry_run: bool,
 ) -> ConversionResult:

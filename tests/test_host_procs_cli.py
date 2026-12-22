@@ -32,6 +32,7 @@ except ImportError:  # Windows
 
 from host_fixtures import FRAME_ENV, bar_fill, display_width, find_bars, strip_ansi
 from test_host_layout import CHARS, DRAWING, Parsed, assert_rectangular
+import no_user_settings  # noqa: F401
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SRC_PATH = Path(jzr_tools.__file__).resolve().parents[1]

@@ -108,7 +108,7 @@ class YtDlpError(Exception):
 @dataclass(frozen=True)
 class YtDlp:
     path: Path
-    # "JZR_YTDLP", "jzr" or "PATH".
+    # "JZR_YTDLP", "config", "jzr" or "PATH".
     origin: str
     command: tuple[str, ...]
 
@@ -138,7 +138,10 @@ def locate(
     environ: Mapping[str, str] | None = None,
     which: Callable[[str], str | None] = shutil.which,
 ) -> YtDlp:
-    """Find yt-dlp: ``JZR_YTDLP``, then jzr's copy, then PATH."""
+    """Find yt-dlp: ``JZR_YTDLP``, then what the ``tools.yt-dlp`` setting says;
+    left alone that is jzr's copy, then PATH."""
+    from jzr_tools.core import config
+
     environ = os.environ if environ is None else environ
     chosen = environ.get("JZR_YTDLP")
     if chosen:
@@ -147,15 +150,34 @@ def locate(
             raise YtDlpError(f"JZR_YTDLP is set to {path}, but there is no file there.")
         return _tool(path, "JZR_YTDLP")
 
-    copy = ytdlp_install.installed(environ)
+    choice = str(config.get("tools.yt-dlp", environ))
+    if choice not in ("auto", "system", "jzr"):
+        path = Path(os.path.expanduser(choice))
+        if not path.is_file():
+            raise YtDlpError(
+                f"tools.yt-dlp is set to {choice}, but there is no file there "
+                f"({config.config_path(environ)})."
+            )
+        return _tool(path, "config")
+
+    copy = ytdlp_install.installed(environ) if choice != "system" else None
     if copy is not None:
         if copy.python:
             return YtDlp(copy.path, "jzr", (sys.executable, str(copy.path)))
         return YtDlp(copy.path, "jzr", (str(copy.path),))
+    if choice == "jzr":
+        raise YtDlpNotFoundError(
+            "jzr has no yt-dlp of its own, and tools.yt-dlp is set to jzr. Run: jzr ytdlp install"
+        )
 
     found = which("yt-dlp")
     if found:
         return _tool(Path(found), "PATH")
+    if choice == "system":
+        raise YtDlpError(
+            "yt-dlp was not found on PATH, and tools.yt-dlp is set to system. "
+            "To use jzr's own: jzr config unset tools.yt-dlp"
+        )
     raise YtDlpNotFoundError("yt-dlp was not found. Run: jzr ytdlp install")
 
 

@@ -8,19 +8,22 @@ same way.
 from __future__ import annotations
 
 from collections import Counter
+from dataclasses import replace
 from pathlib import Path
 import re
 import shlex
 import sys
-from typing import TYPE_CHECKING, Callable, Sequence
+from typing import TYPE_CHECKING, Any, Callable, Sequence, TypeVar
 
 import click
 
 from jzr_tools.core.batch import ConversionResult
 
 if TYPE_CHECKING:
-    from jzr_tools.core.ffmpeg import Tool
+    from jzr_tools.core.ffmpeg import Tool, Tools
 
+# A ConversionResult, or something holding one as `result`.
+Result = TypeVar("Result", bound=Any)
 Decorator = Callable[[Callable[..., None]], Callable[..., None]]
 
 # Statuses of a file that was written.
@@ -182,3 +185,76 @@ def require_tools(*names: str) -> tuple[Tool, ...]:
         click.echo(str(missing), err=True)
         raise click.exceptions.Exit(1) from missing
     return tuple(found)
+
+
+def keep_system_tool(key: str, name: str) -> None:
+    """Remember a "no" to jzr's own copy, and say how to take it back."""
+    from jzr_tools import terminal
+    from jzr_tools.core import config
+
+    try:
+        config.set_value(key, "system")
+    except config.ConfigError as error:
+        terminal.echo_note(error)
+        return
+    terminal.echo_note(
+        f'jzr will keep using your {name} ({key} = "system"). Undo: jzr config unset {key}'
+    )
+
+
+def note_unused_copy(key: str) -> None:
+    """After an install: say when a setting keeps the new copy from being used."""
+    from jzr_tools import terminal
+    from jzr_tools.core import config
+
+    choice = config.get(key)
+    if choice not in ("auto", "jzr"):
+        terminal.echo_note(
+            f"{key} is set to {choice}, so this copy is not used. To use it: jzr config unset {key}"
+        )
+
+
+def offer_encoder(tools: Tools, convert: Callable[[Tools], Result]) -> tuple[Result, Tools]:
+    """Run ``convert`` for one file, offering jzr's ffmpeg when the system's cannot do it.
+
+    Only a missing encoder that jzr's own build has counts, and only for an
+    ffmpeg that was found on PATH without the user choosing it. Returns the
+    result, of the second run after a "yes", and the tools for the next file.
+    """
+    from jzr_tools.core import config, ffmpeg, media
+
+    result = convert(tools)
+    outcome: ConversionResult = getattr(result, "result", result)
+    if outcome.status != "failed":
+        return result, tools
+    encoder = ffmpeg.missing_encoder(outcome.detail)
+    known = {*media.VIDEO_ENCODERS.values(), *media.AUDIO_ENCODERS.values()}
+    if (
+        encoder not in known
+        or tools.ffmpeg.origin != "PATH"
+        or config.get("tools.ffmpeg") != "auto"
+    ):
+        return result, tools
+
+    if not _interactive():
+        told = replace(outcome, detail=f"{outcome.detail}; run: jzr ffmpeg install")
+        return (told if outcome is result else replace(result, result=told)), tools
+
+    meta = click.get_current_context().find_root().meta
+    if meta.get("jzr.ffmpeg_offered"):
+        return result, tools
+    meta["jzr.ffmpeg_offered"] = True
+    from jzr_tools.commands.ffmpeg import ask_ffmpeg
+
+    answer = ask_ffmpeg(
+        offer=True, lead=f"Your ffmpeg ({tools.ffmpeg.path}) has no {encoder} encoder."
+    )
+    if answer == "declined":
+        keep_system_tool("tools.ffmpeg", "ffmpeg")
+    if answer != "installed":
+        return result, tools
+    try:
+        tools = ffmpeg.locate()
+    except media.MissingToolError:
+        return result, tools
+    return convert(tools), tools

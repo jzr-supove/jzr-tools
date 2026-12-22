@@ -24,3 +24,18 @@ def data_dir(environ: Mapping[str, str] | None = None, platform: str | None = No
     # The XDG rules say a relative path here is to be ignored.
     base = Path(configured) if os.path.isabs(configured) else home / ".local" / "share"
     return base / "jzr"
+
+
+def config_dir(environ: Mapping[str, str] | None = None) -> Path:
+    """Return the folder for the user's shortcuts and settings, whether or not it exists."""
+    environ = os.environ if environ is None else environ
+    home = Path(environ["HOME"]) if environ.get("HOME") else Path.home()
+    if environ.get("JZR_CONFIG_DIR"):
+        return Path(environ["JZR_CONFIG_DIR"])
+    if os.name == "nt":
+        roaming = environ.get("APPDATA")
+        return (Path(roaming) if roaming else home / "AppData" / "Roaming") / "jzr"
+    configured = environ.get("XDG_CONFIG_HOME", "")
+    # The XDG rules say a relative path here is to be ignored.
+    base = Path(configured) if os.path.isabs(configured) else home / ".config"
+    return base / "jzr"

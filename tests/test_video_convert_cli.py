@@ -23,6 +23,7 @@ from media_fixtures import recorded_calls
 from size_fixtures import with_size
 from test_audio_convert_cli import FLAGS, make_tool, plan_of, source_of
 from test_media_cli import NOT_FOUND, describe, err, run_without_tools
+import no_user_settings  # noqa: F401
 
 runner = CliRunner()
 

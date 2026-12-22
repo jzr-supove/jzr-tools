@@ -45,6 +45,7 @@ __all__ = [
     "encoders",
     "locate",
     "locate_tool",
+    "missing_encoder",
     "probe",
     "run",
     "version",
@@ -71,7 +72,7 @@ _ENVIRONMENT = {"ffmpeg": "JZR_FFMPEG", "ffprobe": "JZR_FFPROBE"}
 @dataclass(frozen=True)
 class Tool:
     path: str
-    # Where it was found: "environment", "jzr" (its own copy) or "PATH".
+    # Where it was found: "environment", "config", "jzr" (its own copy) or "PATH".
     origin: str
 
 
@@ -101,9 +102,10 @@ class Progress:
 
 
 def locate_tool(name: str, environ: Mapping[str, str] | None = None) -> Tool:
-    """Find ``ffmpeg`` or ``ffprobe``: the environment variable, then the copy
-    ``jzr ffmpeg install`` made, then PATH."""
-    from jzr_tools.core import ffmpeg_install
+    """Find ``ffmpeg`` or ``ffprobe``: the environment variable, then what the
+    ``tools.ffmpeg`` setting says; left alone that is the copy ``jzr ffmpeg
+    install`` made, then PATH."""
+    from jzr_tools.core import config, ffmpeg_install
 
     environ = os.environ if environ is None else environ
     variable = _ENVIRONMENT[name]
@@ -113,14 +115,49 @@ def locate_tool(name: str, environ: Mapping[str, str] | None = None) -> Tool:
             raise MissingToolError(f"{variable} is set to {configured}, which is not a file")
         return Tool(configured, "environment")
 
-    own = ffmpeg_install.tool_path(name, environ)
-    if own.is_file():
-        return Tool(str(own), "jzr")
+    choice = str(config.get("tools.ffmpeg", environ))
+    if choice not in ("auto", "system", "jzr"):
+        return Tool(_beside(name, choice, config.config_path(environ)), "config")
+
+    if choice != "system":
+        own = ffmpeg_install.tool_path(name, environ)
+        if own.is_file():
+            return Tool(str(own), "jzr")
+        if choice == "jzr":
+            raise ToolNotFoundError(
+                f"jzr has no {name} of its own, and tools.ffmpeg is set to jzr. "
+                "Run: jzr ffmpeg install"
+            )
 
     found = shutil.which(name)
-    if found is None:
-        raise ToolNotFoundError(f"{name} was not found. Run: jzr ffmpeg install")
-    return Tool(found, "PATH")
+    if found is not None:
+        return Tool(found, "PATH")
+    if choice == "system":
+        raise MissingToolError(
+            f"{name} was not found on PATH, and tools.ffmpeg is set to system. "
+            "To use jzr's own: jzr config unset tools.ffmpeg"
+        )
+    raise ToolNotFoundError(f"{name} was not found. Run: jzr ffmpeg install")
+
+
+def _beside(name: str, choice: str, file: Path) -> str:
+    """``name`` for a ``tools.ffmpeg`` that is the path of ffmpeg or of its folder."""
+    path = os.path.expanduser(choice)
+    usual = f"{name}.exe" if os.name == "nt" else name
+    if os.path.isdir(path):
+        path = os.path.join(path, usual)
+    elif name != "ffmpeg":
+        folder, program = os.path.split(path)
+        path = os.path.join(folder, usual)
+        # ffmpeg-7 goes with ffprobe-7 when there is one.
+        twin = os.path.join(folder, program.replace("ffmpeg", name, 1))
+        if program != name and "ffmpeg" in program and os.path.isfile(twin):
+            path = twin
+    if not os.path.isfile(path):
+        raise MissingToolError(
+            f"tools.ffmpeg is set to {choice}, but there is no {name} at {path} ({file})"
+        )
+    return path
 
 
 def locate(environ: Mapping[str, str] | None = None) -> Tools:
@@ -207,6 +244,7 @@ def command_lines(job: Job, tools: Tools) -> list[list[str]]:
 
 _PREFIX = re.compile(r"^\[[^\]]* @ [0-9a-fA-Fx]+\]\s*")
 _UNKNOWN_ENCODER = re.compile(r"Unknown encoder '([^']+)'")
+_MISSING_ENCODER = re.compile(r"this ffmpeg build has no (\S+) encoder")
 # Lines ffmpeg prints after the real reason, which say nothing new.
 _FOLLOW_UPS = re.compile(
     r"^(Error opening (input|output) files?\b"
@@ -228,6 +266,12 @@ def _failure(stderr: str, returncode: int) -> str:
         return f"ffmpeg exited with code {returncode}"
     useful = [line for line in lines if _FOLLOW_UPS.match(line) is None]
     return (useful or lines)[-1]
+
+
+def missing_encoder(detail: str) -> str | None:
+    """The encoder that a failed run named as missing, or ``None``."""
+    found = _MISSING_ENCODER.search(detail or "")
+    return found.group(1) if found else None
 
 
 def _number(text: str) -> float | None:
