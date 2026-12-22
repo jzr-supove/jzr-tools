@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "jzr-tools"
-version = "0.6.1"
+version = "0.7.0"
 description = "Everyday file and machine jobs from one command, all on your machine: download video and audio, convert and compress images, video and audio, make GIFs, work with PDF and data files, convert Word and PowerPoint files, free busy ports. Ships skills and an MCP server for AI agents."
 readme = "README.md"
 license = "Apache-2.0"
