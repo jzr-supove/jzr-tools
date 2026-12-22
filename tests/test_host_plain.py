@@ -25,6 +25,7 @@ from jzr_tools.commands.host_procs import render_procs
 from jzr_tools.core import procs as core_procs
 from jzr_tools.core.host import StorageInfo
 from test_host_cli import combined, fake_sampler
+import no_user_settings  # noqa: F401
 
 runner = CliRunner()
 

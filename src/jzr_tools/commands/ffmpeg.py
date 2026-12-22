@@ -10,9 +10,15 @@ imports neither it nor the network stack.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import click
 
 from jzr_tools.terminal import KeyValueReport, echo_status
+
+if TYPE_CHECKING:
+    from jzr_tools.core.ffmpeg import Tool
+    from jzr_tools.core.ytdlp import YtDlp
 
 
 @click.group()
@@ -22,6 +28,7 @@ def app() -> None:
     `jzr ffmpeg install` downloads ffmpeg and ffprobe into jzr's own folder:
     no admin rights, and PATH is left alone. JZR_FFMPEG and JZR_FFPROBE win
     over that copy when set; without either, ffmpeg is taken from PATH.
+    `jzr config set tools.ffmpeg` picks one for good.
     """
 
 
@@ -61,11 +68,17 @@ class _ProgressLine:
 
 
 def install_ffmpeg(*, assume_yes: bool, offer: bool = False) -> bool:
-    """Ask, download and install; return whether jzr's copy is now in place.
+    """Ask, download and install; return whether jzr's copy is now in place."""
+    return ask_ffmpeg(assume_yes=assume_yes, offer=offer) == "installed"
+
+
+def ask_ffmpeg(*, assume_yes: bool = False, offer: bool = False, lead: str | None = None) -> str:
+    """Ask, download and install; return "installed", "declined" or "failed".
 
     Every outcome prints its own message. ``offer`` is for a command that
     found no ffmpeg: the closing line goes to stderr so its output stays its
     own, and a "no" prints nothing, leaving the caller to say what is missing.
+    ``lead`` starts the question with why it is asked.
     """
     import platform
 
@@ -81,7 +94,7 @@ def install_ffmpeg(*, assume_yes: bool, offer: bool = False) -> bool:
             "or set JZR_FFMPEG and JZR_FFPROBE.",
             err=True,
         )
-        return False
+        return "failed"
 
     destination = ffmpeg_install.install_dir()
     try:
@@ -91,17 +104,20 @@ def install_ffmpeg(*, assume_yes: bool, offer: bool = False) -> bool:
                 f"ffmpeg {release.version} in {destination} is already up to date.",
                 err=offer,
             )
-            return True
+            return "installed"
 
         if not assume_yes:
             size = format_size(release.size) if release.size is not None else "size unknown"
             question = (
-                f"Download ffmpeg {release.version} ({size}) from {source.host} into {destination}?"
+                f"{lead} Download jzr's own ffmpeg ({size})?"
+                if lead
+                else f"Download ffmpeg {release.version} ({size}) from {source.host} "
+                f"into {destination}?"
             )
             if not click.confirm(question, default=True, err=True):
                 if not offer:
                     click.echo("Nothing was installed.", err=True)
-                return False
+                return "declined"
 
         progress = _ProgressLine()
         try:
@@ -112,13 +128,13 @@ def install_ffmpeg(*, assume_yes: bool, offer: bool = False) -> bool:
             progress.close()
     except ffmpeg_install.InstallError as error:
         click.echo(str(error), err=True)
-        return False
+        return "failed"
     except click.Abort:
         click.echo("Nothing was installed.", err=True)
-        return False
+        return "failed"
 
     echo_status("ok", f"installed ffmpeg {release.version} into {destination}", err=offer)
-    return True
+    return "installed"
 
 
 @app.command(name="install")
@@ -132,6 +148,25 @@ def install_command(assume_yes: bool) -> None:
     """
     if not install_ffmpeg(assume_yes=assume_yes):
         raise click.exceptions.Exit(1)
+    from jzr_tools.commands._batch import note_unused_copy
+
+    note_unused_copy("tools.ffmpeg")
+
+
+def report_choice(report: KeyValueReport, key: str, name: str, used: Tool | YtDlp | None) -> None:
+    """Add the setting that chose the tool, and the one on PATH when it is not used."""
+    import os
+    import shutil
+
+    from jzr_tools.core import config
+
+    chosen = config.load().values.get(key, "auto")
+    overruled = any(os.environ.get(variable) for variable in config.SETTINGS[key].variables[:1])
+    if chosen != "auto" and not overruled:
+        report.row("setting", f"{key} = {chosen} ({config.config_path()})")
+    found = shutil.which(name)
+    if found and (used is None or os.path.realpath(found) != os.path.realpath(used.path)):
+        report.row("also on PATH", f"{found} (not used)")
 
 
 @app.command()
@@ -140,6 +175,7 @@ def status() -> None:
     from jzr_tools.core import ffmpeg, ffmpeg_install, media
 
     report = KeyValueReport("ffmpeg")
+    used = None
     for name in ("ffmpeg", "ffprobe"):
         try:
             tool = ffmpeg.locate_tool(name)
@@ -147,6 +183,8 @@ def status() -> None:
             report.row(name, "not found")
             click.echo(str(error), err=True)
             continue
+        if name == "ffmpeg":
+            used = tool
         report.row(name, f"{tool.path} ({ffmpeg.version(tool)}, from {tool.origin})")
 
     copy = ffmpeg_install.installed()
@@ -154,6 +192,7 @@ def status() -> None:
         report.row("jzr copy", f"none (installs into {ffmpeg_install.install_dir()})")
     else:
         report.row("jzr copy", f"ffmpeg {copy.version} in {copy.directory}")
+    report_choice(report, "tools.ffmpeg", "ffmpeg", used)
     report.close()
 
 

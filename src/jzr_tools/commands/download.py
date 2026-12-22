@@ -27,6 +27,7 @@ from jzr_tools.terminal import (
 )
 
 if TYPE_CHECKING:
+    from jzr_tools.core.batch import ConversionResult
     from jzr_tools.core.ffmpeg import Tools
     from jzr_tools.core.ytdlp import DownloadOptions, Outcome, ProgressEvent, YtDlp
 
@@ -111,9 +112,14 @@ def _interactive() -> bool:
 
 
 def install_ytdlp(*, assume_yes: bool, offer: bool = False) -> bool:
-    """Ask, download and install jzr's yt-dlp; return whether it is in place.
+    """Ask, download and install jzr's yt-dlp; return whether it is in place."""
+    return ask_ytdlp(assume_yes=assume_yes, offer=offer) == "installed"
 
-    ``offer`` is for ``jzr download`` finding none: messages go to stderr and a
+
+def ask_ytdlp(*, assume_yes: bool = False, offer: bool = False, lead: str | None = None) -> str:
+    """Ask, download and install; return "installed", "declined" or "failed".
+
+    ``lead`` starts the question with why it is asked. ``offer`` is for ``jzr download`` finding none: messages go to stderr and a
     "no" prints nothing, leaving the caller to say what is missing.
     """
     import platform
@@ -133,7 +139,7 @@ def install_ytdlp(*, assume_yes: bool, offer: bool = False) -> bool:
             and current.asset == asset.name
         ):
             click.echo(f"yt-dlp {release.version} is up to date ({current.path}).", err=offer)
-            return True
+            return "installed"
 
         if not assume_yes:
             if not _interactive():
@@ -142,20 +148,22 @@ def install_ytdlp(*, assume_yes: bool, offer: bool = False) -> bool:
                     "run it on a terminal, or add --yes.",
                     err=True,
                 )
-                return False
+                return "failed"
             size = (
                 format_size(release.archive.size)
                 if release.archive.size is not None
                 else "size unknown"
             )
             question = (
-                f"Download yt-dlp {release.version} ({size}) from {ytdlp_install.HOST} "
+                f"{lead} Download jzr's own ({size})?"
+                if lead
+                else f"Download yt-dlp {release.version} ({size}) from {ytdlp_install.HOST} "
                 f"into {destination}?"
             )
             if not click.confirm(question, default=True, err=True):
                 if not offer:
                     click.echo("Nothing was installed.", err=True)
-                return False
+                return "declined"
 
         progress = _ProgressLine()
         try:
@@ -166,13 +174,13 @@ def install_ytdlp(*, assume_yes: bool, offer: bool = False) -> bool:
             progress.close()
     except ytdlp_install.InstallError as error:
         click.echo(str(error), err=True)
-        return False
+        return "failed"
     except click.Abort:
         click.echo("Nothing was installed.", err=True)
-        return False
+        return "failed"
 
     echo_status("ok", f"installed yt-dlp {release.version} into {destination}", err=offer)
-    return True
+    return "installed"
 
 
 def _libc() -> str | None:
@@ -280,7 +288,7 @@ def _update(tool: YtDlp, version: str, *, force: bool) -> tuple[YtDlp, str]:
 
 def ready_ytdlp(*, update: bool) -> YtDlp:
     """yt-dlp for this run, updated when due (with ``update``), or exit 1 with the reason."""
-    from jzr_tools.core import ytdlp
+    from jzr_tools.core import config, ytdlp
 
     tool = _find_ytdlp()
     try:
@@ -288,16 +296,41 @@ def ready_ytdlp(*, update: bool) -> YtDlp:
     except ytdlp.YtDlpError as error:
         click.echo(str(error), err=True)
         raise click.exceptions.Exit(1) from error
-    if update:
+    if update and config.get("updates.yt-dlp"):
         tool, version = _update(tool, version, force=ytdlp.too_old(version))
     if ytdlp.too_old(version):
+        fresh = _replace_too_old(tool, version)
+        if fresh is not None:
+            return fresh
+        remedy = "Run: jzr ytdlp install"
+        if config.get("tools.yt-dlp") == "system":
+            remedy = "Update it, or use jzr's own: jzr config unset tools.yt-dlp"
         click.echo(
             f"yt-dlp {version} at {tool.path} is too old (jzr needs {ytdlp.MIN_VERSION} "
-            "or newer). Run: jzr ytdlp install",
+            f"or newer). {remedy}",
             err=True,
         )
         raise click.exceptions.Exit(1)
     return tool
+
+
+def _replace_too_old(tool: YtDlp, version: str) -> YtDlp | None:
+    """Offer jzr's own yt-dlp for one from PATH that is too old; return it once installed."""
+    from jzr_tools.commands._batch import keep_system_tool
+    from jzr_tools.core import config, ytdlp
+
+    if tool.origin != "PATH" or config.get("tools.yt-dlp") != "auto" or not _interactive():
+        return None
+    outcome = ask_ytdlp(offer=True, lead=f"Your yt-dlp {version} is too old.")
+    if outcome == "declined":
+        keep_system_tool("tools.yt-dlp", "yt-dlp")
+    if outcome != "installed":
+        return None
+    try:
+        fresh = ytdlp.locate()
+        return None if ytdlp.too_old(ytdlp.version(fresh)) else fresh
+    except (ytdlp.YtDlpNotFoundError, ytdlp.YtDlpError):
+        return None
 
 
 # --- progress and results ---------------------------------------------------------------
@@ -364,15 +397,18 @@ def _gif_one(
     options: DownloadOptions,
     *,
     tools: Tools,
-    ffmpeg_dir: Path,
     width: int | None,
     fps: float | None,
     counts: Counter[str],
-) -> None:
-    """Download ``url`` as an MP4 into a temporary folder, then make the GIF beside it."""
+) -> Tools:
+    """Download ``url`` as an MP4 into a temporary folder, then make the GIF beside it.
+
+    Returns the ffmpeg tools for the next address.
+    """
     import dataclasses
     import tempfile
 
+    from jzr_tools.commands._batch import offer_encoder
     from jzr_tools.commands._media import ProgressLine
     from jzr_tools.core import gif as gifs
     from jzr_tools.core import trim
@@ -384,11 +420,11 @@ def _gif_one(
     try:
         fetched = dataclasses.replace(options, output=None, outdir=temporary)
         try:
-            outcome = _run_one(tool, url, fetched, ffmpeg_dir)
+            outcome = _run_one(tool, url, fetched, Path(tools.ffmpeg.path).parent)
         except YtDlpError as error:
             echo_fail(url, error)
             counts["failed"] += 1
-            return
+            return tools
         for message in outcome.errors:
             echo_fail(url, message)
             counts["failed"] += 1
@@ -413,18 +449,22 @@ def _gif_one(
                 echo_skip(url, f"{target} exists (use --overwrite)")
                 counts["skipped"] += 1
                 continue
-            progress = ProgressLine(target.name)
-            try:
-                result = trim.trim_file(
-                    source,
-                    target,
-                    tools=tools,
-                    plan=plan,
-                    overwrite=True,
-                    on_progress=progress if progress.enabled else None,
-                )
-            finally:
-                progress.clear()
+
+            def run(tools: Tools, source: Path = source, target: Path = target) -> ConversionResult:
+                progress = ProgressLine(target.name)
+                try:
+                    return trim.trim_file(
+                        source,
+                        target,
+                        tools=tools,
+                        plan=plan,
+                        overwrite=True,
+                        on_progress=progress if progress.enabled else None,
+                    )
+                finally:
+                    progress.clear()
+
+            result, tools = offer_encoder(tools, run)
             if result.status == "failed":
                 echo_fail(url, result.detail)
                 counts["failed"] += 1
@@ -433,6 +473,7 @@ def _gif_one(
                 counts["downloaded"] += 1
     finally:
         shutil.rmtree(temporary, ignore_errors=True)
+    return tools
 
 
 # --- the command ------------------------------------------------------------------------
@@ -597,12 +638,11 @@ def download_command(
     counts: Counter[str] = Counter()
     for url in urls:
         if to == "gif":
-            _gif_one(
+            tools = _gif_one(
                 tool,
                 url,
                 options,
                 tools=tools,
-                ffmpeg_dir=ffmpeg_dir,
                 width=width,
                 fps=fps,
                 counts=counts,

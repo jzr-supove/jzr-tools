@@ -16,6 +16,7 @@ from __future__ import annotations
 from collections import Counter
 from pathlib import Path
 import re
+from typing import TYPE_CHECKING
 
 import click
 
@@ -23,6 +24,7 @@ from jzr_tools.commands._batch import (
     batch_options,
     check_output,
     compile_pattern,
+    offer_encoder,
     report,
     require_tools,
     summarize,
@@ -42,6 +44,11 @@ from jzr_tools.core.media import (
     VIDEO_TARGETS,
 )
 from jzr_tools.terminal import echo_note
+
+if TYPE_CHECKING:
+    from jzr_tools.core import compress as compressor
+    from jzr_tools.core import ffmpeg
+    from jzr_tools.core.batch import ConversionResult
 
 _PAIR_PATTERN = re.compile(r"^([a-z0-9]+)2([a-z0-9]+)$")
 # What `convert --to` takes: containers, audio formats and gif.
@@ -247,18 +254,24 @@ def _convert(
 
     counts: Counter[str] = Counter()
     for source, target in zip(selected, targets):
-        progress = ProgressLine(source.name)
-        try:
-            result = convert_file(
-                source,
-                target,
-                tools=tools,
-                overwrite=overwrite,
-                dry_run=dry_run,
-                on_progress=progress if progress.enabled else None,
-            )
-        finally:
-            progress.clear()
+
+        def run(
+            tools: ffmpeg.Tools, source: Path = source, target: Path = target
+        ) -> ConversionResult:
+            progress = ProgressLine(source.name)
+            try:
+                return convert_file(
+                    source,
+                    target,
+                    tools=tools,
+                    overwrite=overwrite,
+                    dry_run=dry_run,
+                    on_progress=progress if progress.enabled else None,
+                )
+            finally:
+                progress.clear()
+
+        result, tools = offer_encoder(tools, run)
         counts[result.status] += 1
         report(result)
 
@@ -459,25 +472,31 @@ def compress(
 
     counts: Counter[str] = Counter()
     for source, target in zip(selected, targets):
-        progress = ProgressLine(source.name)
 
-        def show(update: ffmpeg.Progress, name: str = source.name) -> None:
-            if update.steps > 1:
-                progress.label = f"{name} (pass {update.step}/{update.steps})"
-            progress(update)
+        def run(
+            tools: ffmpeg.Tools, source: Path = source, target: Path = target
+        ) -> compressor.CompressResult:
+            progress = ProgressLine(source.name)
 
-        try:
-            outcome = compressor.compress_file(
-                source,
-                target,
-                tools=tools,
-                options=options,
-                overwrite=overwrite,
-                dry_run=dry_run,
-                on_progress=show if progress.enabled else None,
-            )
-        finally:
-            progress.clear()
+            def show(update: ffmpeg.Progress) -> None:
+                if update.steps > 1:
+                    progress.label = f"{source.name} (pass {update.step}/{update.steps})"
+                progress(update)
+
+            try:
+                return compressor.compress_file(
+                    source,
+                    target,
+                    tools=tools,
+                    options=options,
+                    overwrite=overwrite,
+                    dry_run=dry_run,
+                    on_progress=show if progress.enabled else None,
+                )
+            finally:
+                progress.clear()
+
+        outcome, tools = offer_encoder(tools, run)
         result = outcome.result
         counts[result.status] += 1
         if result.status == "planned":
@@ -584,19 +603,25 @@ def gif(
 
     counts: Counter[str] = Counter()
     for source, target in zip(selected, targets):
-        progress = ProgressLine(source.name)
-        try:
-            result = trim.trim_file(
-                source,
-                target,
-                tools=tools,
-                plan=plan,
-                overwrite=overwrite,
-                dry_run=dry_run,
-                on_progress=progress if progress.enabled else None,
-            )
-        finally:
-            progress.clear()
+
+        def run(
+            tools: ffmpeg.Tools, source: Path = source, target: Path = target
+        ) -> ConversionResult:
+            progress = ProgressLine(source.name)
+            try:
+                return trim.trim_file(
+                    source,
+                    target,
+                    tools=tools,
+                    plan=plan,
+                    overwrite=overwrite,
+                    dry_run=dry_run,
+                    on_progress=progress if progress.enabled else None,
+                )
+            finally:
+                progress.clear()
+
+        result, tools = offer_encoder(tools, run)
         counts[result.status] += 1
         report(result)
 

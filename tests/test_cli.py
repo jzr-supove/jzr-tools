@@ -63,6 +63,7 @@ class CliTests(unittest.TestCase):
                 "audio",
                 "bind",
                 "completion",
+                "config",
                 "data",
                 "doc",
                 "download",

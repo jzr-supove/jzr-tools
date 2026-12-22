@@ -17,6 +17,8 @@ import subprocess
 import sys
 import tempfile
 
+from jzr_tools.core.paths import config_dir
+
 _FILE_NAME = "bindings.json"
 _VERSION = 1
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
@@ -33,21 +35,6 @@ class BindingError(Exception):
 
 class ProgramNotFound(BindingError):
     """The program a binding starts with is not on PATH."""
-
-
-def config_dir(environ: Mapping[str, str] | None = None) -> Path:
-    """Return the folder jzr keeps its own files in."""
-    environ = os.environ if environ is None else environ
-    home = Path(environ["HOME"]) if environ.get("HOME") else Path.home()
-    if environ.get("JZR_CONFIG_DIR"):
-        return Path(environ["JZR_CONFIG_DIR"])
-    if os.name == "nt":
-        roaming = environ.get("APPDATA")
-        return (Path(roaming) if roaming else home / "AppData" / "Roaming") / "jzr"
-    configured = environ.get("XDG_CONFIG_HOME", "")
-    # The XDG rules say a relative path here is to be ignored.
-    base = Path(configured) if os.path.isabs(configured) else home / ".config"
-    return base / "jzr"
 
 
 def bindings_path(environ: Mapping[str, str] | None = None) -> Path:

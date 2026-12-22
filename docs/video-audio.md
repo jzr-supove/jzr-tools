@@ -1,6 +1,6 @@
 # Video and audio
 
-[← jzr-tools](../README.md) · [Install](install.md) · [Images](images.md) · [Video and audio](video-audio.md) · [PDF](pdf.md) · [Text and data](text-and-data.md) · [Files](files.md) · [Ports and host](system.md) · [Shortcuts](shortcuts.md) · [Completion](completion.md) · [AI agents](ai-agents.md)
+[← jzr-tools](../README.md) · [Install](install.md) · [Images](images.md) · [Video and audio](video-audio.md) · [PDF](pdf.md) · [Text and data](text-and-data.md) · [Files](files.md) · [Ports and host](system.md) · [Settings](settings.md) · [Shortcuts](shortcuts.md) · [Completion](completion.md) · [AI agents](ai-agents.md)
 
 ## Setting up ffmpeg
 
@@ -43,9 +43,15 @@ and changes nothing else on the system, PATH included. Run it again to update.
 
 ffmpeg and ffprobe are looked for in this order: `JZR_FFMPEG` and
 `JZR_FFPROBE` (paths to the programs), then jzr's own copy, then `PATH`.
+`jzr config set tools.ffmpeg system` (or `jzr`, or a path) picks one for good;
+see [Settings](settings.md).
 When a command finds none and you are at a terminal, it offers to run the
 install and then carries on. In a script or pipe it asks nothing, prints
 `ffmpeg was not found. Run: jzr ffmpeg install` and exits with code 1.
+
+Some systems ship an ffmpeg without every encoder. When the one on `PATH` lacks
+the one a job needs and you are at a terminal, jzr offers its own copy once and
+redoes the file with it. A "no" is remembered as `tools.ffmpeg = "system"`.
 
 On a machine with no known build (32-bit, BSD), install ffmpeg yourself and
 it is found on `PATH`. When jzr cannot install it, it names the command for
@@ -462,8 +468,13 @@ is used. `--no-update` skips that for one run.
 yt-dlp is looked for in this order: `JZR_YTDLP`, jzr's own copy, then `PATH`.
 The one on `PATH` is updated too: at most once a week jzr has it update itself
 (`yt-dlp -U`). One that cannot, such as a yt-dlp installed by pip or a package
-manager, is used as it is. A file named by `JZR_YTDLP` is never updated. A
-yt-dlp older than 2025.11.12 that cannot be updated is refused. When none is found, `jzr download` offers to install
+manager, is used as it is. A file named by `JZR_YTDLP` is never updated.
+`jzr config set tools.yt-dlp` picks one for good, and `updates.yt-dlp false`
+turns the weekly updates off; see [Settings](settings.md).
+
+A yt-dlp older than 2025.11.12 that cannot be updated is refused. At a terminal
+jzr offers its own copy instead, and remembers a "no" as
+`tools.yt-dlp = "system"`. When none is found, `jzr download` offers to install
 it at a terminal and says `yt-dlp was not found. Run: jzr ytdlp install`
 elsewhere, and `jzr transcript` does the same. ffmpeg is found as for the
 other video commands.

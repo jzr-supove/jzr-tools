@@ -27,6 +27,7 @@ except ImportError:  # Windows
     pty = None
 
 from host_fixtures import display_width, strip_ansi
+import no_user_settings  # noqa: F401
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SRC_PATH = Path(jzr_tools.__file__).resolve().parents[1]  # the package under test

@@ -24,6 +24,7 @@ from host_fixtures import (
     make_bare,
     make_full,
 )
+import no_user_settings  # noqa: F401
 
 runner = CliRunner()
 

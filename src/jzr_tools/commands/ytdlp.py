@@ -21,9 +21,10 @@ def app() -> None:
 
     `jzr ytdlp install` downloads the official yt-dlp release into jzr's own
     folder: no admin rights, and PATH is left alone. JZR_YTDLP wins over
-    it when set; without either, yt-dlp is taken from PATH. `jzr download`
-    and `jzr transcript` keep jzr's copy and the one on PATH up to date,
-    checking about once a week.
+    it when set; without either, yt-dlp is taken from PATH. `jzr config set
+    tools.yt-dlp` picks one for good. `jzr download` and `jzr transcript`
+    keep jzr's copy and the one on PATH up to date, checking about once a
+    week.
     """
 
 
@@ -39,15 +40,20 @@ def install_command(assume_yes: bool) -> None:
 
     if not install_ytdlp(assume_yes=assume_yes):
         raise click.exceptions.Exit(1)
+    from jzr_tools.commands._batch import note_unused_copy
+
+    note_unused_copy("tools.yt-dlp")
 
 
 @app.command()
 def status() -> None:
     """Show which yt-dlp, ffmpeg and JavaScript runtime `jzr download` uses."""
+    from jzr_tools.commands.ffmpeg import report_choice
     from jzr_tools.core import ffmpeg, media, ytdlp, ytdlp_install
 
     report = KeyValueReport("yt-dlp")
     found = True
+    tool = None
     try:
         tool = ytdlp.locate()
     except (ytdlp.YtDlpNotFoundError, ytdlp.YtDlpError) as error:
@@ -70,6 +76,7 @@ def status() -> None:
             f"yt-dlp {copy.version} in {copy.path.parent}, "
             f"last checked for updates {copy.checked:%Y-%m-%d}",
         )
+    report_choice(report, "tools.yt-dlp", "yt-dlp", tool)
 
     try:
         tool_path = ffmpeg.locate_tool("ffmpeg").path

@@ -24,6 +24,7 @@ from media_fixtures import recorded_calls
 from test_audio_convert_cli import FLAGS
 from test_media_cli import NOT_FOUND, describe, err, run_without_tools
 from test_trim_cli import audio_probe, before_input, make_tool, plan_of, value_after
+import no_user_settings  # noqa: F401
 
 runner = CliRunner()
 

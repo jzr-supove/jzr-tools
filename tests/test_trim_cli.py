@@ -23,6 +23,7 @@ from jzr_tools.cli import app
 
 from media_fixtures import recorded_calls
 from test_media_cli import NOT_FOUND, describe, err, run_without_tools
+import no_user_settings  # noqa: F401
 
 runner = CliRunner()
 

@@ -20,6 +20,7 @@ from jzr_tools.cli import app
 from media_fixtures import HAVE_FFMPEG, ffmpeg_run
 from size_fixtures import with_size
 from test_media_cli import describe, err
+import no_user_settings  # noqa: F401
 
 runner = CliRunner()
 

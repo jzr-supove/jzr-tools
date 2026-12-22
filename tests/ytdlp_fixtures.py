@@ -97,6 +97,7 @@ class FakeYtDlpCase(unittest.TestCase):
         }
         environ.update(
             JZR_DATA_DIR=str(self.data),
+            JZR_CONFIG_DIR=str(self.root / "config"),
             JZR_YTDLP=str(self.ytdlp),
             JZR_FFMPEG=self.ffmpeg,
             JZR_FFPROBE=self.ffprobe,

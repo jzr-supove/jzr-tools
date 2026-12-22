@@ -171,13 +171,26 @@ def missing_message(system: str, *, os_release: Path | None = None) -> str:
 
 
 def locate(environ: Mapping[str, str] | None = None) -> Tool:
-    """Find LibreOffice: the environment variable, then PATH, then the usual folders."""
+    """Find LibreOffice: the environment variable, the ``tools.libreoffice`` setting,
+    then PATH, then the usual folders."""
+    from jzr_tools.core import config
+
     environ = os.environ if environ is None else environ
     configured = environ.get(ENVIRONMENT)
     if configured:
         if not os.path.isfile(configured):
             raise SofficeError(f"{ENVIRONMENT} is set to {configured}, which is not a file")
         return _tool(configured, "environment")
+
+    choice = str(config.get("tools.libreoffice", environ))
+    if choice != "auto":
+        path = os.path.expanduser(choice)
+        if not os.path.isfile(path):
+            raise SofficeError(
+                f"tools.libreoffice is set to {choice}, which is not a file "
+                f"({config.config_path(environ)})"
+            )
+        return _tool(path, "config")
 
     system = platform.system()
     names = ("soffice", "libreoffice")

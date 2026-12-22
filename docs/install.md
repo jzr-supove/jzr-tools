@@ -1,6 +1,6 @@
 # Install
 
-[← jzr-tools](../README.md) · [Install](install.md) · [Images](images.md) · [Video and audio](video-audio.md) · [PDF](pdf.md) · [Text and data](text-and-data.md) · [Files](files.md) · [Ports and host](system.md) · [Shortcuts](shortcuts.md) · [Completion](completion.md) · [AI agents](ai-agents.md)
+[← jzr-tools](../README.md) · [Install](install.md) · [Images](images.md) · [Video and audio](video-audio.md) · [PDF](pdf.md) · [Text and data](text-and-data.md) · [Files](files.md) · [Ports and host](system.md) · [Settings](settings.md) · [Shortcuts](shortcuts.md) · [Completion](completion.md) · [AI agents](ai-agents.md)
 
 
 No Python needed. The installer sets up [uv](https://docs.astral.sh/uv/),
@@ -68,7 +68,8 @@ jzr 0.6.0 is out (you have 0.5.0). Run: jzr update
 ```
 
 The line shows at most once a day, only on a terminal, and never in CI (`CI`
-set) or for a source checkout. `JZR_NO_UPDATE_CHECK=1` turns the check off.
+set) or for a source checkout. `JZR_NO_UPDATE_CHECK=1` turns the check
+off, and `jzr config set updates.check false` does so for good.
 
 ## Colours and plain output
 
@@ -80,7 +81,8 @@ lines with full paths instead, so the output is easy to read back.
 - `NO_COLOR=1` keeps the layout and drops the colour.
 - `FORCE_COLOR=1` styles output that is not a terminal, for example
   `jzr image convert *.png --to webp | less -R`.
-- `JZR_PLAIN=1` prints the plain lines on a terminal too.
+- `JZR_PLAIN=1` prints the plain lines on a terminal too;
+  `jzr config set output.plain true` does so for good.
 
 A variable counts when it is set to anything but empty or `0`. Where the
 terminal's encoding cannot show the symbols, `+`, `-`, `x` and `->` take their

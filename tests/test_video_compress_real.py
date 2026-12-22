@@ -19,6 +19,7 @@ from jzr_tools.cli import app
 from media_fixtures import HAVE_FFMPEG, ffmpeg_run
 from test_media_cli import describe, err
 from test_video_convert_real import audio_stream, box_offset, streams, tags, video_stream
+import no_user_settings  # noqa: F401
 
 runner = CliRunner()
 

@@ -40,6 +40,7 @@ from jzr_tools.core.ytdlp import ProgressEvent  # noqa: E402
 from jzr_tools.frame import draw_frame  # noqa: E402
 from jzr_tools.terminal import Terminal  # noqa: E402
 from media_fixtures import HAVE_FFMPEG  # noqa: E402
+import no_user_settings  # noqa: E402, F401
 
 T = Terminal(styled=True, color=False, ascii=False, width=None)
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")

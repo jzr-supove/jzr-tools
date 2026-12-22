@@ -59,6 +59,8 @@ def detect(
 ) -> Terminal:
     """Run ``Terminal.detect`` against fake streams, an exact environment and a fixed size."""
     clean = {k: v for k, v in os.environ.items() if k not in OVERRIDES}
+    # A folder that does not exist: the developer's own settings are not read.
+    clean["JZR_CONFIG_DIR"] = os.path.join(tempfile.gettempdir(), "jzr-no-settings-here")
     clean.update(env or {})
     size = os.terminal_size((columns, 30))
     with (

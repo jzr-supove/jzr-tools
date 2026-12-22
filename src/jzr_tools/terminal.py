@@ -88,6 +88,15 @@ def _is_set(name: str) -> bool:
     return value not in ("", "0")
 
 
+def _wants_plain() -> bool:
+    """``JZR_PLAIN`` when it is set, else the ``output.plain`` setting."""
+    if os.environ.get("JZR_PLAIN"):
+        return _is_set("JZR_PLAIN")
+    from jzr_tools.core import config
+
+    return bool(config.get("output.plain"))
+
+
 def _is_terminal(stream: object) -> bool:
     try:
         return bool(stream.isatty())  # type: ignore[attr-defined]
@@ -123,16 +132,14 @@ class Terminal:
     def detect(cls, *, err: bool = False) -> Terminal:
         """Decide for stdout, or stderr when ``err``.
 
-        ``JZR_PLAIN`` turns styling off; a terminal or ``FORCE_COLOR`` turns
+        ``JZR_PLAIN`` or the ``output.plain`` setting turns styling off; a terminal or ``FORCE_COLOR`` turns
         it on, with colour unless ``NO_COLOR``; anything else is plain. A
         variable counts when it is neither empty nor ``0``.
         """
         stream = sys.stderr if err else sys.stdout
         ascii = not _can_show(getattr(stream, "encoding", None) or "ascii")
-        if _is_set("JZR_PLAIN"):
-            return cls(styled=False, color=False, ascii=ascii, width=None)
         terminal = _is_terminal(stream)
-        if terminal or _is_set("FORCE_COLOR"):
+        if (terminal or _is_set("FORCE_COLOR")) and not _wants_plain():
             # One column is left free: writing in the last one and then
             # clearing to the end of the line erases it on some terminals.
             width = shutil.get_terminal_size().columns - 1 if terminal else None

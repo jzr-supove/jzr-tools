@@ -1,6 +1,6 @@
 # PDF
 
-[← jzr-tools](../README.md) · [Install](install.md) · [Images](images.md) · [Video and audio](video-audio.md) · [PDF](pdf.md) · [Text and data](text-and-data.md) · [Files](files.md) · [Ports and host](system.md) · [Shortcuts](shortcuts.md) · [Completion](completion.md) · [AI agents](ai-agents.md)
+[← jzr-tools](../README.md) · [Install](install.md) · [Images](images.md) · [Video and audio](video-audio.md) · [PDF](pdf.md) · [Text and data](text-and-data.md) · [Files](files.md) · [Ports and host](system.md) · [Settings](settings.md) · [Shortcuts](shortcuts.md) · [Completion](completion.md) · [AI agents](ai-agents.md)
 
 
 ```bash
@@ -113,7 +113,8 @@ jzr doc convert thesis.docx --to pdf --pdfa      # PDF/A-2b
   sources with one name give `report.pdf` and `report-2.pdf`.
 - The work is done by the LibreOffice on your machine, the one program jzr
   does not bring: when it is missing, the command names the install command
-  for your system (`JZR_SOFFICE` points at a particular `soffice`). It runs
+  for your system (`JZR_SOFFICE` or `jzr config set
+  tools.libreoffice` points at a particular `soffice`). It runs
   with a settings folder of its own, so a LibreOffice you have open is not
   touched, and macros in a document are off.
 - Each file is checked first: spreadsheets, password-protected files and

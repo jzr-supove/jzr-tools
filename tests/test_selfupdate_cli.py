@@ -35,6 +35,7 @@ from click.testing import CliRunner
 from jzr_tools import __version__
 from jzr_tools.cli import _COMMANDS, app, main
 from jzr_tools.core.selfupdate import Install, UpdateError, cache_path, notice_text
+import no_user_settings  # noqa: F401
 
 runner = CliRunner()
 

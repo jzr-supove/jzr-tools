@@ -27,6 +27,7 @@ from host_fixtures import (
     make_full,
     strip_ansi,
 )
+import no_user_settings  # noqa: F401
 
 CHARS = {
     False: dict(tl="╭", tr="╮", bl="╰", br="╯", lt="├", rt="┤", h="─", v="│", cut="…"),

@@ -30,6 +30,7 @@ from jzr_tools.cli import app
 from jzr_tools.commands import _mcp_tools as mcp_tools
 from jzr_tools.core.media import format_size
 from tests import office_fixtures as of
+import no_user_settings  # noqa: F401
 
 runner = CliRunner()
 FAKE = Path(__file__).with_name("fake_soffice.py")

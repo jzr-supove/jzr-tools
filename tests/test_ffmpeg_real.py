@@ -13,6 +13,7 @@ from jzr_tools.core.ffmpeg import OUTPUT, Job
 from jzr_tools.core.media import MediaError, info_rows
 
 from media_fixtures import HAVE_FFMPEG, Clips, mp4_tool_names
+import no_user_settings  # noqa: F401
 
 
 @unittest.skipUnless(HAVE_FFMPEG, "ffmpeg and ffprobe are not on PATH")

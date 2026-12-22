@@ -1,6 +1,6 @@
 # Using jzr from AI agents
 
-[← jzr-tools](../README.md) · [Install](install.md) · [Images](images.md) · [Video and audio](video-audio.md) · [PDF](pdf.md) · [Text and data](text-and-data.md) · [Files](files.md) · [Ports and host](system.md) · [Shortcuts](shortcuts.md) · [Completion](completion.md) · [AI agents](ai-agents.md)
+[← jzr-tools](../README.md) · [Install](install.md) · [Images](images.md) · [Video and audio](video-audio.md) · [PDF](pdf.md) · [Text and data](text-and-data.md) · [Files](files.md) · [Ports and host](system.md) · [Settings](settings.md) · [Shortcuts](shortcuts.md) · [Completion](completion.md) · [AI agents](ai-agents.md)
 
 <img src="assets/agents.svg" alt="How AI agents reach jzr: four skills for agents with a shell, an MCP server for apps without one" width="100%">
 
@@ -122,9 +122,9 @@ server with `jzr agent mcp`, which talks over stdin and stdout.
   terminal, as an agent's shell gets them too: full paths, no marks or
   colour (see [Colours and plain output](install.md#colours-and-plain-output)).
 - `jzr host clean`, `jzr ffmpeg install` and `remove`, `jzr ytdlp install`
-  and `remove`, `jzr bind` and `jzr completion` are not offered, `download`
-  and `transcript` cannot read browser cookies, and `host_procs` cannot end
-  anything.
+  and `remove`, `jzr bind`, `jzr config` and `jzr completion` are not offered,
+  `download` and `transcript` cannot read browser cookies, and `host_procs`
+  cannot end anything.
 
 ## Does it pay off?
 

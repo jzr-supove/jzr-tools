@@ -17,6 +17,7 @@ from jzr_tools.core import ffmpeg, media
 from jzr_tools.core.media import info_rows
 
 from media_fixtures import HAVE_FFMPEG, Clips, make_fake_tool, recorded_calls
+import no_user_settings  # noqa: F401
 
 WHICH = "jzr_tools.core.ffmpeg.shutil.which"
 runner = CliRunner()

@@ -45,6 +45,7 @@ LAZY_NAMES = {
     "transcript",
     "ytdlp",
     "update",
+    "config",
 }
 BOX_CHARS = ("╭", "│", "╰", "─")
 
@@ -479,6 +480,7 @@ class RegistryTests(unittest.TestCase):
                 "transcript": "jzr_tools.commands.transcript:transcript_command",
                 "ytdlp": "jzr_tools.commands.ytdlp:app",
                 "update": "jzr_tools.commands.selfupdate:update_command",
+                "config": "jzr_tools.commands.config:app",
             },
         )
 
@@ -850,6 +852,79 @@ class UpdateStartupTests(_ObservedTestCase):
                 self.assert_ok(obs)
                 self.assert_no_prefix_loaded(obs, ["jzr_tools.core.", "jzr_tools.commands."])
                 self.assert_not_loaded(obs, ["urllib.request"])
+
+
+class ConfigStartupTests(_ObservedTestCase):
+    """The settings file costs nothing until there is one (docs/features/config)."""
+
+    TOML = ["tomllib", "tomlkit"]
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory(prefix="jzr-startup-settings-")
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        self.file = root / "config" / "config.toml"
+        empty = root / "empty"
+        empty.mkdir()
+        # No program is on PATH, and jzr has no copy of its own.
+        patcher = mock.patch.dict(
+            os.environ,
+            {
+                "JZR_CONFIG_DIR": str(self.file.parent),
+                "JZR_DATA_DIR": str(root / "data"),
+                "PATH": str(empty),
+            },
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        # _env() names a folder of its own; point it at this test's instead.
+        folder = mock.patch.object(_CONFIG_DIR, "name", str(self.file.parent))
+        folder.start()
+        self.addCleanup(folder.stop)
+
+    def write(self, text: str) -> None:
+        self.file.parent.mkdir(exist_ok=True)
+        self.file.write_text(text, encoding="utf-8")
+
+    def test_version_and_config_help_load_no_toml_code(self) -> None:
+        for args in (["version"], ["config", "--help"]):
+            with self.subTest(args=args):
+                obs = self.run_cli(*args)
+                self.assert_ok(obs)
+                self.assert_not_loaded(obs, self.TOML)
+
+    def test_config_help_loads_no_toml_code_with_a_file_either(self) -> None:
+        self.write("[output]\nplain = false\n")
+        obs = self.run_cli("config", "--help")
+        self.assert_ok(obs)
+        self.assert_not_loaded(obs, self.TOML)
+
+    def test_without_a_file_nothing_loads_tomllib(self) -> None:
+        for args in (
+            ["text", "slug", "Hello World"],
+            ["ffmpeg", "status"],
+            ["audio", "formats"],
+            ["config"],
+            ["config", "path"],
+        ):
+            with self.subTest(args=args):
+                obs = self.run_cli(*args)
+                self.assert_ok(obs)
+                self.assert_not_loaded(obs, self.TOML)
+
+    def test_with_a_file_it_is_read_with_tomllib_and_tomlkit_stays_out(self) -> None:
+        self.write("[output]\nplain = false\n")
+        for args in (["text", "slug", "Hello World"], ["config"]):
+            with self.subTest(args=args):
+                obs = self.run_cli(*args)
+                self.assert_ok(obs)
+                self.assertTrue(obs.loaded("tomllib"), obs.describe())
+                self.assert_not_loaded(obs, ["tomlkit"])
+
+    def test_set_is_what_loads_tomlkit(self) -> None:
+        obs = self.run_cli("config", "set", "output.plain", "false")
+        self.assert_ok(obs)
+        self.assertTrue(obs.loaded("tomlkit"), obs.describe())
 
 
 class RootHelpTests(_ObservedTestCase):

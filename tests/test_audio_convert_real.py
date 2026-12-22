@@ -21,6 +21,7 @@ from media_fixtures import HAVE_FFMPEG, Clips, ffmpeg_run
 from size_fixtures import with_size
 from test_media_cli import describe, err
 from test_video_convert_real import encoders
+import no_user_settings  # noqa: F401
 
 runner = CliRunner()
 
