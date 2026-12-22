@@ -19,8 +19,8 @@ uv run python -m unittest discover -s tests
 The tests use `unittest`, not pytest. Tests that need ffmpeg and ffprobe
 skip themselves when those are not on your `PATH`; install ffmpeg to run
 them too. The MCP server's own tests need `uv sync --extra mcp` and are
-skipped without it. CI runs the suite on Windows, Linux and macOS with Python 3.11 to
-3.14, so a change that works on one platform only shows up there.
+skipped without it. CI runs the suite once each on Linux (Python 3.11), Windows
+and macOS (3.14), so a change that works on one platform only shows up there.
 
 ## How the code is laid out
 

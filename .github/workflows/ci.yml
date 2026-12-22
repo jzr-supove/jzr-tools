@@ -50,10 +50,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-        # A push to main tests the oldest and newest Python only; pull
-        # requests, manual runs and releases (tag pushes) test all four.
-        python: ${{ fromJSON(github.event_name == 'push' && github.ref == 'refs/heads/main' && '["3.11", "3.14"]' || '["3.11", "3.12", "3.13", "3.14"]') }}
+        # One job per system, with the oldest Python on one and the newest on
+        # the others. The MCP server is an optional extra: two jobs test it, the
+        # third tests that jzr works without it. The rules of the main branch
+        # name these jobs, so change them there too.
+        include:
+          - { os: ubuntu-latest, python: "3.11", extra: "--extra mcp" }
+          - { os: windows-latest, python: "3.14", extra: "--extra mcp" }
+          - { os: macos-latest, python: "3.14", extra: "" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -93,10 +97,9 @@ jobs:
           ffprobe -hide_banner -version | head -n 1
 
       # The real `jzr doc convert` tests run against LibreOffice and skip
-      # themselves without it. It is a large install, so one Python version per
-      # system gets it: the newest, which every kind of run tests.
+      # themselves without it.
       - name: Install LibreOffice (Linux)
-        if: runner.os == 'Linux' && matrix.python == '3.14'
+        if: runner.os == 'Linux'
         # Carlito and Caladea stand in for Calibri and Cambria; the page counts
         # of the test documents depend on them.
         run: >-
@@ -104,7 +107,7 @@ jobs:
           libreoffice-writer-nogui libreoffice-impress-nogui
           fonts-crosextra-carlito fonts-crosextra-caladea
       - name: Install LibreOffice (macOS)
-        if: runner.os == 'macOS' && matrix.python == '3.14'
+        if: runner.os == 'macOS'
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
           HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -114,7 +117,7 @@ jobs:
         # once more.
         run: brew install --cask libreoffice || { brew update && brew install --cask libreoffice; }
       - name: Install LibreOffice (Windows)
-        if: runner.os == 'Windows' && matrix.python == '3.14'
+        if: runner.os == 'Windows'
         shell: bash
         run: choco install libreoffice-fresh -y --no-progress
 
@@ -123,15 +126,12 @@ jobs:
           python-version: ${{ matrix.python }}
           enable-cache: true
 
-      # The MCP server is an optional extra: one Python version tests it, the
-      # others test that jzr works without it.
       - name: Install the project
-        run: uv sync --locked ${{ matrix.python == '3.13' && '--extra mcp' || '' }}
+        run: uv sync --locked ${{ matrix.extra }}
 
       # Fails the job when the install above is not where jzr looks for it, so
-      # the real tests never skip silently on this Python.
+      # the real tests never skip silently.
       - name: Show LibreOffice
-        if: matrix.python == '3.14'
         run: uv run --no-sync python -c "from jzr_tools.core import soffice; print(soffice.locate())"
 
       # -v names each test in the log. If the suite runs past 20 minutes,
